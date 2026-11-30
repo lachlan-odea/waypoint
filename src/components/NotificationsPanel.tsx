@@ -121,7 +121,7 @@ export function NotificationsPanel({
               <b>Email alerts</b>
               <span className="muted small">
                 {emailAlertsOn
-                  ? `An email${emailAddress ? ` to ${emailAddress}` : ""} when someone assigns you a project, asks you to review one, or adds you to a campaign, webinar or event.`
+                  ? `An email${emailAddress ? ` to ${emailAddress}` : ""} when someone assigns you a project, asks you to review one, reviews one of yours, or adds you to a campaign, webinar or event.`
                   : "Get an email when you're added to a project, campaign, webinar or event."}
               </span>
             </div>

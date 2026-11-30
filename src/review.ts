@@ -10,6 +10,10 @@ import type { Notification, Project, ProjectReview, ReviewDecision } from "./typ
 //      which clears that decision and puts the project back in the
 //      reviewer's queue.
 //
+// The membership-email Cloud Function sends the same two moments by email
+// (reviewDecisionsMade / reviewReRequests in functions/src/membership.ts),
+// so keep the stored shape in step with it.
+//
 // Where a project stands is always derived from reviewerIds + reviews, never
 // stored, so removing a reviewer can't leave a stale state behind.
 export type ReviewState = "none" | "pending" | "changes" | "approved";

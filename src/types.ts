@@ -52,8 +52,9 @@ export type Designer = {
   // from isSuperUser — a designer can be one, both, or neither. Toggled
   // from Settings by a super user.
   isReviewer?: boolean;
-  // Whether being added to a project, campaign, webinar or event emails
-  // this person (functions/src/index.ts). Missing means yes; switched off
+  // Whether being added to a project, campaign, webinar or event, or a
+  // review decision on one of their projects, emails this person
+  // (functions/src/index.ts). Missing means yes; switched off
   // from My Desk → Notifications.
   emailAlerts?: boolean;
   // Set on a profile made from Manage users (createWaypointUser in

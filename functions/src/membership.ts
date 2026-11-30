@@ -23,8 +23,18 @@ export type ProjectDoc = {
   workspaceId?: string;
   assigneeIds?: string[];
   reviewerIds?: string[];
+  // Each reviewer's standing decision; see ProjectReview in src/types.ts.
+  reviews?: ReviewDoc[];
   milestones?: { label?: string; done?: boolean }[];
   updatedBy?: string;
+};
+
+export type ReviewDoc = {
+  reviewerId?: string;
+  // "approved", or "changes" for needs work.
+  decision?: string;
+  note?: string;
+  decidedAt?: string;
 };
 
 export type KitSectionDoc = { who?: string; due?: string; status?: string };
@@ -115,6 +125,57 @@ export function projectAdditions(before: ProjectDoc | undefined, after: ProjectD
   newIds(before?.assigneeIds, after.assigneeIds).forEach((id) => add(out, id, "as an assignee"));
   newIds(before?.reviewerIds, after.reviewerIds).forEach((id) => add(out, id, "as a reviewer"));
   return out;
+}
+
+// ── Reviews ────────────────────────────────────────────────────────────
+// Keep in step with src/review.ts, which is where the app reads and writes
+// the same fields.
+
+// The standing decisions of the people who are still reviewers.
+function standingReviews(p: ProjectDoc | undefined): Map<string, ReviewDoc> {
+  const reviewers = new Set(p?.reviewerIds ?? []);
+  const out = new Map<string, ReviewDoc>();
+  for (const r of p?.reviews ?? []) {
+    if (r.reviewerId && reviewers.has(r.reviewerId)) out.set(r.reviewerId, r);
+  }
+  return out;
+}
+
+export type ReviewDecisionMade = { reviewerId: string; approved: boolean; note: string };
+
+// Decisions made by this save: a reviewer's first answer, or a changed one.
+// The same decision saved again with a new timestamp doesn't count twice.
+export function reviewDecisionsMade(before: ProjectDoc | undefined, after: ProjectDoc): ReviewDecisionMade[] {
+  const was = standingReviews(before);
+  const out: ReviewDecisionMade[] = [];
+  for (const [reviewerId, r] of standingReviews(after)) {
+    if (r.decision !== "approved" && r.decision !== "changes") continue;
+    const old = was.get(reviewerId);
+    if (old && old.decision === r.decision && (old.note ?? "") === (r.note ?? "")) continue;
+    out.push({ reviewerId, approved: r.decision === "approved", note: (r.note ?? "").trim() });
+  }
+  return out;
+}
+
+// Reviewers asked to look again by this save: still a reviewer, had
+// answered, and their answer has been cleared.
+export function reviewReRequests(before: ProjectDoc | undefined, after: ProjectDoc): string[] {
+  const now = standingReviews(after);
+  return [...standingReviews(before).keys()].filter(
+    (id) => (after.reviewerIds ?? []).includes(id) && !now.has(id),
+  );
+}
+
+// Where the review stands overall, for an email's Review row.
+export function describeReview(p: ProjectDoc): string {
+  const ids = p.reviewerIds ?? [];
+  if (ids.length === 0) return "";
+  const reviews = standingReviews(p);
+  const decisions = ids.map((id) => reviews.get(id)?.decision);
+  if (decisions.some((d) => d === "changes")) return "Needs work";
+  const waiting = decisions.filter((d) => d !== "approved").length;
+  if (waiting === 0) return ids.length === 1 ? "Approved" : "Approved by every reviewer";
+  return `Waiting on ${waiting} of ${ids.length} reviewer${ids.length === 1 ? "" : "s"}`;
 }
 
 // Keep in step with ROLES in src/webinarKit.ts.
