@@ -624,3 +624,24 @@
   border: 1px solid var(--border-strong);
   font-weight: 400;
 }
+/* Someone who is away today: their column recedes. It comes back while
+   it's being used (hover, keyboard focus, a card dragged over it), since
+   the work on it can still be opened or reassigned. */
+.team-column.away .team-col-cards,
+.team-column.away .team-col-head .dot-avatar {
+  opacity: 0.5;
+  filter: grayscale(0.7);
+  transition: opacity 0.15s, filter 0.15s;
+}
+.team-column.away:hover .team-col-cards,
+.team-column.away:focus-within .team-col-cards,
+.team-column.away.drop-over .team-col-cards {
+  opacity: 1;
+  filter: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .team-column.away .team-col-cards,
+  .team-column.away .team-col-head .dot-avatar {
+    transition: none;
+  }
+}

@@ -2535,8 +2535,8 @@ export default function App() {
                     <div
                       key={d.id}
                       className={`team-column drop-target ${mine ? "mine" : ""} ${
-                        dropOverColumn === d.id ? "drop-over" : ""
-                      }`}
+                        away?.state === "away" ? "away" : ""
+                      } ${dropOverColumn === d.id ? "drop-over" : ""}`}
                       {...dropHandlers(d.id)}
                     >
                       <header className="team-col-head">
