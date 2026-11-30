@@ -629,7 +629,7 @@
    the work on it can still be opened or reassigned. */
 .team-column.away .team-col-cards,
 .team-column.away .team-col-head .dot-avatar {
-  opacity: 0.5;
+  opacity: 0.3;
   filter: grayscale(0.7);
   transition: opacity 0.15s, filter 0.15s;
 }
@@ -644,4 +644,30 @@
   .team-column.away .team-col-head .dot-avatar {
     transition: none;
   }
+}
+/* …and its head is one block of WiseTech periwinkle, with dark ink on it
+   (light accents carry dark ink), so the leave line reads as part of the
+   head and not as a second colour inside it. */
+.team-column.away .team-col-head {
+  background: var(--wtg-periwinkle);
+  border-bottom-color: var(--wtg-periwinkle);
+  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
+}
+.team-column.away .team-col-head .team-col-name,
+.team-column.away .team-col-head .muted.small,
+:root.dark-mode .team-column.away .team-col-head .team-col-name {
+  color: var(--wp-status-review-fg);
+}
+.team-column.away .team-col-head .muted.small {
+  opacity: 0.75;
+}
+.team-column.away .team-col-leave {
+  background: transparent;
+  color: var(--wp-status-review-fg);
+  padding: 0;
+  margin-top: 2px;
+}
+.team-column.away .team-col-you {
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--wp-status-review-fg);
 }
