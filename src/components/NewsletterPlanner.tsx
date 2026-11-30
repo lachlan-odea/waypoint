@@ -71,6 +71,7 @@ export function NewsletterPlanner({
   const [loadError, setLoadError] = useState(false);
   // The slot whose article is being added or edited.
   const [editing, setEditing] = useState<NewsletterSlot | null>(null);
+  const [editingOverview, setEditingOverview] = useState(false);
 
   useEffect(() => {
     return subscribeNewsletters(
@@ -266,23 +267,38 @@ export function NewsletterPlanner({
         <div className="nl-issue">
           <div className="nl-slot">
             <div className="nl-slot-label eyebrow">Overview</div>
-            <div className="nl-overview-fields" key={issue.id}>
-              <DraftField
-                label="Overview title"
-                placeholder="Title"
-                maxLength={140}
-                value={issue.overviewTitle ?? ""}
-                onSave={(overviewTitle) => save({ ...issue, overviewTitle })}
-              />
-              <DraftField
-                multiline
-                label="Overview copy"
-                placeholder="Copy: the few lines that open this month's newsletter."
-                maxLength={2000}
-                value={issue.overview ?? ""}
-                onSave={(overview) => save({ ...issue, overview })}
-              />
-            </div>
+            {issue.overviewTitle || issue.overview ? (
+              <div className="nl-article">
+                <div className="nl-article-body">
+                  <div className="nl-article-head">
+                    <span className="nl-article-title">
+                      {issue.overviewTitle || "Untitled overview"}
+                    </span>
+                    <button
+                      type="button"
+                      className="icon-btn nl-article-edit"
+                      title="Edit"
+                      aria-label="Edit the overview"
+                      onClick={() => setEditingOverview(true)}
+                    >
+                      <Icon name="edit" size={15} />
+                    </button>
+                  </div>
+                  {issue.overview && (
+                    <p className="nl-article-summary">{issue.overview}</p>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="nl-empty"
+                onClick={() => setEditingOverview(true)}
+              >
+                <Icon name="add-plus" size={16} />
+                Add the overview
+              </button>
+            )}
           </div>
 
           {slots.slice(0, HIGHLIGHT_AFTER).map((_, i) => renderSlot(i))}
@@ -311,6 +327,17 @@ export function NewsletterPlanner({
         </div>
       )}
 
+      {editingOverview && (
+        <OverviewModal
+          issue={issue}
+          onCancel={() => setEditingOverview(false)}
+          onSave={(overviewTitle, overview) => {
+            save({ ...issue, overviewTitle, overview });
+            setEditingOverview(false);
+          }}
+        />
+      )}
+
       {editing !== null && (
         <ArticleModal
           issue={issue}
@@ -332,58 +359,96 @@ export function NewsletterPlanner({
   );
 }
 
-// One of the overview's fields. It saves when the field is left, and while
-// it isn't being edited it follows whatever the rest of the team saves.
-function DraftField({
-  value,
+// The overview's form: a title and its copy, opened from the overview card
+// the same way an article is.
+function OverviewModal({
+  issue,
   onSave,
-  label,
-  placeholder,
-  maxLength,
-  multiline = false,
+  onCancel,
 }: {
-  value: string;
-  onSave: (next: string) => void;
-  label: string;
-  placeholder: string;
-  maxLength: number;
-  multiline?: boolean;
+  issue: NewsletterIssue;
+  onSave: (title: string, copy: string) => void;
+  onCancel: () => void;
 }) {
-  const [draft, setDraft] = useState(value);
-  const [seen, setSeen] = useState(value);
-  if (value !== seen) {
-    setSeen(value);
-    if (draft === seen) setDraft(value);
+  const [title, setTitle] = useState(issue.overviewTitle ?? "");
+  const [copy, setCopy] = useState(issue.overview ?? "");
+  const existing = !!(issue.overviewTitle || issue.overview);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") onCancel();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+
+  function save() {
+    onSave(title.trim(), copy.trim());
   }
 
-  function commit() {
-    if (draft.trim() !== value.trim()) onSave(draft.trim());
-  }
+  return (
+    <div className="modal-overlay" onClick={onCancel}>
+      <div
+        className="modal tool-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="nl-overview-title"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <header className="modal-head">
+          <div>
+            <h2 className="modal-title-static" id="nl-overview-title">
+              {existing ? "Edit the overview" : "Add the overview"}
+            </h2>
+            <div className="modal-sub">
+              {monthTitle(issue.month)} {audienceLabel(issue.audience)} newsletter · Overview
+            </div>
+          </div>
+          <button className="icon-btn" onClick={onCancel} aria-label="Close">
+            <Icon name="close" size={16} />
+          </button>
+        </header>
 
-  return multiline ? (
-    <textarea
-      className="nl-overview"
-      value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={commit}
-      rows={4}
-      maxLength={maxLength}
-      placeholder={placeholder}
-      aria-label={label}
-    />
-  ) : (
-    <input
-      className="nl-overview nl-overview-title"
-      value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") e.currentTarget.blur();
-      }}
-      maxLength={maxLength}
-      placeholder={placeholder}
-      aria-label={label}
-    />
+        <div className="modal-body">
+          <label className="field">
+            <span>Title</span>
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="The overview's headline"
+              maxLength={140}
+              autoFocus
+              onKeyDown={(e) => {
+                if (e.key === "Enter") save();
+              }}
+            />
+          </label>
+
+          <label className="field">
+            <span>Copy</span>
+            <textarea
+              value={copy}
+              onChange={(e) => setCopy(e.target.value)}
+              placeholder="The few lines that open this month's newsletter"
+              rows={6}
+              maxLength={2000}
+            />
+          </label>
+        </div>
+
+        <footer className="modal-foot">
+          <div />
+          <div className="tool-modal-actions">
+            <button type="button" className="btn btn-secondary" onClick={onCancel}>
+              Cancel
+            </button>
+            <button type="button" className="btn btn-primary" onClick={save}>
+              {existing ? "Save changes" : "Add overview"}
+            </button>
+          </div>
+        </footer>
+      </div>
+    </div>
   );
 }
 

@@ -11423,31 +11423,6 @@ a.ex-row {
 .nl-slot.highlight .nl-slot-label {
   color: var(--accent);
 }
-.nl-overview {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  line-height: 1.5;
-  resize: vertical;
-}
-.nl-overview-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.nl-overview-title {
-  font-weight: 600;
-}
-.nl-overview:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: var(--focus-ring);
-}
 .nl-article,
 .nl-empty {
   min-height: 46px;
