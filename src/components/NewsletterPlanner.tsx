@@ -495,10 +495,12 @@ function ArticleSlot({
 }) {
   const label = slotLabel(slot);
   const highlight = slot === "highlight";
+  // Blue for the highlighted article, peach for the Partner and Academy ones.
+  const tone = highlight ? "highlight" : typeof slot === "string" ? "peach" : "";
 
   if (!article) {
     return (
-      <div className={`nl-slot ${highlight ? "highlight" : ""}`}>
+      <div className={`nl-slot ${tone}`}>
         <div className="nl-slot-label eyebrow">{label}</div>
         <button type="button" className="nl-empty" onClick={onOpen}>
           <Icon name="add-plus" size={16} />
@@ -516,7 +518,7 @@ function ArticleSlot({
   const owner = designers.find((d) => d.id === article.ownerId);
 
   return (
-    <div className={`nl-slot ${highlight ? "highlight" : ""}`}>
+    <div className={`nl-slot ${tone}`}>
       <div className="nl-slot-label eyebrow">{label}</div>
       <div className="nl-article">
         {article.imageUrl && (

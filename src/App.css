@@ -11470,13 +11470,27 @@ a.ex-row {
 .nl-image-preview {
   margin: -4px 0 14px;
 }
-/* The one accent on the page: the highlighted article. */
+/* The highlighted article is the page's blue accent. */
 .nl-slot.highlight .nl-article {
   border-color: var(--accent);
   background: var(--accent-wash);
 }
 .nl-slot.highlight .nl-empty {
   border-color: var(--accent);
+}
+/* The Partner and Academy articles are peach, a light accent, so their
+   text stays the page's ink rather than taking the colour. */
+.nl-slot.peach .nl-article {
+  border-color: var(--wtg-peach);
+  background: color-mix(in srgb, var(--wtg-peach) 22%, var(--surface));
+}
+.nl-slot.peach .nl-empty {
+  border-color: var(--wtg-peach);
+}
+.nl-slot.peach .nl-empty:hover {
+  color: var(--text);
+  border-color: var(--wtg-peach);
+  background: color-mix(in srgb, var(--wtg-peach) 22%, var(--surface));
 }
 .nl-article-head {
   display: flex;
