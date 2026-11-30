@@ -2,6 +2,8 @@
 // emails: one sheet per version (Customer, Prospect, Partner), each a row
 // per section in reading order under Position, Tag, Title, Copy and Link
 // to webpage. A version that's following Customer exports what it shows.
+// A link inside the copy is written as its words, then the address in
+// brackets, since a cell can't hold a link on part of its text.
 
 import type { NewsletterArticle, NewsletterIssue } from "./types";
 import { monthTitle } from "./events";
@@ -12,6 +14,7 @@ import {
   PARTNER_SLOTS,
   articleAt,
   articleSlots,
+  copyAsText,
   hasAcademy,
   hasPartnerSlots,
   resolveIssue,
@@ -34,7 +37,7 @@ function row(position: string, article: NewsletterArticle | null): XlsxCell[] {
     { text: position },
     { text: article?.tag ?? "", bold: true },
     { text: article?.title ?? "", bold: true },
-    { text: article?.summary ?? "" },
+    { text: copyAsText(article?.summary ?? "") },
     { text: article?.url ?? "", link: article?.url },
   ];
 }
@@ -60,7 +63,7 @@ function issueSheet(name: string, issue: NewsletterIssue): XlsxSheet {
         { text: "Overview" },
         { text: "" },
         { text: issue.overviewTitle ?? "", bold: true },
-        { text: issue.overview ?? "" },
+        { text: copyAsText(issue.overview ?? "") },
         { text: "" },
       ],
       ...issueSlots(issue).map((slot) => row(positionName(slot), articleAt(issue, slot))),

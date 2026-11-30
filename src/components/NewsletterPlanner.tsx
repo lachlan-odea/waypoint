@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type {
   Designer,
   NewsletterArticle,
@@ -25,6 +25,8 @@ import {
   articleSlots,
   audienceLabel,
   backToFollowing,
+  copyLink,
+  copyParts,
   currentMonth,
   hasAcademy,
   hasPartnerSlots,
@@ -315,7 +317,9 @@ export function NewsletterPlanner({
                     </button>
                   </div>
                   {issue.overview && (
-                    <p className="nl-article-summary">{issue.overview}</p>
+                    <p className="nl-article-summary">
+                      <CopyText copy={issue.overview} />
+                    </p>
                   )}
                 </div>
               </div>
@@ -456,16 +460,13 @@ function OverviewModal({
             />
           </label>
 
-          <label className="field">
-            <span>Copy</span>
-            <textarea
-              value={copy}
-              onChange={(e) => setCopy(e.target.value)}
-              placeholder="The few lines that open this month's newsletter"
-              rows={6}
-              maxLength={2000}
-            />
-          </label>
+          <CopyField
+            label="Copy"
+            value={copy}
+            onChange={setCopy}
+            placeholder="The few lines that open this month's newsletter"
+            rows={6}
+          />
         </div>
 
         <footer className="modal-foot">
@@ -480,6 +481,124 @@ function OverviewModal({
           </div>
         </footer>
       </div>
+    </div>
+  );
+}
+
+// Copy as it reads, with its [words](address) links as real links.
+function CopyText({ copy }: { copy: string }) {
+  return (
+    <>
+      {copyParts(copy).map((part, i) =>
+        part.url ? (
+          <a key={i} href={part.url} target="_blank" rel="noopener noreferrer">
+            {part.text}
+          </a>
+        ) : (
+          part.text
+        ),
+      )}
+    </>
+  );
+}
+
+const COPY_MAX = 2000;
+
+// A copy box with an Add link button. Select some words and click it (or
+// click it with nothing selected), give the address, and the link is
+// written into the copy as [words](address).
+function CopyField({
+  label,
+  value,
+  onChange,
+  placeholder,
+  rows,
+}: {
+  label: ReactNode;
+  value: string;
+  onChange: (next: string) => void;
+  placeholder: string;
+  rows: number;
+}) {
+  const box = useRef<HTMLTextAreaElement>(null);
+  // The link being added: where it goes in the copy, its words and address.
+  const [link, setLink] = useState<{
+    start: number;
+    end: number;
+    text: string;
+    url: string;
+  } | null>(null);
+
+  function startLink() {
+    const el = box.current;
+    const start = el?.selectionStart ?? value.length;
+    const end = el?.selectionEnd ?? value.length;
+    setLink({ start, end, text: value.slice(start, end), url: "" });
+  }
+
+  function insertLink() {
+    if (!link || !link.url.trim()) return;
+    const markdown = copyLink(link.text, normaliseUrl(link.url));
+    onChange(
+      (value.slice(0, link.start) + markdown + value.slice(link.end)).slice(0, COPY_MAX),
+    );
+    setLink(null);
+    box.current?.focus();
+  }
+
+  return (
+    <div className="field nl-copy-field">
+      <div className="nl-copy-head">
+        <span>{label}</span>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={startLink}>
+          <Icon name="link" size={13} /> Add link
+        </button>
+      </div>
+      <textarea
+        ref={box}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        rows={rows}
+        maxLength={COPY_MAX}
+      />
+      {link && (
+        <div className="nl-copy-link">
+          <input
+            value={link.text}
+            onChange={(e) => setLink({ ...link, text: e.target.value })}
+            placeholder="Words to link"
+            aria-label="Words to link"
+          />
+          <input
+            value={link.url}
+            onChange={(e) => setLink({ ...link, url: e.target.value })}
+            placeholder="https://…"
+            aria-label="Link address"
+            autoFocus
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                insertLink();
+              }
+            }}
+          />
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={insertLink}
+            disabled={!link.url.trim()}
+          >
+            Insert
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setLink(null)}>
+            Cancel
+          </button>
+        </div>
+      )}
+      <span className="field-hint">
+        Links are written as [words](address) and show as links on the newsletter.
+      </span>
     </div>
   );
 }
@@ -570,7 +689,11 @@ function ArticleSlot({
             <Icon name="edit" size={15} />
           </button>
         </div>
-        {article.summary && <p className="nl-article-summary">{article.summary}</p>}
+        {article.summary && (
+          <p className="nl-article-summary">
+            <CopyText copy={article.summary} />
+          </p>
+        )}
         {(owner || article.url || article.imageUrl) && (
           <div className="nl-article-meta">
             {owner && (
@@ -718,16 +841,13 @@ function ArticleModal({
             />
           </label>
 
-          <label className="field">
-            <span>Copy <span className="muted">(optional)</span></span>
-            <textarea
-              value={summary}
-              onChange={(e) => setSummary(e.target.value)}
-              placeholder="The article's copy for the email"
-              rows={4}
-              maxLength={2000}
-            />
-          </label>
+          <CopyField
+            label={<>Copy <span className="muted">(optional)</span></>}
+            value={summary}
+            onChange={setSummary}
+            placeholder="The article's copy for the email"
+            rows={4}
+          />
 
           <label className="field">
             <span>Link to webpage <span className="muted">(optional)</span></span>

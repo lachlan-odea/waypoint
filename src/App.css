@@ -11612,6 +11612,22 @@ a.ex-row {
 .nl-updated {
   margin: 8px 0 0 164px;
 }
+.nl-article-summary a {
+  color: var(--link);
+}
+.nl-copy-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.nl-copy-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto auto;
+  gap: 6px;
+  align-items: center;
+  margin-top: 6px;
+}
 .nl-modal-row {
   display: grid;
   grid-template-columns: 1fr 1fr;

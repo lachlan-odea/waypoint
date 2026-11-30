@@ -318,3 +318,47 @@ export function tagsInUse(issues: NewsletterIssue[]): string[] {
 export function newArticleId(): string {
   return `nla-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
+
+// ── Links in copy ───────────────────────────────────────────────────────
+// Copy (an article's, or the overview's) can carry links, written the
+// Markdown way: [the words](https://where.they/go). The form's Add link
+// button writes them; the card shows them as links, and the Excel export
+// spells the address out after the words.
+
+export type CopyPart = { text: string; url?: string };
+
+const COPY_LINK = /\[([^\]\n]+)\]\(([^)\s]+)\)/g;
+
+// Only addresses that are safe to put in an href become links.
+function linkable(url: string): boolean {
+  return /^(https?:\/\/|mailto:)/i.test(url);
+}
+
+export function copyParts(copy: string): CopyPart[] {
+  const parts: CopyPart[] = [];
+  let at = 0;
+  for (const match of copy.matchAll(COPY_LINK)) {
+    const [whole, text, url] = match;
+    if (!linkable(url)) continue;
+    if (match.index > at) parts.push({ text: copy.slice(at, match.index) });
+    parts.push({ text, url });
+    at = match.index + whole.length;
+  }
+  if (at < copy.length) parts.push({ text: copy.slice(at) });
+  return parts;
+}
+
+// The copy for somewhere links can't live inside the text, such as a
+// spreadsheet cell: "the words (https://where.they/go)".
+export function copyAsText(copy: string): string {
+  return copyParts(copy)
+    .map((p) => (!p.url ? p.text : p.text === p.url ? p.url : `${p.text} (${p.url})`))
+    .join("");
+}
+
+// The Markdown for a link, with anything that would break it taken out of
+// the words.
+export function copyLink(text: string, url: string): string {
+  const words = text.replace(/[[\]\n]/g, " ").trim() || url;
+  return `[${words}](${url})`;
+}
