@@ -11397,3 +11397,136 @@ a.ex-row {
   position: relative;
   z-index: 1;
 }
+
+/* My Desk: the review queue, first thing on the Overview. Waiting on your
+   review takes the review tone; work sent back to you the blocked one. */
+.desk-review {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.desk-review-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--wp-status-review-bg);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+.desk-review-block.needs-work {
+  border-left-color: var(--wp-status-blocked-fg);
+}
+.desk-review-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin-bottom: 10px;
+}
+.desk-review-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--heading);
+}
+.desk-review-head .item-hint {
+  margin-left: auto;
+}
+.desk-review-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.desk-review-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.12s var(--ease);
+}
+.desk-review-row:hover,
+.desk-review-row:focus-visible {
+  border-color: var(--primary);
+}
+.desk-review-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.desk-review-title {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desk-review-meta {
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desk-review-due {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.desk-review-due.late {
+  color: var(--wp-status-blocked-fg);
+  font-weight: 700;
+}
+.desk-review-go {
+  flex: 0 0 auto;
+  padding: 4px 12px;
+  border-radius: var(--radius);
+  background: var(--wp-status-review-bg);
+  color: var(--wp-status-review-fg);
+  font-size: 12px;
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .desk-review-row {
+    flex-wrap: wrap;
+  }
+  .desk-review-main {
+    flex-basis: 100%;
+  }
+  .desk-review-head .item-hint {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+}
+
+/* A card's review flag once the reviewers have answered. */
+.flag-indicator.review-approved {
+  background: var(--wp-status-complete-bg);
+  color: var(--wp-status-complete-fg);
+}
+.flag-indicator.review-changes {
+  background: var(--wp-status-blocked-bg);
+  color: var(--wp-status-blocked-fg);
+}
+:root.dark-mode .flag-indicator.review-approved {
+  background: var(--wtg-periwinkle);
+  border-color: transparent;
+  color: var(--ink-900);
+}
+:root.dark-mode .flag-indicator.review-changes {
+  background: var(--wp-status-blocked-bg);
+  border-color: transparent;
+  color: var(--wp-status-blocked-fg);
+}

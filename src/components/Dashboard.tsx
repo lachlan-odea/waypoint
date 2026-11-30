@@ -8,6 +8,7 @@ import { checklistDone, eventPhase, eventStatusMeta, followUpMissing, formatEven
 import { STAGE_LABEL, kitName, kitOf, kitState } from "../webinarKit";
 import { socialPostTitle } from "../socialPosts";
 import { formatShort, shiftIso, todayIso } from "../dates";
+import { reviewState } from "../review";
 import { campaignPhaseTone, eventStatusTone, projectStatusTone, socialStatusTone } from "../statusTone";
 import { Icon, type IconName, type IconTone } from "./Icon";
 import { StatusChip } from "./pages/ItemPage";
@@ -56,7 +57,7 @@ export function Dashboard({ workspace, campaigns, events, socialPosts, bigRocks,
   const live = useMemo(() => projects.filter((p) => (p.status ?? "active") === "active"), [projects]);
   const overdueProjects = live.filter((p) => p.dueDate && p.dueDate < today);
   const dueWeekProjects = live.filter((p) => p.dueDate && p.dueDate >= today && p.dueDate <= in7);
-  const reviewProjects = live.filter((p) => (p.reviewerIds ?? []).length > 0);
+  const reviewProjects = live.filter((p) => reviewState(p) === "pending");
   const urgentProjects = live.filter((p) => p.priority === "Urgent");
   const unassigned = live.filter((p) => p.assigneeIds.length === 0);
 
@@ -111,7 +112,7 @@ export function Dashboard({ workspace, campaigns, events, socialPosts, bigRocks,
           completed: all.filter((p) => p.status === "completed").length,
           overdue: act.filter((p) => p.dueDate && p.dueDate < today).length,
           dueWeek: act.filter((p) => p.dueDate && p.dueDate >= today && p.dueDate <= in7).length,
-          review: act.filter((p) => (p.reviewerIds ?? []).length > 0).length,
+          review: act.filter((p) => reviewState(p) === "pending").length,
           people: people.size,
           perPerson: people.size ? act.length / people.size : act.length,
         };

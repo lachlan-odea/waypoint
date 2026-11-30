@@ -12,6 +12,12 @@ export function describeNotification(kind: Notification["kind"]): string {
       return "mentioned you in a milestone";
     case "task":
       return "assigned you a task";
+    case "review-approved":
+      return "approved your project";
+    case "review-changes":
+      return "says your project needs work";
+    case "review-request":
+      return "asked you to review again";
     case "comment":
     default:
       return "mentioned you in a comment";
@@ -29,6 +35,12 @@ export function notificationTag(kind: Notification["kind"]): string {
       return "Milestone";
     case "task":
       return "Task";
+    case "review-approved":
+      return "Approved";
+    case "review-changes":
+      return "Needs work";
+    case "review-request":
+      return "Review";
     case "comment":
     default:
       return "Mention";

@@ -18,6 +18,7 @@ import { projectStatusLabel, socialStatusMeta } from "./constants";
 import { projectContentTypes } from "./contentTypes";
 import { EVENT_CHECKLIST, eventPhase } from "./events";
 import { majorState } from "./majorEvent";
+import { reviewBy, reviewState } from "./review";
 import { SEC_BY_KEY, STATUS } from "./webinarKit";
 
 // The page the person has open beside the panel: a project, campaign,
@@ -325,6 +326,12 @@ function getProject(b: Bench, input: Input) {
     overview: clip(p.overview, 4000),
     assignees: (p.assigneeIds ?? []).map(b.nameOf).filter(Boolean),
     reviewers: (p.reviewerIds ?? []).map(b.nameOf).filter(Boolean),
+    // "pending" (a reviewer hasn't answered), "changes" (needs work) or "approved".
+    review: reviewState(p) === "none" ? undefined : reviewState(p),
+    reviewDecisions: (p.reviewerIds ?? []).flatMap((id) => {
+      const r = reviewBy(p, id);
+      return r ? [{ reviewer: b.nameOf(id), decision: r.decision === "approved" ? "approved" : "needs work", note: r.note, on: r.decidedAt.slice(0, 10) }] : [];
+    }),
     bigRocks: b.rockNames(p.bigRockIds),
     milestones: (p.milestones ?? []).map((m) => {
       const who = m.assigneeId ? b.nameOf(m.assigneeId) : "";

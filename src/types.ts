@@ -108,6 +108,17 @@ export type Comment = {
   parentId?: string | null;
 };
 
+// A reviewer's answer to a review request: approve it, or say it needs work
+// (stored as "changes"). The note says why; it's required for needs work.
+export type ReviewDecision = "approved" | "changes";
+
+export type ProjectReview = {
+  reviewerId: string;
+  decision: ReviewDecision;
+  note?: string;
+  decidedAt: string;
+};
+
 export type Project = {
   id: string;
   workspaceId: string;
@@ -130,6 +141,10 @@ export type Project = {
   // `flaggedForReview` — a project is "flagged" iff reviewerIds is non-empty,
   // and each reviewer only sees projects where their own UID is in this list.
   reviewerIds?: string[];
+  // Each reviewer's standing decision, at most one per reviewer. A reviewer
+  // with no entry hasn't answered yet. Always read through src/review.ts,
+  // which ignores entries from people who are no longer reviewers.
+  reviews?: ProjectReview[];
   // The Big Rocks this project serves (BigRock ids). A project linked to a
   // campaign also counts towards that campaign's rocks without being tagged
   // itself — see src/bigRocks.ts.
@@ -166,7 +181,17 @@ export type Notification = {
   fromName: string;
   projectId: string;
   // "task": you were assigned a task on the project.
-  kind: "comment" | "milestone" | "like" | "reply" | "task";
+  // "review-approved" / "review-changes": a reviewer answered on a project
+  // you're assigned to. "review-request": you've been asked to look again.
+  kind:
+    | "comment"
+    | "milestone"
+    | "like"
+    | "reply"
+    | "task"
+    | "review-approved"
+    | "review-changes"
+    | "review-request";
   snippet: string;
   createdAt: string;
   read: boolean;

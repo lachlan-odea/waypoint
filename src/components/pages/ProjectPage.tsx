@@ -26,6 +26,8 @@ import { GripDots } from "../DragGrip";
 import { dropPosition, reorderIds } from "../../dragReorder";
 import { LinkifiedText } from "../LinkifiedText";
 import { ProjectDetailModal } from "../ProjectDetailModal";
+import { ReviewPanel } from "../ReviewPanel";
+import { reviewBy, reviewDecisionLabel, reviewState, reviewStateLabel } from "../../review";
 import { BigRockChips } from "../BigRockPicker";
 import { rocksFor } from "../../bigRocks";
 import { useBasecampLink, useBasecampStatus } from "../../basecamp";
@@ -125,6 +127,7 @@ export function ProjectPage({
   const reviewerList = (project.reviewerIds ?? [])
     .map((id) => designers.find((d) => d.id === id))
     .filter((d): d is Designer => !!d);
+  const review = reviewState(project);
   const contentTypes = projectContentTypes(project);
   const linkedCampaigns = campaigns
     .filter((c) => c.projectIds.includes(project.id))
@@ -298,6 +301,8 @@ export function ProjectPage({
     ["Due date set", !!project.dueDate],
     ["Content type tagged", contentTypes.length > 0],
     ["Every task done", tasks.length > 0 && tasksDone === tasks.length],
+    // Only once a review has been asked for.
+    ...(review === "none" ? [] : ([["Review approved", review === "approved"]] as [string, boolean][])),
   ];
 
   // The lifecycle as the stage strip: click a stage to move the project.
@@ -407,7 +412,11 @@ export function ProjectPage({
           )}
           <StatusChip status={STATUS_CHIP[status]}>{projectStatusLabel(status)}</StatusChip>
           <span className={`item-chip priority-${project.priority.toLowerCase()}`}>{project.priority}</span>
-          {reviewerList.length > 0 && <StatusChip status="review">In review</StatusChip>}
+          {review !== "none" && (
+            <StatusChip status={review === "approved" ? "complete" : review === "changes" ? "blocked" : "review"}>
+              {reviewStateLabel(review)}
+            </StatusChip>
+          )}
           {overdue && <StatusChip status="blocked">Overdue</StatusChip>}
           {project.archived && <span className="item-chip">Archived</span>}
           <BigRockChips rocks={bigRocks} ids={project.bigRockIds} />
@@ -711,6 +720,15 @@ export function ProjectPage({
         <ItemGrid
           main={
             <>
+              <ReviewPanel
+                project={project}
+                designers={designers}
+                currentDesignerId={currentDesignerId}
+                currentDesignerName={currentDesignerName}
+                onChange={onChange}
+                onNotify={onNotify}
+                onEditReviewers={() => onTab("details")}
+              />
               <SideCard title="Up next" aside={<span className="item-hint">{openTasks.length} open</span>}>
                 {openTasks.length === 0 ? (
                   <EmptyNote>{tasks.length ? "Every task is done." : "No tasks yet. Add them on the Tasks tab."}</EmptyNote>
@@ -883,11 +901,17 @@ export function ProjectPage({
                       label: "Reviewers",
                       value: reviewerList.length ? (
                         <span className="item-stack">
-                          {reviewerList.map((d) => (
-                            <span key={d.id} className="item-person">
-                              <Avatar designer={d} size={20} /> {d.name}
-                            </span>
-                          ))}
+                          {reviewerList.map((d) => {
+                            const r = reviewBy(project, d.id);
+                            return (
+                              <span key={d.id} className="item-person">
+                                <Avatar designer={d} size={20} /> {d.name}
+                                <span className="item-hint">
+                                  {r ? reviewDecisionLabel(r.decision) : "Awaiting"}
+                                </span>
+                              </span>
+                            );
+                          })}
                         </span>
                       ) : (
                         <span className="item-hint">None requested</span>
