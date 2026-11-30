@@ -1113,6 +1113,10 @@ export type NewsletterAudience = "customer" | "prospect" | "partner";
 export type NewsletterShare = {
   shareToken?: string;
   sharePointUrl?: string;
+  // Set once the issues planned before the token existed (kept in
+  // /newsletters) have been copied under it. Until then every opening of
+  // the planner tries the copy again.
+  legacyCopied?: boolean;
   updatedAt?: string;
 };
 

@@ -1161,26 +1161,37 @@ export async function setNewsletterShare(patch: NewsletterShare): Promise<void> 
 
 // Give the planner its share token if it doesn't have one yet. In a
 // transaction, so two people opening the planner for the first time at
-// once end up on the same token. Issues planned before the token existed
-// were kept in /newsletters; they're copied across once, here.
+// once end up on the same token.
 export async function claimNewsletterToken(candidate: string): Promise<void> {
-  const created = await runTransaction(db, async (tx) => {
+  await runTransaction(db, async (tx) => {
     const snap = await tx.get(newsletterShareDoc());
-    if ((snap.data() as NewsletterShare | undefined)?.shareToken) return false;
+    if ((snap.data() as NewsletterShare | undefined)?.shareToken) return;
     tx.set(
       newsletterShareDoc(),
       { shareToken: candidate, updatedAt: new Date().toISOString() },
       { merge: true },
     );
-    return true;
   });
-  if (!created) return;
-  const legacy = await getDocs(newslettersCol());
+}
+
+// Issues planned before the token existed were kept in /newsletters. Copy
+// them under the token, then mark it done. Only the ones that aren't there
+// yet are copied, so nothing planned since is overwritten, and the mark is
+// only set after every copy has succeeded: if this fails part-way (the
+// rules for the new path not deployed yet, say) the planner tries again
+// the next time it's opened. /newsletters itself is left as it was.
+export async function copyLegacyNewsletters(shareToken: string): Promise<void> {
+  const [legacy, current] = await Promise.all([
+    getDocs(newslettersCol()),
+    getDocs(newsletterIssuesCol(shareToken)),
+  ]);
+  const have = new Set(current.docs.map((d) => d.id));
   await Promise.all(
     legacy.docs
-      .filter((d) => /^\d{4}-\d{2}_(customer|prospect|partner)$/.test(d.id))
-      .map((d) => setDoc(doc(newsletterIssuesCol(candidate), d.id), d.data())),
+      .filter((d) => /^\d{4}-\d{2}_(customer|prospect|partner)$/.test(d.id) && !have.has(d.id))
+      .map((d) => setDoc(doc(newsletterIssuesCol(shareToken), d.id), d.data())),
   );
+  await setNewsletterShare({ legacyCopied: true });
 }
 
 export function subscribeNewsletters(

@@ -12,6 +12,7 @@ import { AssetPreview } from "./AssetPreview";
 import { parseAssetLinks } from "../assetLinks";
 import {
   claimNewsletterToken,
+  copyLegacyNewsletters,
   deleteNewsletter,
   setNewsletter,
   setNewsletterShare,
@@ -99,6 +100,7 @@ export function NewsletterPlanner({
   const [sharing, setSharing] = useState(false);
   const shareToken = share?.shareToken;
   const claiming = useRef(false);
+  const copying = useRef(false);
 
   useEffect(() => {
     return subscribeNewsletterShare(setShare, (err) => {
@@ -116,6 +118,18 @@ export function NewsletterPlanner({
       setLoadError(true);
     });
   }, [share]);
+
+  // Bring across what was planned before the issues moved under the token.
+  // Tried on every opening until it has worked once.
+  const legacyCopied = share?.legacyCopied;
+  useEffect(() => {
+    if (!shareToken || legacyCopied || copying.current) return;
+    copying.current = true;
+    copyLegacyNewsletters(shareToken).catch((err) => {
+      console.warn("Couldn't bring the earlier newsletter plans across", err);
+      setLoadError(true);
+    });
+  }, [shareToken, legacyCopied]);
 
   useEffect(() => {
     if (!shareToken) return;
