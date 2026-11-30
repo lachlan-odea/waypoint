@@ -37,6 +37,7 @@ import type {
   SocialPost,
   Speaker,
   Suggestion,
+  TeamLeave,
   Tool,
   Workspace,
   WorkspaceData,
@@ -1286,6 +1287,37 @@ export async function saveLiveEventBlackout(
 
 export async function deleteLiveEventBlackout(id: string): Promise<void> {
   await deleteDoc(doc(liveEventBlackoutsCol(), id));
+}
+
+// Team leave, for the Executive calendar. Entries with source "planner"
+// are written by the syncTeamLeave function; the app only writes manual ones.
+const teamLeaveCol = () => collection(db, "teamLeave");
+
+export function subscribeTeamLeave(
+  onChange: (leave: TeamLeave[]) => void,
+  onError: (err: Error) => void,
+): () => void {
+  return onSnapshot(
+    teamLeaveCol(),
+    (snap) =>
+      onChange(snap.docs.map((d) => ({ ...(d.data() as Omit<TeamLeave, "id">), id: d.id }))),
+    onError,
+  );
+}
+
+export async function saveTeamLeave(
+  leave: Omit<TeamLeave, "id"> & { id?: string },
+): Promise<string> {
+  const { id, ...data } = leave;
+  const ref = id ? doc(teamLeaveCol(), id) : doc(teamLeaveCol());
+  // Firestore refuses undefined, and a cleared note or person should go.
+  const clean = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined));
+  await setDoc(ref, clean);
+  return ref.id;
+}
+
+export async function deleteTeamLeave(id: string): Promise<void> {
+  await deleteDoc(doc(teamLeaveCol(), id));
 }
 
 // The copy of the blackouts the request form reads, under the current

@@ -6,6 +6,7 @@ import type {
   Campaign,
   ActivityShare,
   LiveEventBlackout,
+  TeamLeave,
   LiveEventIntake,
   LiveEventRequest,
   MarketingEvent,
@@ -62,6 +63,9 @@ import {
   subscribeLiveEventIntake,
   subscribeLiveEventRequests,
   subscribeLiveEventBlackouts,
+  subscribeTeamLeave,
+  saveTeamLeave as firestoreSaveTeamLeave,
+  deleteTeamLeave as firestoreDeleteTeamLeave,
   setLiveEventIntake as firestoreSetLiveEventIntake,
   updateLiveEventRequest as firestoreUpdateLiveEventRequest,
   deleteLiveEventRequest as firestoreDeleteLiveEventRequest,
@@ -117,6 +121,8 @@ import { CreateProjectModal } from "./components/CreateProjectModal";
 import { SettingsPage } from "./components/SettingsPage";
 import { Analytics } from "./components/Analytics";
 import { Dashboard } from "./components/Dashboard";
+import { ExecutiveCalendar } from "./components/ExecutiveCalendar";
+import type { TeamLeaveDraft } from "./components/TeamLeaveModal";
 import { BigRocksView } from "./components/BigRocksView";
 import { ManageBigRocksModal } from "./components/ManageBigRocksModal";
 import { MyDesk } from "./components/MyDesk";
@@ -543,6 +549,25 @@ export default function App() {
     );
   }, [sessionDesignerId]);
 
+  // Team leave, for the Executive calendar. Read only while that page is
+  // open: nothing else uses it.
+  const [teamLeave, setTeamLeave] = useState<TeamLeave[]>([]);
+  const [teamLeaveError, setTeamLeaveError] = useState("");
+  const executiveCalendarOpen = view === "executiveCalendar";
+  useEffect(() => {
+    if (!sessionDesignerId || !executiveCalendarOpen) return;
+    return subscribeTeamLeave(
+      (list) => {
+        setTeamLeave(list);
+        setTeamLeaveError("");
+      },
+      (err) => {
+        console.warn("Couldn't load team leave", err);
+        setTeamLeaveError(err.message);
+      },
+    );
+  }, [sessionDesignerId, executiveCalendarOpen]);
+
   // The form reads the no-booking periods from /liveEventPublic/{token},
   // so that copy is rewritten whenever the periods or the token change
   // (and the copy under a retired token removed).
@@ -557,6 +582,22 @@ export default function App() {
       await publishLiveEventBlackouts(patch.token, liveEventBlackouts);
       if (oldToken) await firestoreDeleteLiveEventPublic(oldToken).catch(() => undefined);
     }
+  }
+  async function saveTeamLeave(draft: TeamLeaveDraft) {
+    if (!currentDesigner) throw new Error("Sign in to change leave.");
+    const existing = draft.id ? teamLeave.find((l) => l.id === draft.id) : undefined;
+    await firestoreSaveTeamLeave({
+      id: draft.id,
+      name: draft.name,
+      designerId: draft.designerId,
+      start: draft.start,
+      end: draft.end,
+      note: draft.note || undefined,
+      source: "manual",
+      createdAt: existing?.createdAt ?? new Date().toISOString(),
+      createdById: existing?.createdById ?? currentDesigner.id,
+      createdByName: existing?.createdByName ?? currentDesigner.name,
+    });
   }
   async function saveLiveEventBlackout(draft: BlackoutDraft) {
     if (!currentDesigner) throw new Error("Sign in to change the no-booking periods.");
@@ -1672,6 +1713,7 @@ export default function App() {
   const LIST_TITLES: Record<SidebarView, string> = {
     myDesk: "My Desk",
     executiveDashboard: "Executive Dashboard",
+    executiveCalendar: "Executive calendar",
     bigRocks: "Big Rocks",
     board: `${currentWorkspaceName} board`,
     campaigns: "Campaigns",
@@ -1757,6 +1799,14 @@ export default function App() {
       )}
       {!route && view === "executiveDashboard" && (
         <>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setView("executiveCalendar")}
+            title="Campaign dates, events and who's on leave, month by month"
+          >
+            <Icon name="calendar" size={14} /> Calendar
+          </button>
           {activityShare.sharePointUrl && (
             <a className="btn btn-secondary" href={activityShare.sharePointUrl} target="_blank" rel="noopener noreferrer" title="The marketing activity page on SharePoint">
               <Icon name="external-link" size={14} /> Activity page
@@ -1981,6 +2031,8 @@ export default function App() {
                 "Archived projects"
               ) : view === "executiveDashboard" ? (
                 "Executive Dashboard"
+              ) : view === "executiveCalendar" ? (
+                "Executive calendar"
               ) : view === "bigRocks" ? (
                 "Big Rocks"
               ) : view === "socialCalendar" ? (
@@ -2020,6 +2072,8 @@ export default function App() {
                     }`
                   : view === "executiveDashboard"
                       ? "Every team and programme on one page: what needs attention, the next fortnight, how teams are tracking and what moved"
+                      : view === "executiveCalendar"
+                        ? "Events, campaign launches and ends, webinar go-lives and open milestones, with the team's leave over them"
                       : view === "bigRocks"
                         ? "What the team is working towards, and the projects, campaigns, webinars, posts and events serving each rock"
                       : view === "socialCalendar"
@@ -2276,6 +2330,18 @@ export default function App() {
               setBigRockFocus(rockId);
               setView("bigRocks");
             }}
+          />
+        ) : view === "executiveCalendar" ? (
+          <ExecutiveCalendar
+            campaigns={campaigns}
+            events={events}
+            leave={teamLeave}
+            leaveError={teamLeaveError}
+            designers={workspace.designers}
+            onOpenCampaign={openCampaign}
+            onOpenEvent={openEvent}
+            onSaveLeave={saveTeamLeave}
+            onDeleteLeave={firestoreDeleteTeamLeave}
           />
         ) : view === "socialCalendar" ? (
           <SocialCalendar

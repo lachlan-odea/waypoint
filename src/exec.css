@@ -405,3 +405,204 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ── Executive calendar: key dates with the team's leave over them ── */
+.exc {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.exc-cal {
+  background: var(--surface);
+}
+.exc-away {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 10px 14px;
+}
+.exc-away-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.exc-away-group .eyebrow {
+  margin-right: 4px;
+}
+.exc-away-pill {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 3px 10px 3px 4px;
+  font: inherit;
+  font-size: 12px;
+  min-height: 26px;
+  cursor: pointer;
+}
+.exc-away-pill:not(:has(.dot-avatar)) {
+  padding-left: 10px;
+}
+.exc-away-pill:hover {
+  border-color: var(--border-strong);
+}
+.exc-away-pill:focus-visible,
+.exc-item:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.exc-layer-n {
+  font-size: 11px;
+  font-weight: 400;
+  opacity: 0.7;
+}
+.exc-layer[aria-pressed="false"] {
+  color: var(--muted);
+}
+.exc-layer[aria-pressed="false"] .exc-key {
+  opacity: 0.35;
+}
+.exc-key {
+  display: inline-block;
+  flex: 0 0 auto;
+  align-self: center;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+}
+.exc-key.k-events {
+  background: var(--wp-status-complete-bg);
+}
+.exc-key.k-campaigns {
+  background: var(--wp-status-planning-bg);
+  border-color: var(--wp-status-planning-fg);
+}
+.exc-key.k-milestones {
+  background: var(--surface);
+  border-color: var(--border-strong);
+}
+.exc-key.k-leave {
+  background: var(--wp-status-scheduled-bg);
+}
+.exc-leave-error {
+  margin: 0 0 8px;
+}
+.exc-cell.weekend {
+  background: var(--surface-2, var(--surface));
+}
+.exc-item {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.3;
+  padding: 2px 4px 2px 6px;
+  cursor: pointer;
+}
+.exc-item:hover {
+  border-color: currentColor;
+}
+.exc-item-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.exc-item-tag {
+  flex: 0 0 auto;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+/* An event runs as one bar across its days: square where it carries on
+   into the next cell, and pulled across the grid gap to meet it. */
+.exc-item.event {
+  background: var(--wp-status-complete-bg);
+  color: var(--wp-status-complete-fg);
+  font-weight: 600;
+  border-radius: 0;
+  width: calc(100% + 14px);
+  margin-inline: -7px;
+}
+.exc-item.event.starts,
+.exc-item.event.row-start {
+  margin-left: 0;
+}
+.exc-item.event.ends,
+.exc-item.event.row-end {
+  margin-right: 0;
+}
+.exc-item.event.starts {
+  border-top-left-radius: 4px;
+  border-bottom-left-radius: 4px;
+}
+.exc-item.event.ends {
+  border-top-right-radius: 4px;
+  border-bottom-right-radius: 4px;
+}
+/* One closed side: reach across one gap only. Both closed: stay inside. */
+.exc-item.event:is(.starts, .row-start),
+.exc-item.event:is(.ends, .row-end) {
+  width: calc(100% + 7px);
+}
+.exc-item.event:is(.starts, .row-start):is(.ends, .row-end) {
+  width: 100%;
+}
+.exc-item.event.prospect {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px dashed var(--border-strong);
+}
+.exc-item.mark {
+  background: var(--wp-status-planning-bg);
+  color: var(--wp-status-planning-fg);
+  font-weight: 600;
+}
+.exc-item.mark.milestone {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border-strong);
+  font-weight: 400;
+}
+.exc-item.leave {
+  background: var(--wp-status-scheduled-bg);
+  color: var(--wp-status-scheduled-fg);
+}
+.exc-cell .ler-cal-add {
+  color: var(--link);
+}
+@media (max-width: 720px) {
+  .exc-item {
+    font-size: 10px;
+    padding: 1px 3px;
+  }
+  .exc-item-tag,
+  .exc-item .dot-avatar {
+    display: none;
+  }
+  .exc-item.event,
+  .exc-item.event.starts,
+  .exc-item.event.ends {
+    width: 100%;
+    margin-inline: 0;
+  }
+}

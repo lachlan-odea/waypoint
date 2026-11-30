@@ -16,7 +16,7 @@ const NEW: TourStep = {
 const NAV: TourStep = {
   target: ".sidebar-nav",
   title: "Get around from the sidebar",
-  body: "Teams are the boards; the views below them are the shared plans: Executive Dashboard (hover it for Big Rocks), Campaigns (hover it for Webinars), Events, the Social calendar, Analytics and the Archive. Drag a project card onto a team to move it there.",
+  body: "Teams are the boards; the views below them are the shared plans: Executive Dashboard (hover it for its Calendar and Big Rocks), Campaigns (hover it for Webinars), Events, the Social calendar, Analytics and the Archive. Drag a project card onto a team to move it there.",
 };
 
 const TOURS: Record<string, Tour> = {
@@ -52,6 +52,16 @@ const TOURS: Record<string, Tour> = {
       { target: ".ex-grid-4", title: "Programmes", body: "Live and launching campaigns with their next milestone, webinars by stage with each one's health, events with the year's spend, conversations, opportunities and follow-ups owed, and the Social calendar's month by status with what's going out this week. Every row opens the item." },
       { target: ".ex-teams", title: "Teams and projects", body: "One row per team: live work, overdue, due this week, in review, planning, on hold, done, and live projects per person. Click a team to open its board. Beside it, every project on the boards by status, with overdue, due, review, urgent and unassigned at a glance." },
       NEW,
+    ],
+  },
+  executiveCalendar: {
+    title: "Executive calendar",
+    steps: [
+      { target: ".exc-away", title: "Who's away", body: "Everyone on leave today and anyone going in the next fortnight, with their dates. Shown only when someone is." },
+      { target: ".exc-layers", title: "Choose what to see", body: "Events, campaign dates, milestones and leave are layers: switch any off to thin the month out. The number on each is how many fall in the month you're on, and your choice is remembered." },
+      { target: ".exc-cal .ler-cal-grid", title: "The month", body: "Events run as a dark bar across their days. Campaign dates are marked Launch or Ends, a webinar's go-live is marked Live, and open milestones sit under them in outline. Leave is the peach row with the person's name, on working days. Click an event or a campaign date to open it." },
+      { target: ".exc-cal .ler-cal-tools", title: "Adding leave", body: "Add leave here, or with the + on a day. Leave that came from the team's leave plan in Teams can't be edited here: change it in Teams and it follows." },
+      NAV,
     ],
   },
   bigRocks: {

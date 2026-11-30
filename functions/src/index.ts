@@ -860,6 +860,11 @@ export {
   basecampSyncNow,
 } from "./basecamp";
 
+// ── Team leave ─────────────────────────────────────────────────────────
+// The team's leave plan in Teams (a Planner tab), copied onto the
+// Executive calendar by a Power Automate flow; see teamLeave.ts.
+export { syncTeamLeave } from "./teamLeave";
+
 // ── Users ──────────────────────────────────────────────────────────────
 // Adding someone to Waypoint outright — their account, their profile
 // and the email that tells them — from Settings → Manage users; see
