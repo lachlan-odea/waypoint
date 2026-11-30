@@ -574,6 +574,16 @@ button.item-strip-cell:hover {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* Chips in a side card sit on the light surface, not the dark band they
+   were styled for, so they take surface colours and line up on the left. */
+.item-kv dd .item-chips {
+  justify-content: flex-start;
+}
+.item-kv dd .item-chip {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
 .item-kv dd select,
 .item-kv dd input {
   width: 100%;
