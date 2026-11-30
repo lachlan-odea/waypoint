@@ -2058,7 +2058,7 @@ export default function App() {
               {view === "analytics"
                 ? "Projects, the Social calendar and campaigns — filter by team and date range below"
                 : view === "tools"
-                  ? `${tools.length} shared tool${tools.length === 1 ? "" : "s"} · anyone can add one`
+                  ? `Built into Waypoint, plus ${tools.length} shared shortcut${tools.length === 1 ? "" : "s"} · anyone can add one`
                 : view === "settings"
                   ? isSuperUser
                     ? "Your account and preferences, and the shared setup behind every team"
@@ -2201,6 +2201,8 @@ export default function App() {
             currentDesignerName={currentDesigner.name}
             onSave={(tool) => firestoreSetTool(tool).catch(writeError)}
             onDelete={(id) => firestoreDeleteTool(id).catch(writeError)}
+            designers={workspace.designers}
+            onWriteError={writeError}
           />
         ) : view === "archived" ? (
           <section className="workspace-section archived-section">

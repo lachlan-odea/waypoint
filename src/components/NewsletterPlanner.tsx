@@ -1,0 +1,544 @@
+import { useEffect, useMemo, useState } from "react";
+import type {
+  Designer,
+  NewsletterArticle,
+  NewsletterArticleStatus,
+  NewsletterIssue,
+} from "../types";
+import { Icon } from "./Icon";
+import { setNewsletter, subscribeNewsletters } from "../firestore";
+import { monthTitle } from "../events";
+import { hostOf, normaliseUrl } from "../tools";
+import {
+  ARTICLE_STATUSES,
+  FIXED_ARTICLES,
+  HIGHLIGHT_AFTER,
+  articleAt,
+  articleSlots,
+  currentMonth,
+  emptyIssue,
+  monthKey,
+  newArticleId,
+  placeArticle,
+  plannedArticles,
+  removeArticle,
+  shiftMonth,
+  slotLabel,
+  statusMeta,
+  type NewsletterSlot,
+} from "../newsletter";
+
+type Props = {
+  designers: Designer[];
+  currentDesignerName: string;
+  onBack: () => void;
+  onWriteError: (err: unknown) => void;
+};
+
+const MONTH_SHORT = Array.from({ length: 12 }, (_, i) =>
+  new Date(2026, i, 1).toLocaleDateString(undefined, { month: "short" }),
+);
+
+// The Newsletter planner: one newsletter per month, laid out the way it
+// reads. Overview, Article 1 and 2, the highlighted article, Article 3 and
+// 4, then any more the month needs. Everyone on the team plans the same
+// issue, so every change saves straight away.
+export function NewsletterPlanner({
+  designers,
+  currentDesignerName,
+  onBack,
+  onWriteError,
+}: Props) {
+  const [month, setMonth] = useState(currentMonth);
+  // null until the first snapshot arrives.
+  const [issues, setIssues] = useState<NewsletterIssue[] | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  // The slot whose article is being added or edited.
+  const [editing, setEditing] = useState<NewsletterSlot | null>(null);
+
+  useEffect(() => {
+    return subscribeNewsletters(
+      (next) => {
+        setIssues(next);
+        setLoadError(false);
+      },
+      (err) => {
+        console.warn("Couldn't load the newsletter plans", err);
+        setLoadError(true);
+      },
+    );
+  }, []);
+
+  const issue = useMemo(
+    () => issues?.find((i) => i.id === month) ?? emptyIssue(month),
+    [issues, month],
+  );
+  const slots = articleSlots(issue);
+  const planned = plannedArticles(issue);
+  const ready = planned.filter((a) => a.status === "ready").length;
+  const year = Number(month.slice(0, 4));
+
+  // How many articles each month of this year has, for the month strip.
+  const countByMonth = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const i of issues ?? []) map.set(i.id, plannedArticles(i).length);
+    return map;
+  }, [issues]);
+
+  function save(next: NewsletterIssue) {
+    setNewsletter({
+      ...next,
+      updatedAt: new Date().toISOString(),
+      updatedByName: currentDesignerName,
+    }).catch(onWriteError);
+  }
+
+  function renderSlot(slot: NewsletterSlot) {
+    return (
+      <ArticleSlot
+        key={slot}
+        slot={slot}
+        article={articleAt(issue, slot)}
+        designers={designers}
+        onOpen={() => setEditing(slot)}
+      />
+    );
+  }
+
+  return (
+    <section className="workspace-section nl">
+      <div className="nl-crumbs">
+        <button type="button" className="btn btn-ghost btn-sm" onClick={onBack}>
+          <Icon name="chevron-left" size={14} /> Tools
+        </button>
+        <span className="eyebrow">Newsletter planner</span>
+      </div>
+
+      <div className="soc-toolbar">
+        <div className="soc-monthnav">
+          <button
+            type="button"
+            className="btn-mini"
+            onClick={() => setMonth((m) => shiftMonth(m, -1))}
+            aria-label="Previous month"
+          >
+            <Icon name="chevron-left" size={16} />
+          </button>
+          <h2 className="soc-month-title">{monthTitle(month)}</h2>
+          <button
+            type="button"
+            className="btn-mini"
+            onClick={() => setMonth((m) => shiftMonth(m, 1))}
+            aria-label="Next month"
+          >
+            <Icon name="chevron-right" size={16} />
+          </button>
+          {month !== currentMonth() && (
+            <button
+              type="button"
+              className="btn-mini"
+              onClick={() => setMonth(currentMonth())}
+            >
+              This month
+            </button>
+          )}
+        </div>
+        <div className="soc-toolbar-right muted small">
+          {planned.length === 0
+            ? "Nothing planned yet"
+            : `${planned.length} article${planned.length === 1 ? "" : "s"} planned · ${ready} ready`}
+        </div>
+      </div>
+
+      <div className="nl-months" role="group" aria-label={`Months of ${year}`}>
+        {MONTH_SHORT.map((label, i) => {
+          const key = monthKey(year, i);
+          const count = countByMonth.get(key) ?? 0;
+          return (
+            <button
+              type="button"
+              key={key}
+              className={`nl-month ${key === month ? "active" : ""}`}
+              aria-pressed={key === month}
+              aria-label={`${monthTitle(key)}, ${count} article${count === 1 ? "" : "s"}`}
+              onClick={() => setMonth(key)}
+            >
+              <span>{label}</span>
+              <span className="nl-month-count mono">{count || "–"}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {loadError ? (
+        <p className="nl-note">
+          The newsletter plans couldn't be loaded. If this is the first time
+          the planner has been opened, its Firestore rule may not be deployed
+          yet.
+        </p>
+      ) : issues === null ? (
+        <p className="nl-note">Loading the plan…</p>
+      ) : (
+        <div className="nl-issue">
+          <div className="nl-slot">
+            <div className="nl-slot-label eyebrow">Overview</div>
+            <OverviewField
+              key={month}
+              value={issue.overview ?? ""}
+              onSave={(overview) => save({ ...issue, overview })}
+            />
+          </div>
+
+          {slots.slice(0, HIGHLIGHT_AFTER).map((_, i) => renderSlot(i))}
+          {renderSlot("highlight")}
+          {slots.slice(HIGHLIGHT_AFTER).map((_, i) => renderSlot(i + HIGHLIGHT_AFTER))}
+
+          <button
+            type="button"
+            className="nl-add-more"
+            onClick={() => setEditing(slots.length)}
+          >
+            <Icon name="add-plus" size={16} /> Add another article
+          </button>
+
+          {issue.updatedAt && (
+            <p className="muted small nl-updated">
+              Last changed {new Date(issue.updatedAt).toLocaleDateString(undefined, {
+                day: "numeric",
+                month: "short",
+              })}
+              {issue.updatedByName ? ` by ${issue.updatedByName}` : ""}
+            </p>
+          )}
+        </div>
+      )}
+
+      {editing !== null && (
+        <ArticleModal
+          issue={issue}
+          origin={editing}
+          designers={designers}
+          onCancel={() => setEditing(null)}
+          onSave={(article, target) => {
+            save(placeArticle(issue, editing, target, article));
+            setEditing(null);
+          }}
+          onRemove={() => {
+            save(removeArticle(issue, editing));
+            setEditing(null);
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
+// The overview saves when the field is left. While it isn't being edited
+// it follows whatever the rest of the team saves.
+function OverviewField({
+  value,
+  onSave,
+}: {
+  value: string;
+  onSave: (overview: string) => void;
+}) {
+  const [draft, setDraft] = useState(value);
+  const [seen, setSeen] = useState(value);
+  if (value !== seen) {
+    setSeen(value);
+    if (draft === seen) setDraft(value);
+  }
+
+  return (
+    <textarea
+      className="nl-overview"
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => {
+        if (draft.trim() !== value.trim()) onSave(draft.trim());
+      }}
+      rows={3}
+      maxLength={2000}
+      placeholder="What this month's newsletter is about: the theme, who it's for, when it sends."
+      aria-label="Overview"
+    />
+  );
+}
+
+function ArticleSlot({
+  slot,
+  article,
+  designers,
+  onOpen,
+}: {
+  slot: NewsletterSlot;
+  article: NewsletterArticle | null;
+  designers: Designer[];
+  onOpen: () => void;
+}) {
+  const label = slotLabel(slot);
+  const highlight = slot === "highlight";
+
+  if (!article) {
+    return (
+      <div className={`nl-slot ${highlight ? "highlight" : ""}`}>
+        <div className="nl-slot-label eyebrow">{label}</div>
+        <button type="button" className="nl-empty" onClick={onOpen}>
+          <Icon name="add-plus" size={16} />
+          {highlight ? "Add the highlighted article" : "Add an article"}
+        </button>
+      </div>
+    );
+  }
+
+  const status = statusMeta(article.status);
+  const owner = designers.find((d) => d.id === article.ownerId);
+
+  return (
+    <div className={`nl-slot ${highlight ? "highlight" : ""}`}>
+      <div className="nl-slot-label eyebrow">{label}</div>
+      <div className="nl-article">
+        <div className="nl-article-head">
+          <span className="nl-article-title">{article.title}</span>
+          <span className={`wp-status ${status.tone}`}>{status.label}</span>
+          <button
+            type="button"
+            className="icon-btn nl-article-edit"
+            title="Edit"
+            aria-label={`Edit ${article.title}`}
+            onClick={onOpen}
+          >
+            <Icon name="edit" size={15} />
+          </button>
+        </div>
+        {article.summary && <p className="nl-article-summary">{article.summary}</p>}
+        {(owner || article.url) && (
+          <div className="nl-article-meta">
+            {owner && (
+              <span>
+                <Icon name="user-profile" size={13} /> {owner.name}
+              </span>
+            )}
+            {article.url && (
+              <a href={normaliseUrl(article.url)} target="_blank" rel="noopener noreferrer">
+                <Icon name="external-link" size={13} /> {hostOf(article.url)}
+              </a>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ArticleModal({
+  issue,
+  origin,
+  designers,
+  onSave,
+  onRemove,
+  onCancel,
+}: {
+  issue: NewsletterIssue;
+  // The slot that was clicked: the article's current place, or where a new
+  // one will go.
+  origin: NewsletterSlot;
+  designers: Designer[];
+  onSave: (article: NewsletterArticle, target: NewsletterSlot) => void;
+  onRemove: () => void;
+  onCancel: () => void;
+}) {
+  const existing = articleAt(issue, origin);
+  const [title, setTitle] = useState(existing?.title ?? "");
+  const [summary, setSummary] = useState(existing?.summary ?? "");
+  const [url, setUrl] = useState(existing?.url ?? "");
+  const [ownerId, setOwnerId] = useState(existing?.ownerId ?? "");
+  const [status, setStatus] = useState<NewsletterArticleStatus>(existing?.status ?? "idea");
+  const [target, setTarget] = useState<NewsletterSlot>(origin);
+  const [armRemove, setArmRemove] = useState(false);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") onCancel();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+
+  useEffect(() => {
+    if (!armRemove) return;
+    const t = setTimeout(() => setArmRemove(false), 4000);
+    return () => clearTimeout(t);
+  }, [armRemove]);
+
+  // Every place the article could go, in reading order: the slots on the
+  // page, plus the next new one when this article is being added there.
+  const positions = useMemo(() => {
+    const count = Math.max(
+      articleSlots(issue).length,
+      typeof origin === "number" ? origin + 1 : 0,
+    );
+    const list: NewsletterSlot[] = Array.from({ length: count }, (_, i) => i);
+    list.splice(HIGHLIGHT_AFTER, 0, "highlight");
+    return list;
+  }, [issue, origin]);
+
+  const valid = title.trim().length > 0;
+
+  function save() {
+    if (!valid) return;
+    onSave(
+      {
+        id: existing?.id ?? newArticleId(),
+        title: title.trim(),
+        summary: summary.trim() || undefined,
+        url: url.trim() ? normaliseUrl(url) : undefined,
+        ownerId: ownerId || undefined,
+        status,
+      },
+      target,
+    );
+  }
+
+  const displaced = target === origin ? null : articleAt(issue, target);
+  const sortedDesigners = useMemo(
+    () => [...designers].sort((a, b) => a.name.localeCompare(b.name)),
+    [designers],
+  );
+
+  return (
+    <div className="modal-overlay" onClick={onCancel}>
+      <div
+        className="modal tool-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="nl-modal-title"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <header className="modal-head">
+          <div>
+            <h2 className="modal-title-static" id="nl-modal-title">
+              {existing ? "Edit article" : "Add an article"}
+            </h2>
+            <div className="modal-sub">
+              {monthTitle(issue.id)} newsletter · {slotLabel(origin)}
+            </div>
+          </div>
+          <button className="icon-btn" onClick={onCancel} aria-label="Close">
+            <Icon name="close" size={16} />
+          </button>
+        </header>
+
+        <div className="modal-body">
+          <label className="field">
+            <span>Title</span>
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="The article's headline, or a working title"
+              maxLength={140}
+              autoFocus
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && valid) save();
+              }}
+            />
+          </label>
+
+          <label className="field">
+            <span>Summary <span className="muted">(optional)</span></span>
+            <textarea
+              value={summary}
+              onChange={(e) => setSummary(e.target.value)}
+              placeholder="What it covers, or the angle to take"
+              rows={3}
+              maxLength={600}
+            />
+          </label>
+
+          <label className="field">
+            <span>Link <span className="muted">(optional)</span></span>
+            <input
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="The draft, the source or the published piece"
+            />
+          </label>
+
+          <div className="nl-modal-row">
+            <label className="field">
+              <span>Owner</span>
+              <select value={ownerId} onChange={(e) => setOwnerId(e.target.value)}>
+                <option value="">Nobody yet</option>
+                {sortedDesigners.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>Status</span>
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value as NewsletterArticleStatus)}
+              >
+                {ARTICLE_STATUSES.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <label className="field">
+            <span>Position</span>
+            <select
+              value={String(target)}
+              onChange={(e) =>
+                setTarget(e.target.value === "highlight" ? "highlight" : Number(e.target.value))
+              }
+            >
+              {positions.map((p) => (
+                <option key={p} value={String(p)}>
+                  {slotLabel(p)}
+                </option>
+              ))}
+            </select>
+            {displaced && (
+              <span className="field-hint">
+                “{displaced.title}” is there now and will move to {slotLabel(origin)}.
+              </span>
+            )}
+            {typeof target === "number" && target >= FIXED_ARTICLES && !existing && target === origin && (
+              <span className="field-hint">Added after the articles already on the newsletter.</span>
+            )}
+          </label>
+        </div>
+
+        <footer className="modal-foot">
+          <div>
+            {existing && (
+              <button
+                type="button"
+                className={`btn btn-sm ${armRemove ? "btn-danger" : "btn-ghost"}`}
+                onClick={() => (armRemove ? onRemove() : setArmRemove(true))}
+              >
+                <Icon name="trash" size={13} />{" "}
+                {armRemove ? "Click again to remove" : "Remove"}
+              </button>
+            )}
+          </div>
+          <div className="tool-modal-actions">
+            <button type="button" className="btn btn-secondary" onClick={onCancel}>
+              Cancel
+            </button>
+            <button type="button" className="btn btn-primary" onClick={save} disabled={!valid}>
+              {existing ? "Save changes" : "Add article"}
+            </button>
+          </div>
+        </footer>
+      </div>
+    </div>
+  );
+}

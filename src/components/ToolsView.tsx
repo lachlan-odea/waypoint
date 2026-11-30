@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import type { Tool } from "../types";
+import type { Designer, Tool } from "../types";
 import { Icon, type IconName, type IconTone } from "./Icon";
 import { hostOf, normaliseUrl } from "../tools";
+import { NewsletterPlanner } from "./NewsletterPlanner";
 
 type Props = {
   tools: Tool[];
@@ -9,6 +10,9 @@ type Props = {
   currentDesignerName: string;
   onSave: (tool: Tool) => void;
   onDelete: (id: string) => void;
+  // For the tools built into Waypoint, which save their own work.
+  designers: Designer[];
+  onWriteError: (err: unknown) => void;
 };
 
 function newToolId(): string {
@@ -46,28 +50,69 @@ const TOOL_ICONS: IconName[] = [
 
 const TOOL_TONES: IconTone[] = ["sky", "violet", "peach", "mint", "lime", "pale"];
 
-// The team's shared shortcuts, as a wall of tiles. Anyone can add one, so the
-// grid ends with an "Add a tool" tile; each existing tile opens its link in a
-// new tab and carries hover actions to edit or remove it.
+// The Tools page: the tools built into Waypoint, which open here, then the
+// team's shared shortcuts as a wall of tiles. Anyone can add a shortcut, so
+// that grid ends with an "Add a tool" tile; each existing tile opens its link
+// in a new tab and carries hover actions to edit or remove it.
 export function ToolsView({
   tools,
   currentDesignerId,
   currentDesignerName,
   onSave,
   onDelete,
+  designers,
+  onWriteError,
 }: Props) {
   // null = closed, "new" = adding, otherwise the tool being edited.
   const [editing, setEditing] = useState<Tool | "new" | null>(null);
+  // The built-in tool that's open in place of the tiles, if any.
+  const [builtIn, setBuiltIn] = useState<"newsletter" | null>(null);
 
   const sorted = useMemo(
     () => [...tools].sort((a, b) => a.name.localeCompare(b.name)),
     [tools],
   );
 
+  if (builtIn === "newsletter") {
+    return (
+      <NewsletterPlanner
+        designers={designers}
+        currentDesignerName={currentDesignerName}
+        onBack={() => setBuiltIn(null)}
+        onWriteError={onWriteError}
+      />
+    );
+  }
+
   return (
     <section className="workspace-section tools-section">
-      <div className="section-head">
-        <h2>Tools</h2>
+      <div className="section-head tools-head">
+        <h2>Built into Waypoint</h2>
+        <span className="muted small">Tools that open right here.</span>
+      </div>
+
+      <div className="tools-grid tools-builtin">
+        <div className="tool-tile">
+          <button
+            type="button"
+            className="tool-open tool-open-btn"
+            onClick={() => setBuiltIn("newsletter")}
+          >
+            <Icon name="email" size={20} container="tile" tone="violet" />
+            <span className="tool-body">
+              <span className="tool-name">Newsletter planner</span>
+              <span className="tool-desc">
+                Plan each month's newsletter: the overview, its articles and
+                the highlighted one.
+              </span>
+              <span className="tool-host">Built into Waypoint</span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div className="section-head tools-head">
+        <h2>Shortcuts</h2>
         <span className="muted small">
           Shortcuts the whole team uses. Add one that's useful for everyone —
           a portal, an asset library, an internal app, a dashboard.

@@ -38,6 +38,7 @@ import type {
   Speaker,
   Suggestion,
   TeamLeave,
+  NewsletterIssue,
   Tool,
   Workspace,
   WorkspaceData,
@@ -61,6 +62,7 @@ const eventsCol = () => collection(db, "events");
 const speakersCol = () => collection(db, "speakers");
 const bigRocksCol = () => collection(db, "bigRocks");
 const toolsCol = () => collection(db, "tools");
+const newslettersCol = () => collection(db, "newsletters");
 
 // Backfill missing workspaceId on legacy docs that predate the multi-
 // workspace feature. They all belonged to the original Design workspace.
@@ -1118,6 +1120,26 @@ export async function setTool(tool: Tool): Promise<void> {
 
 export async function deleteTool(id: string): Promise<void> {
   await deleteDoc(doc(toolsCol(), id));
+}
+
+// ── Newsletter planner ─────────────────────────────────────────────────
+// One document per month's newsletter (NewsletterIssue in types.ts), keyed
+// by "YYYY-MM". A dozen small documents a year, so the planner subscribes
+// to all of them and can show which months have something planned.
+
+export function subscribeNewsletters(
+  onChange: (issues: NewsletterIssue[]) => void,
+  onError: (err: Error) => void,
+): () => void {
+  return onSnapshot(
+    newslettersCol(),
+    (snap) => onChange(snap.docs.map((d) => d.data() as NewsletterIssue)),
+    onError,
+  );
+}
+
+export async function setNewsletter(issue: NewsletterIssue): Promise<void> {
+  await setDoc(doc(newslettersCol(), issue.id), issue);
 }
 
 // ── Big Rocks ──────────────────────────────────────────────────────────

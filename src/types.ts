@@ -1056,6 +1056,42 @@ export type Tool = {
   createdAt: string;
 };
 
+// ── Newsletter planner ─────────────────────────────────────────────────
+// The Newsletter planner (a tool built into Waypoint, on the Tools page)
+// plans one newsletter per month. Each issue is a document in
+// /newsletters keyed by its month, shared by every member like the Tools
+// themselves. The layout is fixed: an overview, Article 1 and 2, the
+// highlighted article, Article 3 and 4, then as many more as the month
+// needs. See src/newsletter.ts.
+export type NewsletterArticleStatus = "idea" | "drafting" | "review" | "ready";
+
+export type NewsletterArticle = {
+  id: string;
+  title: string;
+  // What the article covers, or the angle to take. May be empty.
+  summary?: string;
+  // The draft, source or published piece. May be empty.
+  url?: string;
+  // The designer writing or supplying it.
+  ownerId?: string;
+  status: NewsletterArticleStatus;
+};
+
+export type NewsletterIssue = {
+  // The month it goes out, "YYYY-MM". Also the document id.
+  id: string;
+  // What this issue is about: theme, audience, send date, anything to
+  // keep in mind while filling it.
+  overview: string;
+  // The highlighted article, between Article 2 and Article 3.
+  highlight: NewsletterArticle | null;
+  // Article 1, 2, 3, 4… in order. A null is a slot nobody has filled yet;
+  // the first four are always shown, later ones only once added.
+  articles: (NewsletterArticle | null)[];
+  updatedAt: string;
+  updatedByName?: string;
+};
+
 export type Suggestion = {
   id: string;
   kind: SuggestionKind;

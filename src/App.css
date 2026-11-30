@@ -11329,6 +11329,221 @@ a.ex-row {
   border-color: var(--accent);
 }
 
+/* Tools built into Waypoint: the same tile, as a button that opens the tool
+   in place rather than a link out. */
+.tools-head h2 {
+  text-transform: none;
+}
+.tools-builtin {
+  margin-bottom: 28px;
+}
+.tool-open-btn {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* ── Newsletter planner (a tool built into Waypoint) ─────────────────── */
+.nl-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: -6px 0 14px -8px;
+}
+.nl-months {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 6px;
+  margin: 16px 0 20px;
+}
+.nl-month {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nl-month:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+.nl-month.active {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+  color: var(--accent);
+}
+.nl-month-count {
+  font-size: 11px;
+  font-weight: 500;
+}
+.nl-note {
+  margin: 24px 0 8px;
+  color: var(--muted);
+}
+/* The issue reads top to bottom, the way the newsletter will. */
+.nl-issue {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 820px;
+}
+.nl-slot {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.nl-slot-label {
+  padding-top: 14px;
+  color: var(--muted);
+}
+.nl-slot.highlight .nl-slot-label {
+  color: var(--accent);
+}
+.nl-overview {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+.nl-overview:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+.nl-article,
+.nl-empty {
+  min-height: 46px;
+  box-sizing: border-box;
+  border-radius: var(--radius);
+}
+.nl-article {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+/* The one accent on the page: the highlighted article. */
+.nl-slot.highlight .nl-article {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+}
+.nl-slot.highlight .nl-empty {
+  border-color: var(--accent);
+}
+.nl-article-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.nl-article-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.nl-article-edit {
+  flex: 0 0 auto;
+}
+.nl-article-summary {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.nl-article-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.nl-article-meta span,
+.nl-article-meta a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.nl-article-meta a {
+  color: var(--link);
+  text-decoration: none;
+}
+.nl-article-meta a:hover {
+  text-decoration: underline;
+}
+.nl-empty,
+.nl-add-more {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px dashed var(--border-strong);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nl-empty {
+  width: 100%;
+}
+.nl-add-more {
+  align-self: flex-start;
+  min-height: 40px;
+  margin: 4px 0 0 164px;
+  border-radius: var(--radius);
+}
+.nl-empty:hover,
+.nl-add-more:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-wash);
+}
+.nl-updated {
+  margin: 8px 0 0 164px;
+}
+.nl-modal-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 720px) {
+  .nl-months {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .nl-slot {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .nl-slot-label {
+    padding-top: 6px;
+  }
+  .nl-add-more,
+  .nl-updated {
+    margin-left: 0;
+  }
+}
+
 /* ==========================================================================
    Accessibility: user-chosen colours as text
 

@@ -240,6 +240,12 @@ service cloud.firestore {
     match /tools/{toolId} {
       allow read, write: if isMember();
     }
+    // The Newsletter planner (a tool built into Waypoint): one document per
+    // month's newsletter, keyed "YYYY-MM". Planned by the whole team, so
+    // the same any-member model as the Tools.
+    match /newsletters/{month} {
+      allow read, write: if isMember();
+    }
     // Public copies of campaigns shared as a SharePoint page, keyed by the
     // campaign's random shareToken (see src/campaignExport.ts). The page is
     // opened by people who aren't signed in, so a document can be read by

@@ -1,0 +1,136 @@
+// The Newsletter planner's layout and the edits made to an issue
+// (NewsletterIssue in types.ts). A newsletter always reads in the same
+// order: Overview, Article 1, Article 2, the highlighted article, Article 3,
+// Article 4, then any further articles the month needs.
+
+import type {
+  NewsletterArticle,
+  NewsletterArticleStatus,
+  NewsletterIssue,
+} from "./types";
+
+// Article 1 to 4 are always on the page, filled or not.
+export const FIXED_ARTICLES = 4;
+
+// The highlighted article sits after this many articles.
+export const HIGHLIGHT_AFTER = 2;
+
+// Where an article sits: the highlighted spot, or its index in `articles`
+// (0 is Article 1).
+export type NewsletterSlot = "highlight" | number;
+
+export const ARTICLE_STATUSES: {
+  value: NewsletterArticleStatus;
+  label: string;
+  // The .wp-status modifier it's drawn with.
+  tone: string;
+}[] = [
+  { value: "idea", label: "Idea", tone: "draft" },
+  { value: "drafting", label: "Drafting", tone: "in-progress" },
+  { value: "review", label: "In review", tone: "review" },
+  { value: "ready", label: "Ready", tone: "live" },
+];
+
+export function statusMeta(status: NewsletterArticleStatus) {
+  return ARTICLE_STATUSES.find((s) => s.value === status) ?? ARTICLE_STATUSES[0];
+}
+
+export function slotLabel(slot: NewsletterSlot): string {
+  return slot === "highlight" ? "Highlighted article" : `Article ${slot + 1}`;
+}
+
+// "2026-11" for today.
+export function currentMonth(): string {
+  const now = new Date();
+  return monthKey(now.getFullYear(), now.getMonth());
+}
+
+// monthIndex is 0-based and may run past either end of the year.
+export function monthKey(year: number, monthIndex: number): string {
+  const d = new Date(year, monthIndex, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+export function shiftMonth(month: string, delta: number): string {
+  const [y, m] = month.split("-").map(Number);
+  return monthKey(y, m - 1 + delta);
+}
+
+export function emptyIssue(month: string): NewsletterIssue {
+  return {
+    id: month,
+    overview: "",
+    highlight: null,
+    articles: Array.from({ length: FIXED_ARTICLES }, () => null),
+    updatedAt: "",
+  };
+}
+
+// The first four slots always exist; past them, only articles that have
+// been added (an emptied extra closes up rather than leaving a gap).
+function tidy(articles: (NewsletterArticle | null)[]): (NewsletterArticle | null)[] {
+  const fixed = Array.from(
+    { length: FIXED_ARTICLES },
+    (_, i) => articles[i] ?? null,
+  );
+  const extras = articles.slice(FIXED_ARTICLES).filter((a) => a != null);
+  return [...fixed, ...extras];
+}
+
+// The issue's articles as the page lists them: at least Article 1 to 4.
+export function articleSlots(issue: NewsletterIssue): (NewsletterArticle | null)[] {
+  return tidy(issue.articles ?? []);
+}
+
+export function articleAt(
+  issue: NewsletterIssue,
+  slot: NewsletterSlot,
+): NewsletterArticle | null {
+  if (slot === "highlight") return issue.highlight ?? null;
+  return articleSlots(issue)[slot] ?? null;
+}
+
+function write(
+  issue: NewsletterIssue,
+  slot: NewsletterSlot,
+  article: NewsletterArticle | null,
+): NewsletterIssue {
+  if (slot === "highlight") return { ...issue, highlight: article };
+  const articles = articleSlots(issue);
+  while (articles.length <= slot) articles.push(null);
+  articles[slot] = article;
+  return { ...issue, articles };
+}
+
+// Put an article in `target`. `origin` is where it was (or the slot the
+// person clicked to add it); when the target already holds an article, the
+// two trade places, so nothing is ever overwritten.
+export function placeArticle(
+  issue: NewsletterIssue,
+  origin: NewsletterSlot,
+  target: NewsletterSlot,
+  article: NewsletterArticle,
+): NewsletterIssue {
+  const displaced = origin === target ? null : articleAt(issue, target);
+  let next = write(issue, target, article);
+  if (origin !== target) next = write(next, origin, displaced);
+  return { ...next, articles: tidy(next.articles) };
+}
+
+export function removeArticle(
+  issue: NewsletterIssue,
+  slot: NewsletterSlot,
+): NewsletterIssue {
+  const next = write(issue, slot, null);
+  return { ...next, articles: tidy(next.articles) };
+}
+
+// Every article on the issue, highlight included.
+export function plannedArticles(issue: NewsletterIssue): NewsletterArticle[] {
+  const list = articleSlots(issue).filter((a) => a != null);
+  return issue.highlight ? [...list, issue.highlight] : list;
+}
+
+export function newArticleId(): string {
+  return `nla-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
