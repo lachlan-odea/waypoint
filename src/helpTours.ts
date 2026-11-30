@@ -126,9 +126,9 @@ const TOURS: Record<string, Tour> = {
     steps: [
       { target: ".item-band", title: "The project at a glance", body: "The name, team, brand and client, a countdown to the due date, status and priority chips, and the facts: due date, tasks done, who's assigned. Copy link shares the page." },
       { target: ".item-strip", title: "The lifecycle", body: "Planning, Active, On hold, Completed. Click a stage to move the project there." },
-      { target: ".item-tabs", title: "Tabs", body: "Overview for the summary, Details for the full editor, Tasks to tick, rename and reorder, Comments for the thread with @-mentions, and Links for the campaigns and social posts this project feeds." },
+      { target: ".item-tabs", title: "Tabs", body: "Overview for the summary, Details for the full editor, Tasks to tick, rename and reorder, Comments for the thread with @-mentions, and Links for the project's files (paste a SharePoint, Frame.io or Figma link) and the campaigns and social posts it feeds." },
       { target: ".item-grid-top", title: "Status and Ready when", body: "Change status, due date, priority and team here. Ready when lists what has to be true before the project is done, with a Mark completed button once it all is." },
-      { target: ".item-grid-bottom", title: "Links and Manage", body: "The brief, linked campaigns and posts, and the archive and delete controls." },
+      { target: ".item-grid-bottom", title: "Links and Manage", body: "The brief, file links, linked campaigns and posts, and the archive and delete controls." },
       NEW,
     ],
   },

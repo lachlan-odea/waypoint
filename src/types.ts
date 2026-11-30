@@ -120,6 +120,18 @@ export type ProjectReview = {
   decidedAt: string;
 };
 
+// A link to a file kept somewhere else (SharePoint, Frame.io, Figma…),
+// added on a project's Links tab. Waypoint stores the address, not the file.
+export type ProjectFile = {
+  id: string;
+  name: string;
+  // Always http(s): see fileUrl() in src/projectFiles.ts.
+  url: string;
+  // Designer id of whoever added it.
+  by?: string;
+  at: string;
+};
+
 export type Project = {
   id: string;
   workspaceId: string;
@@ -170,6 +182,10 @@ export type Project = {
   // project, which isn't sent anywhere.
   syncToBasecamp?: boolean;
   milestones: Milestone[];
+  // Links to the project's files, in the order they were added. Missing on
+  // projects made before the Links tab had them, and on ones that came in
+  // from Outlook or Basecamp.
+  files?: ProjectFile[];
   comments: Comment[];
   createdAt: string;
   // "basecamp": brought in from a Basecamp project with Create in Waypoint

@@ -6,6 +6,7 @@ import type {
   Notification,
   Priority,
   Project,
+  ProjectFile,
   ProjectStatus,
   SocialPost,
   Workspace,
@@ -20,6 +21,7 @@ import { projectContentTypes } from "../../contentTypes";
 import { daysUntil, formatShort, timeAgo, todayIso } from "../../dates";
 import { copyText, projectShareUrl } from "../../share";
 import { socialPostTitle } from "../../socialPosts";
+import { fileHost, fileNameFrom, fileUrl, newFileId } from "../../projectFiles";
 import { Avatar } from "../Avatar";
 import { Icon } from "../Icon";
 import { GripDots } from "../DragGrip";
@@ -199,6 +201,37 @@ export function ProjectPage({
     window.setTimeout(() => setShareState("idle"), 2500);
   }
 
+  // File links on the Links tab: a name (optional) and a web address.
+  const files = project.files ?? [];
+  const [fileName, setFileName] = useState("");
+  const [fileAddress, setFileAddress] = useState("");
+  const [fileError, setFileError] = useState<string | null>(null);
+  function addFile() {
+    const url = fileUrl(fileAddress);
+    if (!url) {
+      setFileError("Enter the file's web address, like https://contoso.sharepoint.com/…");
+      return;
+    }
+    if (files.some((f) => f.url === url)) {
+      setFileError("That link is already on this project.");
+      return;
+    }
+    const file: ProjectFile = {
+      id: newFileId(),
+      name: fileName.trim() || fileNameFrom(url),
+      url,
+      by: currentDesignerId,
+      at: new Date().toISOString(),
+    };
+    onChange((p) => ({ ...p, files: [...(p.files ?? []), file] }));
+    setFileName("");
+    setFileAddress("");
+    setFileError(null);
+  }
+  function removeFile(id: string) {
+    onChange((p) => ({ ...p, files: (p.files ?? []).filter((f) => f.id !== id) }));
+  }
+
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [newTask, setNewTask] = useState("");
   // The task being renamed in place, and its draft text.
@@ -333,7 +366,7 @@ export function ProjectPage({
     { id: "details", label: "Details" },
     { id: "tasks", label: "Tasks", count: openTasks.length },
     { id: "comments", label: "Comments", count: project.comments.length },
-    { id: "links", label: "Links", count: linkedCampaigns.length + linkedPosts.length },
+    { id: "links", label: "Links", count: files.length + linkedCampaigns.length + linkedPosts.length },
   ];
 
   // The full editor is the Details tab; the same component, narrowed to
@@ -658,6 +691,84 @@ export function ProjectPage({
         <ItemGrid
           main={
             <>
+              <SideCard title="Files" aside={<span className="item-hint">Links to this project's files</span>}>
+                {files.length === 0 ? (
+                  <EmptyNote>No files linked yet. Add a link to a brief, artwork, a deck or a folder.</EmptyNote>
+                ) : (
+                  <ul className="item-files">
+                    {files.map((f) => {
+                      const by = f.by ? designers.find((d) => d.id === f.by) : undefined;
+                      return (
+                        <li key={f.id}>
+                          <a className="item-file-link" href={f.url} target="_blank" rel="noopener noreferrer">
+                            <Icon name="file" size={16} />
+                            <span className="item-link-main">
+                              <b>{f.name}</b>
+                              <span className="item-hint">
+                                {fileHost(f.url)}
+                                {by ? ` · ${by.name}` : ""} · {timeAgo(f.at)}
+                              </span>
+                            </span>
+                            <Icon name="external-link" size={14} />
+                          </a>
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            onClick={() => removeFile(f.id)}
+                            aria-label={`Remove ${f.name}`}
+                          >
+                            Remove
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+                <form
+                  className="item-addrow item-file-add"
+                  noValidate
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    addFile();
+                  }}
+                >
+                  <input
+                    className="item-file-name"
+                    value={fileName}
+                    onChange={(e) => setFileName(e.target.value)}
+                    placeholder="Name, e.g. Final artwork"
+                    aria-label="File name"
+                    autoComplete="off"
+                    maxLength={120}
+                  />
+                  <input
+                    value={fileAddress}
+                    onChange={(e) => {
+                      setFileAddress(e.target.value);
+                      setFileError(null);
+                    }}
+                    type="url"
+                    inputMode="url"
+                    placeholder="Paste the file's link"
+                    aria-label="File link"
+                    aria-invalid={!!fileError}
+                    aria-describedby={fileError ? "project-file-error" : undefined}
+                    autoComplete="off"
+                  />
+                  <button type="submit" className="btn btn-primary btn-sm" disabled={!fileAddress.trim()}>
+                    Add file
+                  </button>
+                </form>
+                {fileError && (
+                  <p className="item-hint item-file-error" id="project-file-error" role="alert">
+                    {fileError}
+                  </p>
+                )}
+                <p className="item-hint">
+                  Files stay where they are: paste a SharePoint, OneDrive, Frame.io or Figma link. Whoever opens it still
+                  needs access there. Leave the name blank to use the file's own.
+                </p>
+              </SideCard>
               <SideCard title="Campaigns" aside={<span className="item-hint">This project contributes to</span>}>
                 {linkedCampaigns.length === 0 ? (
                   <EmptyNote>Not part of a campaign. Link it from the campaign's Details tab.</EmptyNote>
@@ -1051,6 +1162,14 @@ export function ProjectPage({
                       </a>
                     </li>
                   )}
+                  {files.slice(0, 4).map((f) => (
+                    <li key={f.id}>
+                      <Icon name="file" size={16} />
+                      <a href={f.url} target="_blank" rel="noopener noreferrer">
+                        {f.name}
+                      </a>
+                    </li>
+                  ))}
                   {linkedCampaigns.map((c) => (
                     <li key={c.id}>
                       <Icon name="target" size={16} />
@@ -1067,15 +1186,13 @@ export function ProjectPage({
                       </button>
                     </li>
                   ))}
-                  {!project.briefUrl.trim() && linkedCampaigns.length === 0 && linkedPosts.length === 0 && (
+                  {!project.briefUrl.trim() && files.length === 0 && linkedCampaigns.length === 0 && linkedPosts.length === 0 && (
                     <li className="item-hint">Nothing linked yet.</li>
                   )}
                 </ul>
-                {linkedCampaigns.length + linkedPosts.length > 0 && (
-                  <button type="button" className="link-btn" onClick={() => onTab("links")}>
-                    Everything linked
-                  </button>
-                )}
+                <button type="button" className="link-btn" onClick={() => onTab("links")}>
+                  {files.length + linkedCampaigns.length + linkedPosts.length > 0 ? "Everything linked" : "Add a file link"}
+                </button>
               </SideCard>
               <SideCard title="Manage">
                 <div className="item-manage">

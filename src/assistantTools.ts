@@ -323,6 +323,7 @@ function getProject(b: Bench, input: Input) {
     brand: p.brand,
     content: projectContentTypes(p),
     briefUrl: p.briefUrl,
+    files: (p.files ?? []).map((f) => ({ name: f.name, url: f.url })),
     overview: clip(p.overview, 4000),
     assignees: (p.assigneeIds ?? []).map(b.nameOf).filter(Boolean),
     reviewers: (p.reviewerIds ?? []).map(b.nameOf).filter(Boolean),
