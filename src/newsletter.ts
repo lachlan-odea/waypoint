@@ -1,13 +1,57 @@
 // The Newsletter planner's layout and the edits made to an issue
 // (NewsletterIssue in types.ts). A newsletter always reads in the same
 // order: Overview, Article 1, Article 2, the highlighted article, Article 3,
-// Article 4, then any further articles the month needs.
+// Article 4, then any further articles the month needs. Each month has
+// three versions (Customer, Prospect, Partner); Prospect follows Customer
+// until it's changed.
 
 import type {
   NewsletterArticle,
+  NewsletterAudience,
   NewsletterArticleStatus,
   NewsletterIssue,
 } from "./types";
+
+export const AUDIENCES: { value: NewsletterAudience; label: string }[] = [
+  { value: "customer", label: "Customer" },
+  { value: "prospect", label: "Prospect" },
+  { value: "partner", label: "Partner" },
+];
+
+export function audienceLabel(audience: NewsletterAudience): string {
+  return AUDIENCES.find((a) => a.value === audience)?.label ?? audience;
+}
+
+// The version another one shows until it has been changed.
+export const FOLLOWS: Partial<Record<NewsletterAudience, NewsletterAudience>> = {
+  prospect: "customer",
+};
+
+export function issueId(month: string, audience: NewsletterAudience): string {
+  return `${month}_${audience}`;
+}
+
+// The issue to show for a month and version, and whether it's a version
+// showing the one it follows. A following version has no document of its
+// own; it becomes its own the first time it's saved.
+export function resolveIssue(
+  issues: NewsletterIssue[],
+  month: string,
+  audience: NewsletterAudience,
+): { issue: NewsletterIssue; following: boolean } {
+  const id = issueId(month, audience);
+  const own = issues.find((i) => i.id === id);
+  if (own) return { issue: own, following: false };
+  const source = FOLLOWS[audience];
+  if (!source) return { issue: emptyIssue(month, audience), following: false };
+  const followed = issues.find((i) => i.id === issueId(month, source));
+  return {
+    issue: followed
+      ? { ...followed, id, month, audience }
+      : emptyIssue(month, audience),
+    following: true,
+  };
+}
 
 // Article 1 to 4 are always on the page, filled or not.
 export const FIXED_ARTICLES = 4;
@@ -56,9 +100,14 @@ export function shiftMonth(month: string, delta: number): string {
   return monthKey(y, m - 1 + delta);
 }
 
-export function emptyIssue(month: string): NewsletterIssue {
+export function emptyIssue(
+  month: string,
+  audience: NewsletterAudience,
+): NewsletterIssue {
   return {
-    id: month,
+    id: issueId(month, audience),
+    month,
+    audience,
     overview: "",
     highlight: null,
     articles: Array.from({ length: FIXED_ARTICLES }, () => null),

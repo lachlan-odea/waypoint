@@ -1058,9 +1058,11 @@ export type Tool = {
 
 // ── Newsletter planner ─────────────────────────────────────────────────
 // The Newsletter planner (a tool built into Waypoint, on the Tools page)
-// plans one newsletter per month. Each issue is a document in
-// /newsletters keyed by its month, shared by every member like the Tools
-// themselves. The layout is fixed: an overview, Article 1 and 2, the
+// plans the month's newsletter in its three versions: Customer, Prospect
+// and Partner. Each version of each month is a document in /newsletters,
+// shared by every member like the Tools themselves. Prospect follows
+// Customer: until someone changes the Prospect version it has no document
+// of its own and shows the Customer one. The layout is fixed: an overview, Article 1 and 2, the
 // highlighted article, Article 3 and 4, then as many more as the month
 // needs. See src/newsletter.ts.
 export type NewsletterArticleStatus = "idea" | "drafting" | "review" | "ready";
@@ -1080,9 +1082,15 @@ export type NewsletterArticle = {
   status: NewsletterArticleStatus;
 };
 
+export type NewsletterAudience = "customer" | "prospect" | "partner";
+
 export type NewsletterIssue = {
-  // The month it goes out, "YYYY-MM". Also the document id.
+  // The document id: "<month>_<audience>", e.g. "2026-12_customer".
   id: string;
+  // The month it goes out, "YYYY-MM".
+  month: string;
+  // Which version of the month's newsletter this is.
+  audience: NewsletterAudience;
   // What this issue is about: theme, audience, send date, anything to
   // keep in mind while filling it.
   overview: string;

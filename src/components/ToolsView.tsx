@@ -102,8 +102,8 @@ export function ToolsView({
             <span className="tool-body">
               <span className="tool-name">Newsletter planner</span>
               <span className="tool-desc">
-                Plan each month's newsletter: the overview, its articles and
-                the highlighted one.
+                Plan each month's Customer, Prospect and Partner newsletters:
+                the overview, the articles and the highlighted one.
               </span>
               <span className="tool-host">Built into Waypoint</span>
             </span>

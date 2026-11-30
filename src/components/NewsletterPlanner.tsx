@@ -3,25 +3,29 @@ import type {
   Designer,
   NewsletterArticle,
   NewsletterArticleStatus,
+  NewsletterAudience,
   NewsletterIssue,
 } from "../types";
 import { Icon } from "./Icon";
-import { setNewsletter, subscribeNewsletters } from "../firestore";
+import { deleteNewsletter, setNewsletter, subscribeNewsletters } from "../firestore";
 import { monthTitle } from "../events";
 import { hostOf, normaliseUrl } from "../tools";
 import {
   ARTICLE_STATUSES,
+  AUDIENCES,
   FIXED_ARTICLES,
+  FOLLOWS,
   HIGHLIGHT_AFTER,
   articleAt,
   articleSlots,
+  audienceLabel,
   currentMonth,
-  emptyIssue,
   monthKey,
   newArticleId,
   placeArticle,
   plannedArticles,
   removeArticle,
+  resolveIssue,
   shiftMonth,
   slotLabel,
   statusMeta,
@@ -39,10 +43,12 @@ const MONTH_SHORT = Array.from({ length: 12 }, (_, i) =>
   new Date(2026, i, 1).toLocaleDateString(undefined, { month: "short" }),
 );
 
-// The Newsletter planner: one newsletter per month, laid out the way it
-// reads. Overview, Article 1 and 2, the highlighted article, Article 3 and
-// 4, then any more the month needs. Everyone on the team plans the same
-// issue, so every change saves straight away.
+// The Newsletter planner: the month's newsletter in its three versions
+// (Customer, Prospect, Partner), each laid out the way it reads. Overview,
+// Article 1 and 2, the highlighted article, Article 3 and 4, then any more
+// the month needs. Prospect shows the Customer version until something on
+// it is changed. Everyone on the team plans the same issues, so every
+// change saves straight away.
 export function NewsletterPlanner({
   designers,
   currentDesignerName,
@@ -50,6 +56,9 @@ export function NewsletterPlanner({
   onWriteError,
 }: Props) {
   const [month, setMonth] = useState(currentMonth);
+  const [audience, setAudience] = useState<NewsletterAudience>("customer");
+  // Armed by the first click on "Follow … again", which discards a version.
+  const [armFollow, setArmFollow] = useState(false);
   // null until the first snapshot arrives.
   const [issues, setIssues] = useState<NewsletterIssue[] | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -69,10 +78,18 @@ export function NewsletterPlanner({
     );
   }, []);
 
-  const issue = useMemo(
-    () => issues?.find((i) => i.id === month) ?? emptyIssue(month),
-    [issues, month],
+  useEffect(() => {
+    if (!armFollow) return;
+    const t = setTimeout(() => setArmFollow(false), 4000);
+    return () => clearTimeout(t);
+  }, [armFollow]);
+
+  const { issue, following } = useMemo(
+    () => resolveIssue(issues ?? [], month, audience),
+    [issues, month, audience],
   );
+  // The version this one follows by default, if it's one that does.
+  const follows = FOLLOWS[audience];
   const slots = articleSlots(issue);
   const planned = plannedArticles(issue);
   const ready = planned.filter((a) => a.status === "ready").length;
@@ -81,10 +98,14 @@ export function NewsletterPlanner({
   // How many articles each month of this year has, for the month strip.
   const countByMonth = useMemo(() => {
     const map = new Map<string, number>();
-    for (const i of issues ?? []) map.set(i.id, plannedArticles(i).length);
+    for (let i = 0; i < 12; i++) {
+      const key = monthKey(year, i);
+      map.set(key, plannedArticles(resolveIssue(issues ?? [], key, audience).issue).length);
+    }
     return map;
-  }, [issues]);
+  }, [issues, year, audience]);
 
+  // Saving a version that was following writes it as its own from here on.
   function save(next: NewsletterIssue) {
     setNewsletter({
       ...next,
@@ -150,6 +171,60 @@ export function NewsletterPlanner({
         </div>
       </div>
 
+      <div className="nl-versions">
+        <div className="soc-tabs" role="tablist" aria-label="Newsletter version">
+          {AUDIENCES.map((a) => (
+            <button
+              type="button"
+              role="tab"
+              key={a.value}
+              aria-selected={audience === a.value}
+              className={audience === a.value ? "active" : ""}
+              onClick={() => {
+                setAudience(a.value);
+                setArmFollow(false);
+              }}
+            >
+              {a.label}
+            </button>
+          ))}
+        </div>
+        {follows && issues !== null && !loadError && (
+          <div className="nl-follow muted small">
+            {following ? (
+              <span>
+                Following the {audienceLabel(follows)} newsletter. Change
+                anything here and {audienceLabel(audience)} becomes its own
+                version for {monthTitle(month)}.
+              </span>
+            ) : (
+              <>
+                <span>
+                  {audienceLabel(audience)} has its own version this month, so{" "}
+                  {audienceLabel(follows)} changes no longer carry over.
+                </span>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${armFollow ? "btn-danger" : "btn-ghost"}`}
+                  onClick={() => {
+                    if (!armFollow) {
+                      setArmFollow(true);
+                      return;
+                    }
+                    setArmFollow(false);
+                    deleteNewsletter(issue.id).catch(onWriteError);
+                  }}
+                >
+                  {armFollow
+                    ? `Click again to discard the ${audienceLabel(audience)} changes`
+                    : `Follow ${audienceLabel(follows)} again`}
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
       <div className="nl-months" role="group" aria-label={`Months of ${year}`}>
         {MONTH_SHORT.map((label, i) => {
           const key = monthKey(year, i);
@@ -183,7 +258,7 @@ export function NewsletterPlanner({
           <div className="nl-slot">
             <div className="nl-slot-label eyebrow">Overview</div>
             <OverviewField
-              key={month}
+              key={issue.id}
               value={issue.overview ?? ""}
               onSave={(overview) => save({ ...issue, overview })}
             />
@@ -428,7 +503,7 @@ function ArticleModal({
               {existing ? "Edit article" : "Add an article"}
             </h2>
             <div className="modal-sub">
-              {monthTitle(issue.id)} newsletter · {slotLabel(origin)}
+              {monthTitle(issue.month)} {audienceLabel(issue.audience)} newsletter · {slotLabel(origin)}
             </div>
           </div>
           <button className="icon-btn" onClick={onCancel} aria-label="Close">

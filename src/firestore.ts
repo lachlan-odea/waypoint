@@ -1123,9 +1123,11 @@ export async function deleteTool(id: string): Promise<void> {
 }
 
 // ── Newsletter planner ─────────────────────────────────────────────────
-// One document per month's newsletter (NewsletterIssue in types.ts), keyed
-// by "YYYY-MM". A dozen small documents a year, so the planner subscribes
-// to all of them and can show which months have something planned.
+// One document per version of a month's newsletter (NewsletterIssue in
+// types.ts), keyed "<month>_<audience>". A few dozen small documents a
+// year, so the planner subscribes to all of them and can show which months
+// have something planned. Deleting the Prospect version's document puts it
+// back to following the Customer one.
 
 export function subscribeNewsletters(
   onChange: (issues: NewsletterIssue[]) => void,
@@ -1140,6 +1142,10 @@ export function subscribeNewsletters(
 
 export async function setNewsletter(issue: NewsletterIssue): Promise<void> {
   await setDoc(doc(newslettersCol(), issue.id), issue);
+}
+
+export async function deleteNewsletter(id: string): Promise<void> {
+  await deleteDoc(doc(newslettersCol(), id));
 }
 
 // ── Big Rocks ──────────────────────────────────────────────────────────

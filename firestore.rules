@@ -241,9 +241,10 @@ service cloud.firestore {
       allow read, write: if isMember();
     }
     // The Newsletter planner (a tool built into Waypoint): one document per
-    // month's newsletter, keyed "YYYY-MM". Planned by the whole team, so
-    // the same any-member model as the Tools.
-    match /newsletters/{month} {
+    // version (Customer, Prospect, Partner) of a month's newsletter, keyed
+    // "<month>_<audience>". Planned by the whole team, so the same
+    // any-member model as the Tools.
+    match /newsletters/{issueId} {
       allow read, write: if isMember();
     }
     // Public copies of campaigns shared as a SharePoint page, keyed by the

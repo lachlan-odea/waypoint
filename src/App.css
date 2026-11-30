@@ -11352,6 +11352,19 @@ a.ex-row {
   gap: 10px;
   margin: -6px 0 14px -8px;
 }
+.nl-versions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 16px;
+}
+.nl-follow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
 .nl-months {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
