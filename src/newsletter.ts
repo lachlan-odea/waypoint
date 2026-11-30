@@ -3,7 +3,8 @@
 // order: Overview, Article 1, Article 2, the highlighted article, Article 3,
 // Article 4, then any further articles the month needs. Each month has
 // three versions (Customer, Prospect, Partner); Prospect follows Customer
-// until it's changed. Customer and Partner close with Academy 1 and 2.
+// until it's changed. Customer and Partner close with Academy 1 and 2, and
+// Partner opens with Partner 1 and 2 straight under its overview.
 
 import type {
   NewsletterArticle,
@@ -72,9 +73,21 @@ function isAcademy(slot: NewsletterSlot): slot is AcademySlot {
   return slot === "academy1" || slot === "academy2";
 }
 
-// Where an article sits: the highlighted spot, an Academy spot, or its
-// index in `articles` (0 is Article 1).
-export type NewsletterSlot = "highlight" | AcademySlot | number;
+// The two sections under the overview on the Partner version.
+export const PARTNER_SLOTS = ["partner1", "partner2"] as const;
+export type PartnerSlot = (typeof PARTNER_SLOTS)[number];
+
+export function hasPartnerSlots(audience: NewsletterAudience): boolean {
+  return audience === "partner";
+}
+
+function isPartner(slot: NewsletterSlot): slot is PartnerSlot {
+  return slot === "partner1" || slot === "partner2";
+}
+
+// Where an article sits: the highlighted spot, a Partner or Academy spot,
+// or its index in `articles` (0 is Article 1).
+export type NewsletterSlot = "highlight" | PartnerSlot | AcademySlot | number;
 
 // A slot back from the text a <select> holds.
 export function parseSlot(value: string): NewsletterSlot {
@@ -100,6 +113,7 @@ export function statusMeta(status: NewsletterArticleStatus) {
 export function slotLabel(slot: NewsletterSlot): string {
   if (slot === "highlight") return "Highlighted article";
   if (isAcademy(slot)) return `Academy ${ACADEMY_SLOTS.indexOf(slot) + 1}`;
+  if (isPartner(slot)) return `Partner ${PARTNER_SLOTS.indexOf(slot) + 1}`;
   return `Article ${slot + 1}`;
 }
 
@@ -132,6 +146,7 @@ export function emptyIssue(
     highlight: null,
     articles: Array.from({ length: FIXED_ARTICLES }, () => null),
     academy: [null, null],
+    partner: [null, null],
     updatedAt: "",
   };
 }
@@ -157,12 +172,18 @@ export function academySlots(issue: NewsletterIssue): (NewsletterArticle | null)
   return ACADEMY_SLOTS.map((_, i) => issue.academy?.[i] ?? null);
 }
 
+// Partner 1 and 2, filled or not.
+export function partnerSlots(issue: NewsletterIssue): (NewsletterArticle | null)[] {
+  return PARTNER_SLOTS.map((_, i) => issue.partner?.[i] ?? null);
+}
+
 export function articleAt(
   issue: NewsletterIssue,
   slot: NewsletterSlot,
 ): NewsletterArticle | null {
   if (slot === "highlight") return issue.highlight ?? null;
   if (isAcademy(slot)) return academySlots(issue)[ACADEMY_SLOTS.indexOf(slot)];
+  if (isPartner(slot)) return partnerSlots(issue)[PARTNER_SLOTS.indexOf(slot)];
   return articleSlots(issue)[slot] ?? null;
 }
 
@@ -176,6 +197,11 @@ function write(
     const academy = academySlots(issue);
     academy[ACADEMY_SLOTS.indexOf(slot)] = article;
     return { ...issue, academy };
+  }
+  if (isPartner(slot)) {
+    const partner = partnerSlots(issue);
+    partner[PARTNER_SLOTS.indexOf(slot)] = article;
+    return { ...issue, partner };
   }
   const articles = articleSlots(issue);
   while (articles.length <= slot) articles.push(null);
@@ -210,6 +236,7 @@ export function removeArticle(
 // them, the Academy articles included.
 export function plannedArticles(issue: NewsletterIssue): NewsletterArticle[] {
   return [
+    ...(hasPartnerSlots(issue.audience) ? partnerSlots(issue) : []),
     ...articleSlots(issue),
     issue.highlight ?? null,
     ...(hasAcademy(issue.audience) ? academySlots(issue) : []),

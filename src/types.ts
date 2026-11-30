@@ -1105,6 +1105,9 @@ export type NewsletterIssue = {
   // Academy 1 and Academy 2, the two articles that close the Customer and
   // Partner versions. The Prospect version has none.
   academy?: (NewsletterArticle | null)[];
+  // Partner 1 and Partner 2, the two sections under the overview on the
+  // Partner version only.
+  partner?: (NewsletterArticle | null)[];
   updatedAt: string;
   updatedByName?: string;
 };

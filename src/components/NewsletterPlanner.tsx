@@ -19,11 +19,13 @@ import {
   FIXED_ARTICLES,
   FOLLOWS,
   HIGHLIGHT_AFTER,
+  PARTNER_SLOTS,
   articleAt,
   articleSlots,
   audienceLabel,
   currentMonth,
   hasAcademy,
+  hasPartnerSlots,
   monthKey,
   newArticleId,
   parseSlot,
@@ -52,7 +54,8 @@ const MONTH_SHORT = Array.from({ length: 12 }, (_, i) =>
 // The Newsletter planner: the month's newsletter in its three versions
 // (Customer, Prospect, Partner), each laid out the way it reads. Overview,
 // Article 1 and 2, the highlighted article, Article 3 and 4, then any more
-// the month needs; Customer and Partner close with Academy 1 and 2.
+// the month needs; Customer and Partner close with Academy 1 and 2, and
+// Partner has Partner 1 and 2 under its overview.
 // Prospect shows the Customer version until something on
 // it is changed. Everyone on the team plans the same issues, so every
 // change saves straight away.
@@ -301,6 +304,8 @@ export function NewsletterPlanner({
             )}
           </div>
 
+          {hasPartnerSlots(audience) && PARTNER_SLOTS.map((slot) => renderSlot(slot))}
+
           {slots.slice(0, HIGHLIGHT_AFTER).map((_, i) => renderSlot(i))}
           {renderSlot("highlight")}
           {slots.slice(HIGHLIGHT_AFTER).map((_, i) => renderSlot(i + HIGHLIGHT_AFTER))}
@@ -500,7 +505,7 @@ function ArticleSlot({
           {highlight
             ? "Add the highlighted article"
             : typeof slot === "string"
-              ? "Add an Academy article"
+              ? `Add ${label}`
               : "Add an article"}
         </button>
       </div>
@@ -612,6 +617,7 @@ function ArticleModal({
     );
     const list: NewsletterSlot[] = Array.from({ length: count }, (_, i) => i);
     list.splice(HIGHLIGHT_AFTER, 0, "highlight");
+    if (hasPartnerSlots(issue.audience)) list.unshift(...PARTNER_SLOTS);
     if (hasAcademy(issue.audience)) list.push(...ACADEMY_SLOTS);
     return list;
   }, [issue, origin]);
