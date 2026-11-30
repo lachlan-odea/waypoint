@@ -312,7 +312,7 @@ function ArticleSlot({
           </button>
         </div>
         {article.summary && <p className="nl-article-summary">{article.summary}</p>}
-        {(owner || article.url) && (
+        {(owner || article.url || article.imageUrl) && (
           <div className="nl-article-meta">
             {owner && (
               <span>
@@ -321,7 +321,12 @@ function ArticleSlot({
             )}
             {article.url && (
               <a href={normaliseUrl(article.url)} target="_blank" rel="noopener noreferrer">
-                <Icon name="external-link" size={13} /> {hostOf(article.url)}
+                <Icon name="external-link" size={13} /> Article · {hostOf(article.url)}
+              </a>
+            )}
+            {article.imageUrl && (
+              <a href={normaliseUrl(article.imageUrl)} target="_blank" rel="noopener noreferrer">
+                <Icon name="file" size={13} /> Image · {hostOf(article.imageUrl)}
               </a>
             )}
           </div>
@@ -352,6 +357,7 @@ function ArticleModal({
   const [title, setTitle] = useState(existing?.title ?? "");
   const [summary, setSummary] = useState(existing?.summary ?? "");
   const [url, setUrl] = useState(existing?.url ?? "");
+  const [imageUrl, setImageUrl] = useState(existing?.imageUrl ?? "");
   const [ownerId, setOwnerId] = useState(existing?.ownerId ?? "");
   const [status, setStatus] = useState<NewsletterArticleStatus>(existing?.status ?? "idea");
   const [target, setTarget] = useState<NewsletterSlot>(origin);
@@ -393,6 +399,7 @@ function ArticleModal({
         title: title.trim(),
         summary: summary.trim() || undefined,
         url: url.trim() ? normaliseUrl(url) : undefined,
+        imageUrl: imageUrl.trim() ? normaliseUrl(imageUrl) : undefined,
         ownerId: ownerId || undefined,
         status,
       },
@@ -461,6 +468,15 @@ function ArticleModal({
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               placeholder="The draft, the source or the published piece"
+            />
+          </label>
+
+          <label className="field">
+            <span>Image link <span className="muted">(optional)</span></span>
+            <input
+              value={imageUrl}
+              onChange={(e) => setImageUrl(e.target.value)}
+              placeholder="Where the article's image is saved"
             />
           </label>
 

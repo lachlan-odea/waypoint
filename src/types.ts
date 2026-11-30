@@ -1072,6 +1072,9 @@ export type NewsletterArticle = {
   summary?: string;
   // The draft, source or published piece. May be empty.
   url?: string;
+  // Where the article's image is saved (SharePoint, the asset library).
+  // May be empty.
+  imageUrl?: string;
   // The designer writing or supplying it.
   ownerId?: string;
   status: NewsletterArticleStatus;
