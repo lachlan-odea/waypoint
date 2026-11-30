@@ -964,6 +964,33 @@ export type LiveEventBlackout = {
 // without who set them.
 export type PublicBlackout = Pick<LiveEventBlackout, "start" | "end" | "reason">;
 
+// A stretch of leave for one person, drawn on the Executive calendar
+// beside campaign dates and events. Stored in /teamLeave. Two sources:
+// "manual" ones are added and edited in Waypoint; "planner" ones are
+// copied from the team's leave plan in Teams by the syncTeamLeave function
+// (functions/src/teamLeave.ts) and are changed there, not here. Dates are
+// YYYY-MM-DD, the end inclusive. Deliberately no leave type: the calendar
+// says who is away and when, not why.
+export type TeamLeave = {
+  id: string;
+  // The person's display name. Free text, since not everyone whose leave
+  // matters is on Waypoint.
+  name: string;
+  // Their Designer id when they are, for the avatar.
+  designerId?: string;
+  start: string;
+  end: string;
+  // Optional line shown on hover: "Covering: Sam". For a planner entry,
+  // the task's title.
+  note?: string;
+  source: "manual" | "planner";
+  // The Planner task a synced entry came from.
+  plannerTaskId?: string;
+  createdAt: string;
+  createdById?: string;
+  createdByName?: string;
+};
+
 // Who to list as the contact for one of the team's regular events (see
 // TEAM_EVENT_PRESETS), keyed by the preset's name. Kept in settings rather
 // than the source: the repo is public.

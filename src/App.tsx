@@ -6,6 +6,7 @@ import type {
   Campaign,
   ActivityShare,
   LiveEventBlackout,
+  TeamLeave,
   LiveEventIntake,
   LiveEventRequest,
   MarketingEvent,
@@ -62,6 +63,9 @@ import {
   subscribeLiveEventIntake,
   subscribeLiveEventRequests,
   subscribeLiveEventBlackouts,
+  subscribeTeamLeave,
+  saveTeamLeave as firestoreSaveTeamLeave,
+  deleteTeamLeave as firestoreDeleteTeamLeave,
   setLiveEventIntake as firestoreSetLiveEventIntake,
   updateLiveEventRequest as firestoreUpdateLiveEventRequest,
   deleteLiveEventRequest as firestoreDeleteLiveEventRequest,
@@ -111,12 +115,15 @@ import {
 } from "./assistant";
 import type { AssistantAction } from "./assistantActions";
 import type { AssistantPage } from "./assistantTools";
-import { formatShort } from "./dates";
+import { formatLong, formatShort, todayIso } from "./dates";
 import { findMentionedDesigners } from "./mentions";
 import { CreateProjectModal } from "./components/CreateProjectModal";
 import { SettingsPage } from "./components/SettingsPage";
 import { Analytics } from "./components/Analytics";
 import { Dashboard } from "./components/Dashboard";
+import { ExecutiveCalendar } from "./components/ExecutiveCalendar";
+import { leaveStatus } from "./teamLeave";
+import type { TeamLeaveDraft } from "./components/TeamLeaveModal";
 import { BigRocksView } from "./components/BigRocksView";
 import { ManageBigRocksModal } from "./components/ManageBigRocksModal";
 import { MyDesk } from "./components/MyDesk";
@@ -543,6 +550,25 @@ export default function App() {
     );
   }, [sessionDesignerId]);
 
+  // Team leave, for the Executive calendar and the team board's column
+  // heads. Read only while one of those is open: nothing else uses it.
+  const [teamLeave, setTeamLeave] = useState<TeamLeave[]>([]);
+  const [teamLeaveError, setTeamLeaveError] = useState("");
+  const teamLeaveNeeded = view === "executiveCalendar" || view === "board";
+  useEffect(() => {
+    if (!sessionDesignerId || !teamLeaveNeeded) return;
+    return subscribeTeamLeave(
+      (list) => {
+        setTeamLeave(list);
+        setTeamLeaveError("");
+      },
+      (err) => {
+        console.warn("Couldn't load team leave", err);
+        setTeamLeaveError(err.message);
+      },
+    );
+  }, [sessionDesignerId, teamLeaveNeeded]);
+
   // The form reads the no-booking periods from /liveEventPublic/{token},
   // so that copy is rewritten whenever the periods or the token change
   // (and the copy under a retired token removed).
@@ -557,6 +583,22 @@ export default function App() {
       await publishLiveEventBlackouts(patch.token, liveEventBlackouts);
       if (oldToken) await firestoreDeleteLiveEventPublic(oldToken).catch(() => undefined);
     }
+  }
+  async function saveTeamLeave(draft: TeamLeaveDraft) {
+    if (!currentDesigner) throw new Error("Sign in to change leave.");
+    const existing = draft.id ? teamLeave.find((l) => l.id === draft.id) : undefined;
+    await firestoreSaveTeamLeave({
+      id: draft.id,
+      name: draft.name,
+      designerId: draft.designerId,
+      start: draft.start,
+      end: draft.end,
+      note: draft.note || undefined,
+      source: "manual",
+      createdAt: existing?.createdAt ?? new Date().toISOString(),
+      createdById: existing?.createdById ?? currentDesigner.id,
+      createdByName: existing?.createdByName ?? currentDesigner.name,
+    });
   }
   async function saveLiveEventBlackout(draft: BlackoutDraft) {
     if (!currentDesigner) throw new Error("Sign in to change the no-booking periods.");
@@ -1672,6 +1714,7 @@ export default function App() {
   const LIST_TITLES: Record<SidebarView, string> = {
     myDesk: "My Desk",
     executiveDashboard: "Executive Dashboard",
+    executiveCalendar: "Executive calendar",
     bigRocks: "Big Rocks",
     board: `${currentWorkspaceName} board`,
     campaigns: "Campaigns",
@@ -1757,6 +1800,14 @@ export default function App() {
       )}
       {!route && view === "executiveDashboard" && (
         <>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setView("executiveCalendar")}
+            title="Campaign dates, events and who's on leave, month by month"
+          >
+            <Icon name="calendar" size={14} /> Calendar
+          </button>
           {activityShare.sharePointUrl && (
             <a className="btn btn-secondary" href={activityShare.sharePointUrl} target="_blank" rel="noopener noreferrer" title="The marketing activity page on SharePoint">
               <Icon name="external-link" size={14} /> Activity page
@@ -1981,6 +2032,8 @@ export default function App() {
                 "Archived projects"
               ) : view === "executiveDashboard" ? (
                 "Executive Dashboard"
+              ) : view === "executiveCalendar" ? (
+                "Executive calendar"
               ) : view === "bigRocks" ? (
                 "Big Rocks"
               ) : view === "socialCalendar" ? (
@@ -2020,6 +2073,8 @@ export default function App() {
                     }`
                   : view === "executiveDashboard"
                       ? "Every team and programme on one page: what needs attention, the next fortnight, how teams are tracking and what moved"
+                      : view === "executiveCalendar"
+                        ? "Events, campaign launches and ends and webinar go-lives, with the team's leave over them"
                       : view === "bigRocks"
                         ? "What the team is working towards, and the projects, campaigns, webinars, posts and events serving each rock"
                       : view === "socialCalendar"
@@ -2277,6 +2332,18 @@ export default function App() {
               setView("bigRocks");
             }}
           />
+        ) : view === "executiveCalendar" ? (
+          <ExecutiveCalendar
+            campaigns={campaigns}
+            events={events}
+            leave={teamLeave}
+            leaveError={teamLeaveError}
+            designers={workspace.designers}
+            onOpenCampaign={openCampaign}
+            onOpenEvent={openEvent}
+            onSaveLeave={saveTeamLeave}
+            onDeleteLeave={firestoreDeleteTeamLeave}
+          />
         ) : view === "socialCalendar" ? (
           <SocialCalendar
             designers={workspace.designers}
@@ -2460,6 +2527,7 @@ export default function App() {
               <div className="team-columns">
                 {teamColumnDesigners.map((d) => {
                   const mine = d.id === sessionDesignerId;
+                  const away = leaveStatus(teamLeave, d, todayIso());
                   const projects = activeProjects
                     .filter((p) => p.assigneeIds.includes(d.id))
                     .sort(sortByPriorityThenDue);
@@ -2467,8 +2535,8 @@ export default function App() {
                     <div
                       key={d.id}
                       className={`team-column drop-target ${mine ? "mine" : ""} ${
-                        dropOverColumn === d.id ? "drop-over" : ""
-                      }`}
+                        away?.state === "away" ? "away" : ""
+                      } ${dropOverColumn === d.id ? "drop-over" : ""}`}
                       {...dropHandlers(d.id)}
                     >
                       <header className="team-col-head">
@@ -2481,6 +2549,20 @@ export default function App() {
                           <div className="muted small">
                             {projects.length} project{projects.length === 1 ? "" : "s"}
                           </div>
+                          {away && (
+                            <div
+                              className={`team-col-leave ${away.state}`}
+                              title={
+                                away.state === "away"
+                                  ? `${d.name} is on leave until ${formatLong(away.until)}, back ${formatLong(away.back)}`
+                                  : `${d.name} is on leave from ${formatLong(away.from)}${away.until !== away.from ? ` to ${formatLong(away.until)}` : ""}`
+                              }
+                            >
+                              {away.state === "away"
+                                ? `On leave · back ${formatShort(away.back)}`
+                                : `Leave from ${formatShort(away.from)}`}
+                            </div>
+                          )}
                         </div>
                       </header>
                       <div className="team-col-cards">
