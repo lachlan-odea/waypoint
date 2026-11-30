@@ -278,9 +278,13 @@ export type LinkedInPublishInput = {
   // The post's topic: names a document, and titles a link card whose page
   // doesn't give one.
   title?: string;
-  altText?: string;
-  file?: File | null;
+  // What goes with the post: one video or document, or up to
+  // LINKEDIN_MAX_IMAGES images in the order they should appear.
+  files?: LinkedInAttachment[];
 };
+
+// A file going with a post. Alt text only applies to an image.
+export type LinkedInAttachment = { file: File; altText?: string };
 
 export type LinkedInPublishResult = {
   urn: string;
@@ -295,6 +299,8 @@ export const LINKEDIN_MAX_FILE_BYTES = 20 * 1024 * 1024;
 export const LINKEDIN_MAX_VIDEO_BYTES = 500 * 1024 * 1024;
 export const LINKEDIN_MIN_VIDEO_BYTES = 75 * 1024;
 export const LINKEDIN_MAX_COPY_CHARS = 3000;
+// LinkedIn's limit for a multi-image post.
+export const LINKEDIN_MAX_IMAGES = 20;
 
 // What LinkedIn takes as a post's attachment.
 export const LINKEDIN_FILE_ACCEPT =
@@ -353,6 +359,28 @@ export function linkedInFileProblem(file: File): string | null {
   return file.size > LINKEDIN_MAX_FILE_BYTES ? "That file is over 20 MB. Use a smaller export." : null;
 }
 
+export function linkedInFileIsImage(file: File): boolean {
+  return linkedInFileType(file).startsWith("image/");
+}
+
+// Why a set of files can't go out as one post, or null when it can. Each
+// file is assumed to have passed linkedInFileProblem already.
+export function linkedInFilesProblem(files: File[]): string | null {
+  if (files.length < 2) return null;
+  if (!files.every(linkedInFileIsImage)) {
+    return "Only images can go out together. A video or document has to be the post's one attachment.";
+  }
+  if (files.length > LINKEDIN_MAX_IMAGES) {
+    return `LinkedIn takes ${LINKEDIN_MAX_IMAGES} images in a post at most.`;
+  }
+  // They travel to the functions in one call, which has a size limit.
+  const total = files.reduce((sum, f) => sum + f.size, 0);
+  if (total > LINKEDIN_MAX_FILE_BYTES) {
+    return `Those images come to ${(total / 1024 / 1024).toFixed(1)} MB together, and a post's images can total 20 MB. Use smaller exports or fewer images.`;
+  }
+  return null;
+}
+
 // Where a publish has got to, for the editor to show. `fraction` is how
 // much of a video has gone up, 0–1.
 export type LinkedInPublishProgress =
@@ -408,18 +436,26 @@ export async function linkedInPublish(
   input: LinkedInPublishInput,
   onProgress?: (p: LinkedInPublishProgress) => void,
 ): Promise<LinkedInPublishResult> {
-  const { file, ...rest } = input;
-  const isVideo = !!file && linkedInFileIsVideo(file);
-  const videoSessionId = file && isVideo ? await uploadVideo(file, input.channel, onProgress) : undefined;
+  const { files = [], ...rest } = input;
+  const video = files.length === 1 && linkedInFileIsVideo(files[0].file) ? files[0].file : null;
+  const videoSessionId = video ? await uploadVideo(video, input.channel, onProgress) : undefined;
   onProgress?.({ stage: "posting" });
-  const payload = {
-    ...rest,
-    videoSessionId,
-    file:
-      file && !isVideo
-        ? { name: file.name, type: linkedInFileType(file), base64: await readBase64(file) }
-        : null,
-  };
+  const encoded = await Promise.all(
+    (video ? [] : files).map(async ({ file, altText }) => ({
+      name: file.name,
+      type: linkedInFileType(file),
+      base64: await readBase64(file),
+      altText: altText?.trim() || undefined,
+    })),
+  );
+  // One file goes in the shape the functions have always taken. Several go
+  // as `files`, with a `file` no version of the functions accepts beside
+  // them: functions deployed before multi-image posts would otherwise ignore
+  // `files` and publish the copy with no images.
+  const payload =
+    encoded.length > 1
+      ? { ...rest, videoSessionId, files: encoded, file: { name: "", type: "multiple", base64: "" } }
+      : { ...rest, videoSessionId, altText: encoded[0]?.altText, file: encoded[0] ?? null };
   // A video post waits for LinkedIn to process the video first, which can
   // take a few minutes.
   const call = httpsCallable<typeof payload, LinkedInPublishResult>(functions, "linkedinPublish", {
