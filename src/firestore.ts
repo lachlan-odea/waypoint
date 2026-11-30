@@ -1126,8 +1126,8 @@ export async function deleteTool(id: string): Promise<void> {
 // One document per version of a month's newsletter (NewsletterIssue in
 // types.ts), keyed "<month>_<audience>". A few dozen small documents a
 // year, so the planner subscribes to all of them and can show which months
-// have something planned. Deleting the Prospect version's document puts it
-// back to following the Customer one.
+// have something planned. A Prospect or Partner version with no document
+// (or one marked followsCustomer) shows the Customer one.
 
 export function subscribeNewsletters(
   onChange: (issues: NewsletterIssue[]) => void,

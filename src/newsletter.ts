@@ -2,8 +2,8 @@
 // (NewsletterIssue in types.ts). A newsletter always reads in the same
 // order: Overview, Article 1, Article 2, the highlighted article, Article 3,
 // Article 4, then any further articles the month needs. Each month has
-// three versions (Customer, Prospect, Partner); Prospect follows Customer
-// until it's changed. Customer and Partner close with Academy 1 and 2, and
+// three versions (Customer, Prospect, Partner); Prospect and Partner follow
+// Customer until they're changed. Customer and Partner close with Academy 1 and 2, and
 // Partner opens with Partner 1 and 2 straight under its overview.
 
 import type {
@@ -26,6 +26,7 @@ export function audienceLabel(audience: NewsletterAudience): string {
 // The version another one shows until it has been changed.
 export const FOLLOWS: Partial<Record<NewsletterAudience, NewsletterAudience>> = {
   prospect: "customer",
+  partner: "customer",
 };
 
 export function issueId(month: string, audience: NewsletterAudience): string {
@@ -33,8 +34,10 @@ export function issueId(month: string, audience: NewsletterAudience): string {
 }
 
 // The issue to show for a month and version, and whether it's a version
-// showing the one it follows. A following version has no document of its
-// own; it becomes its own the first time it's saved.
+// showing the one it follows. A following version takes the sections the
+// two share from the followed one, and keeps the sections that are only
+// its own (Partner 1 and 2). It stops following the first time one of the
+// shared sections is changed on it.
 export function resolveIssue(
   issues: NewsletterIssue[],
   month: string,
@@ -42,17 +45,74 @@ export function resolveIssue(
 ): { issue: NewsletterIssue; following: boolean } {
   const id = issueId(month, audience);
   const own = issues.find((i) => i.id === id);
-  if (own) return { issue: own, following: false };
   const source = FOLLOWS[audience];
-  if (!source) return { issue: emptyIssue(month, audience), following: false };
-  const followed = issues.find((i) => i.id === issueId(month, source));
+  if (!source || (own && !own.followsCustomer)) {
+    return { issue: own ?? emptyIssue(month, audience), following: false };
+  }
+  const followed =
+    issues.find((i) => i.id === issueId(month, source)) ?? emptyIssue(month, source);
   return {
-    // The Academy articles belong to the followed version only.
-    issue: followed
-      ? { ...followed, id, month, audience, academy: [null, null] }
-      : emptyIssue(month, audience),
+    issue: {
+      ...followed,
+      id,
+      month,
+      audience,
+      // Academy articles carry over only to a version that has them.
+      academy: hasAcademy(audience) ? academySlots(followed) : [null, null],
+      partner: own ? partnerSlots(own) : [null, null],
+      followsCustomer: true,
+    },
     following: true,
   };
+}
+
+// The sections a following version shares with the one it follows, as one
+// comparable string.
+function sharedSections(issue: NewsletterIssue): string {
+  return JSON.stringify([
+    issue.overviewTitle ?? "",
+    issue.overview ?? "",
+    issue.highlight ?? null,
+    articleSlots(issue),
+    hasAcademy(issue.audience) ? academySlots(issue) : null,
+  ]);
+}
+
+// What a following version stores: only the sections that are its own.
+function followingDoc(issue: NewsletterIssue): NewsletterIssue {
+  return {
+    id: issue.id,
+    month: issue.month,
+    audience: issue.audience,
+    overview: "",
+    highlight: null,
+    articles: [],
+    partner: partnerSlots(issue),
+    followsCustomer: true,
+    updatedAt: issue.updatedAt,
+  };
+}
+
+// The document to save after an edit took `current` to `next`. A version
+// that's following keeps following when the edit only touched its own
+// sections; once a shared section changes it's saved whole, as its own.
+export function issueToStore(
+  current: NewsletterIssue,
+  next: NewsletterIssue,
+  following: boolean,
+): NewsletterIssue {
+  if (following && sharedSections(next) === sharedSections(current)) {
+    return followingDoc(next);
+  }
+  return { ...next, followsCustomer: false };
+}
+
+// Going back to following: the document to keep, when the version has
+// sections of its own worth keeping, or null when its document can go.
+export function backToFollowing(issue: NewsletterIssue): NewsletterIssue | null {
+  if (!hasPartnerSlots(issue.audience)) return null;
+  if (partnerSlots(issue).every((a) => a == null)) return null;
+  return followingDoc(issue);
 }
 
 // Article 1 to 4 are always on the page, filled or not.

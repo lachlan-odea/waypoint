@@ -23,9 +23,11 @@ import {
   articleAt,
   articleSlots,
   audienceLabel,
+  backToFollowing,
   currentMonth,
   hasAcademy,
   hasPartnerSlots,
+  issueToStore,
   monthKey,
   newArticleId,
   parseSlot,
@@ -56,8 +58,8 @@ const MONTH_SHORT = Array.from({ length: 12 }, (_, i) =>
 // Article 1 and 2, the highlighted article, Article 3 and 4, then any more
 // the month needs; Customer and Partner close with Academy 1 and 2, and
 // Partner has Partner 1 and 2 under its overview.
-// Prospect shows the Customer version until something on
-// it is changed. Everyone on the team plans the same issues, so every
+// Prospect and Partner show the Customer version until something they
+// share with it is changed. Everyone on the team plans the same issues, so every
 // change saves straight away.
 export function NewsletterPlanner({
   designers,
@@ -116,13 +118,24 @@ export function NewsletterPlanner({
     return map;
   }, [issues, year, audience]);
 
-  // Saving a version that was following writes it as its own from here on.
-  function save(next: NewsletterIssue) {
-    setNewsletter({
-      ...next,
+  function stamp(doc: NewsletterIssue): NewsletterIssue {
+    return {
+      ...doc,
       updatedAt: new Date().toISOString(),
       updatedByName: currentDesignerName,
-    }).catch(onWriteError);
+    };
+  }
+
+  // A following version stays following while only its own sections
+  // (Partner 1 and 2) change; any other change saves it as its own.
+  function save(next: NewsletterIssue) {
+    setNewsletter(stamp(issueToStore(issue, next, following))).catch(onWriteError);
+  }
+
+  // Back to following: drops what was changed here, keeping Partner 1 and 2.
+  function followAgain() {
+    const keep = backToFollowing(issue);
+    (keep ? setNewsletter(stamp(keep)) : deleteNewsletter(issue.id)).catch(onWriteError);
   }
 
   const tags = useMemo(() => tagsInUse(issues ?? []), [issues]);
@@ -209,6 +222,8 @@ export function NewsletterPlanner({
                 Following the {audienceLabel(follows)} newsletter. Change
                 anything here and {audienceLabel(audience)} becomes its own
                 version for {monthTitle(month)}.
+                {hasPartnerSlots(audience) &&
+                  " Partner 1 and Partner 2 are its own either way."}
               </span>
             ) : (
               <>
@@ -225,7 +240,7 @@ export function NewsletterPlanner({
                       return;
                     }
                     setArmFollow(false);
-                    deleteNewsletter(issue.id).catch(onWriteError);
+                    followAgain();
                   }}
                 >
                   {armFollow

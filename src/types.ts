@@ -1060,9 +1060,9 @@ export type Tool = {
 // The Newsletter planner (a tool built into Waypoint, on the Tools page)
 // plans the month's newsletter in its three versions: Customer, Prospect
 // and Partner. Each version of each month is a document in /newsletters,
-// shared by every member like the Tools themselves. Prospect follows
-// Customer: until someone changes the Prospect version it has no document
-// of its own and shows the Customer one. The layout is fixed: an overview, Article 1 and 2, the
+// shared by every member like the Tools themselves. Prospect and Partner
+// follow Customer: until someone changes one of them it shows the Customer
+// version (see followsCustomer below). The layout is fixed: an overview, Article 1 and 2, the
 // highlighted article, Article 3 and 4, then as many more as the month
 // needs. See src/newsletter.ts.
 export type NewsletterArticleStatus = "idea" | "drafting" | "review" | "ready";
@@ -1108,6 +1108,11 @@ export type NewsletterIssue = {
   // Partner 1 and Partner 2, the two sections under the overview on the
   // Partner version only.
   partner?: (NewsletterArticle | null)[];
+  // True on a Prospect or Partner document that still follows the Customer
+  // version. Such a document holds only the sections that are the
+  // version's own (Partner 1 and 2); everything else is read from the
+  // Customer document. A version with no document at all follows too.
+  followsCustomer?: boolean;
   updatedAt: string;
   updatedByName?: string;
 };
