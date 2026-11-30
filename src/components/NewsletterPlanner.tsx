@@ -5,11 +5,22 @@ import type {
   NewsletterArticleStatus,
   NewsletterAudience,
   NewsletterIssue,
+  NewsletterShare,
 } from "../types";
 import { Icon } from "./Icon";
 import { AssetPreview } from "./AssetPreview";
 import { parseAssetLinks } from "../assetLinks";
-import { deleteNewsletter, setNewsletter, subscribeNewsletters } from "../firestore";
+import {
+  claimNewsletterToken,
+  deleteNewsletter,
+  setNewsletter,
+  setNewsletterShare,
+  subscribeNewsletterShare,
+  subscribeNewsletters,
+} from "../firestore";
+import { newShareToken } from "../campaignExport";
+import { NEWSLETTER_PAGE_FILE_NAME, downloadNewsletterPage } from "../newsletterPageExport";
+import { SharePointGuideModal } from "./SharePointGuideModal";
 import { monthTitle } from "../events";
 import { downloadNewsletters } from "../newsletterExport";
 import { hostOf, normaliseUrl } from "../tools";
@@ -63,7 +74,9 @@ const MONTH_SHORT = Array.from({ length: 12 }, (_, i) =>
 // Partner has Partner 1 and 2 under its overview.
 // Prospect and Partner show the Customer version until something they
 // share with it is changed. Everyone on the team plans the same issues, so every
-// change saves straight away.
+// change saves straight away. The planner can also be put on SharePoint as
+// a page teams outside Waypoint edit (src/newsletterPageExport.ts); it
+// works on these same issues.
 export function NewsletterPlanner({
   designers,
   currentDesignerName,
@@ -80,9 +93,34 @@ export function NewsletterPlanner({
   // The slot whose article is being added or edited.
   const [editing, setEditing] = useState<NewsletterSlot | null>(null);
   const [editingOverview, setEditingOverview] = useState(false);
+  // Where the issues live (their share token) and where the planner's
+  // SharePoint page is. null until it has loaded.
+  const [share, setShare] = useState<NewsletterShare | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const shareToken = share?.shareToken;
+  const claiming = useRef(false);
 
   useEffect(() => {
+    return subscribeNewsletterShare(setShare, (err) => {
+      console.warn("Couldn't load the newsletter planner's settings", err);
+      setLoadError(true);
+    });
+  }, []);
+
+  // The first time the planner is ever opened it has no token yet.
+  useEffect(() => {
+    if (!share || share.shareToken || claiming.current) return;
+    claiming.current = true;
+    claimNewsletterToken(newShareToken()).catch((err) => {
+      console.warn("Couldn't set up the newsletter planner", err);
+      setLoadError(true);
+    });
+  }, [share]);
+
+  useEffect(() => {
+    if (!shareToken) return;
     return subscribeNewsletters(
+      shareToken,
       (next) => {
         setIssues(next);
         setLoadError(false);
@@ -92,7 +130,7 @@ export function NewsletterPlanner({
         setLoadError(true);
       },
     );
-  }, []);
+  }, [shareToken]);
 
   useEffect(() => {
     if (!armFollow) return;
@@ -132,13 +170,18 @@ export function NewsletterPlanner({
   // A following version stays following while only its own sections
   // (Partner 1 and 2) change; any other change saves it as its own.
   function save(next: NewsletterIssue) {
-    setNewsletter(stamp(issueToStore(issue, next, following))).catch(onWriteError);
+    if (!shareToken) return;
+    setNewsletter(shareToken, stamp(issueToStore(issue, next, following))).catch(onWriteError);
   }
 
   // Back to following: drops what was changed here, keeping Partner 1 and 2.
   function followAgain() {
+    if (!shareToken) return;
     const keep = backToFollowing(issue);
-    (keep ? setNewsletter(stamp(keep)) : deleteNewsletter(issue.id)).catch(onWriteError);
+    (keep
+      ? setNewsletter(shareToken, stamp(keep))
+      : deleteNewsletter(shareToken, issue.id)
+    ).catch(onWriteError);
   }
 
   const tags = useMemo(() => tagsInUse(issues ?? []), [issues]);
@@ -207,6 +250,27 @@ export function NewsletterPlanner({
             onClick={() => downloadNewsletters(issues ?? [], month)}
           >
             <Icon name="download" size={14} /> Export to Excel
+          </button>
+          {share?.sharePointUrl && (
+            <a
+              className="btn-mini"
+              href={share.sharePointUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="The planner's page on SharePoint, where teams outside Waypoint edit the newsletters"
+            >
+              <Icon name="external-link" size={14} /> Open on SharePoint
+            </a>
+          )}
+          <button
+            type="button"
+            className="btn-mini"
+            disabled={!shareToken}
+            title="A SharePoint page of this planner that teams outside Waypoint can edit without signing in. Anyone who can open the page can change the newsletters."
+            onClick={() => setSharing(true)}
+          >
+            <Icon name="browser" size={14} />{" "}
+            {share?.sharePointUrl ? "Update SharePoint page" : "Share on SharePoint"}
           </button>
         </div>
       </div>
@@ -289,9 +353,8 @@ export function NewsletterPlanner({
 
       {loadError ? (
         <p className="nl-note">
-          The newsletter plans couldn't be loaded. If this is the first time
-          the planner has been opened, its Firestore rule may not be deployed
-          yet.
+          The newsletter plans couldn't be loaded. If the planner has just
+          been updated, its Firestore rules may not be deployed yet.
         </p>
       ) : issues === null ? (
         <p className="nl-note">Loading the plan…</p>
@@ -361,6 +424,20 @@ export function NewsletterPlanner({
             </p>
           )}
         </div>
+      )}
+
+      {sharing && shareToken && (
+        <SharePointGuideModal
+          fileName={NEWSLETTER_PAGE_FILE_NAME}
+          initialUrl={share?.sharePointUrl}
+          subject="newsletter planner"
+          onDownload={() => downloadNewsletterPage(shareToken)}
+          onSave={(url) => {
+            setNewsletterShare({ sharePointUrl: url }).catch(onWriteError);
+            setSharing(false);
+          }}
+          onCancel={() => setSharing(false)}
+        />
       )}
 
       {editingOverview && (
