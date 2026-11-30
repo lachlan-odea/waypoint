@@ -26,6 +26,10 @@
 //   back to Waypoint on the next sync, unless Waypoint's copy changed too,
 //   in which case Waypoint's wins. Basecamp archiving a project is shown in
 //   the Basecamp view but never archives the Waypoint project.
+// - A project made in Basecamp can be brought into Waypoint from the
+//   Basecamp view (basecampImportProject): its people who have Waypoint
+//   accounts are assigned and its to-dos become tasks, once. It's linked
+//   but not switched on, so nothing is sent back unless someone asks.
 //
 // The app id and secret are the BASECAMP_CLIENT_ID and
 // BASECAMP_CLIENT_SECRET secrets (`firebase functions:secrets:set <NAME>`),
@@ -43,6 +47,7 @@ import {
   assigneeIdsOf,
   desiredFor,
   htmlToText,
+  normaliseText,
   sameDesired,
   scheduleFor,
   textToHtml,
@@ -106,6 +111,9 @@ type BcProject = {
   start_date?: string;
   end_date?: string;
   app_url: string;
+  // The project's tools (message board, to-dos, schedule…). Only on a
+  // project fetched by id, not on the ones a list returns.
+  dock?: { id: number; name: string; enabled: boolean }[];
 };
 
 type BcPerson = {
@@ -114,10 +122,50 @@ type BcPerson = {
   email_address?: string | null;
 };
 
+// A to-do list, or a group inside one (Basecamp models a group as a list).
+type BcTodolist = { id: number; name?: string; title?: string };
+
+type BcTodo = {
+  id: number;
+  // The to-do itself, as plain text.
+  content: string;
+  completed?: boolean;
+  // YYYY-MM-DD.
+  due_on?: string | null;
+  assignees?: BcPerson[];
+};
+
+// A project's to-do tool.
+type BcTodoset = {
+  id: number;
+  // Where the to-dos that sit straight under the tool, outside any list,
+  // are listed. Newer Basecamp accounts only.
+  todos_url?: string;
+  // Every to-do in the tool, in or out of a list. Newer accounts only.
+  todos_count?: number;
+};
+
 type BasecampClient = {
+  todosets: {
+    get(todosetId: number): Promise<BcTodoset>;
+  };
+  todolists: {
+    // A project's to-do lists, given the id of its to-do tool.
+    list(todosetId: number): Promise<BcTodolist[]>;
+  };
+  todolistGroups: {
+    list(todolistId: number): Promise<BcTodolist[]>;
+  };
+  todos: {
+    // The to-dos straight under a list or group: the open ones, or with
+    // `completed` the ticked-off ones. Never both at once.
+    list(todolistId: number, options?: { completed?: boolean }): Promise<BcTodo[]>;
+  };
   people: {
     // Everyone in the account the connected person can see.
     list(): Promise<BcPerson[]>;
+    // Everyone on one project.
+    listForProject(projectId: number): Promise<BcPerson[]>;
     // Adds people already in the account to a project. Leaves everyone
     // else on it alone.
     updateProjectAccess(projectId: number, req: { grant?: number[] }): Promise<unknown>;
@@ -996,6 +1044,347 @@ async function syncProjects(): Promise<SyncSummary> {
   );
   return summary;
 }
+
+// ── A Basecamp project brought into Waypoint ───────────────────────────
+//
+// "Create in Waypoint" on the Basecamp view: a project that was made in
+// Basecamp becomes a Waypoint project on the board the person picks. The
+// people on it who have Waypoint accounts are assigned, and its to-dos come
+// across as tasks, once: nothing ticked off or added in Basecamp afterwards
+// follows. The two are linked, so the Basecamp view shows where it went and
+// it can't be brought in twice (though it can be again once the Waypoint
+// project has been deleted), but it isn't switched on for syncing, so
+// Waypoint never changes the other team's project unless someone presses
+// Push to Basecamp on it.
+
+// Any member can do this, the same as creating a project by hand.
+async function requireMember(req: CallableRequest<unknown>): Promise<Caller> {
+  const auth = req.auth;
+  if (!auth || auth.token.firebase?.sign_in_provider === "anonymous") {
+    throw new HttpsError("unauthenticated", "Sign in to Waypoint first.");
+  }
+  const snap = await db().collection("designers").doc(auth.uid).get();
+  if (!snap.exists) throw new HttpsError("permission-denied", "Only Waypoint members can do this.");
+  const name = String((snap.data() as { name?: string }).name ?? "").trim();
+  return { uid: auth.uid, name: name || String(auth.token.email ?? "") || "Someone" };
+}
+
+// Which Waypoint account each of these Basecamp people has, if any: by the
+// email address on their Waypoint profile, then the one they sign in with,
+// then their name when exactly one profile carries it. A placeholder
+// profile has no account, so it's never matched.
+async function waypointAccounts(persons: BcPerson[]): Promise<Map<number, string>> {
+  const designers = (await db().collection("designers").get()).docs.filter((d) => !d.id.startsWith("placeholder-"));
+  const ids = new Set(designers.map((d) => d.id));
+  const byEmail = new Map<string, string>();
+  const byName = new Map<string, string | null>();
+  for (const d of designers) {
+    const data = d.data() as { name?: string; email?: string };
+    const email = String(data.email ?? "").trim().toLowerCase();
+    if (email && !byEmail.has(email)) byEmail.set(email, d.id);
+    const name = nameKey(data.name);
+    if (name) byName.set(name, byName.has(name) ? null : d.id);
+  }
+
+  const matched = new Map<number, string>();
+  const emailOf = (p: BcPerson) => String(p.email_address ?? "").trim().toLowerCase();
+  for (const p of persons) {
+    const id = byEmail.get(emailOf(p));
+    if (id) matched.set(p.id, id);
+  }
+  // Sign-in addresses, for whoever's profile doesn't carry theirs.
+  const unmatched = persons.filter((p) => !matched.has(p.id) && emailOf(p));
+  for (let i = 0; i < unmatched.length; i += 100) {
+    const chunk = unmatched.slice(i, i + 100);
+    try {
+      const found = await getAuth().getUsers(chunk.map((p) => ({ email: emailOf(p) })));
+      const uidByEmail = new Map(found.users.map((u) => [String(u.email ?? "").toLowerCase(), u.uid]));
+      for (const p of chunk) {
+        const uid = uidByEmail.get(emailOf(p));
+        if (uid && ids.has(uid)) matched.set(p.id, uid);
+      }
+    } catch (err) {
+      logger.warn("Basecamp import: sign-in addresses not looked up", { error: String(err) });
+    }
+  }
+  for (const p of persons) {
+    if (matched.has(p.id)) continue;
+    const id = byName.get(nameKey(p.name));
+    if (typeof id === "string") matched.set(p.id, id);
+  }
+  return matched;
+}
+
+// The most to-dos one import brings across, so the project stays well
+// inside Firestore's limit on a document.
+const MAX_IMPORTED_TODOS = 500;
+
+// The to-dos at one of Basecamp's own listing addresses, every page of
+// them. For the to-dos that sit straight under a project's to-do tool,
+// outside any list, which the SDK (0.37) has no call for. The address comes
+// from Basecamp, and the token is only ever sent back to Basecamp's API.
+async function todosAt(address: string, c: Connection, completed: boolean): Promise<BcTodo[]> {
+  const first = new URL(address);
+  if (completed) first.searchParams.set("completed", "true");
+  const todos: BcTodo[] = [];
+  let next: string | null = first.toString();
+  for (let page = 0; next && page < 20; page++) {
+    const url = new URL(next);
+    if (url.protocol !== "https:" || !url.hostname.endsWith(".basecampapi.com")) {
+      throw new Error("Basecamp gave an address for the to-dos that isn't its own");
+    }
+    const res: Response = await fetch(url, {
+      headers: { Authorization: `Bearer ${c.accessToken}`, "User-Agent": API_CLIENT_NAME, Accept: "application/json" },
+    });
+    if (!res.ok) throw new Error(`Basecamp answered ${res.status}`);
+    const body: unknown = await res.json();
+    if (Array.isArray(body)) todos.push(...(body as BcTodo[]));
+    next = /<([^>]+)>;\s*rel="next"/.exec(res.headers.get("link") ?? "")?.[1] ?? null;
+  }
+  return todos;
+}
+
+type TodosRead = {
+  todos: BcTodo[];
+  truncated: boolean;
+  // What couldn't be read, as sentences for whoever asked.
+  notes: string[];
+};
+
+// Every to-do on a Basecamp project, in the order Basecamp shows them: the
+// ones outside any list, then list by list (the open ones first, then each
+// group's, then the completed).
+async function readTodos(bc: BasecampClient, c: Connection, project: BcProject): Promise<TodosRead> {
+  const dock = project.dock ?? [];
+  const tool = dock.find((t) => t.name === "todoset" && t.enabled);
+  if (!tool) {
+    logger.info("Basecamp import: no to-do tool on the project", {
+      basecampId: project.id,
+      dock: dock.map((t) => `${t.name}${t.enabled ? "" : " (off)"}`),
+    });
+    return { todos: [], truncated: false, notes: [] };
+  }
+  const notes: string[] = [];
+  const todos: BcTodo[] = [];
+  const seen = new Set<number>();
+  const take = (found: BcTodo[]) => {
+    for (const t of found) {
+      if (seen.has(t.id)) continue;
+      seen.add(t.id);
+      todos.push(t);
+    }
+  };
+
+  // To-dos added straight to the tool, without a list.
+  let todoset: BcTodoset | undefined;
+  let loose = 0;
+  try {
+    todoset = await bc.todosets.get(tool.id);
+    if (todoset.todos_url) {
+      take(await todosAt(todoset.todos_url, c, false));
+      take(await todosAt(todoset.todos_url, c, true));
+      loose = todos.length;
+    }
+  } catch (err) {
+    logger.warn("Basecamp import: to-dos outside a list not read", { basecampId: project.id, error: String(err) });
+    notes.push(`The to-dos that aren't in a list couldn't be read from Basecamp (${errorSentence(err)}).`);
+  }
+
+  const lists = await bc.todolists.list(tool.id);
+  for (const list of lists) {
+    if (todos.length >= MAX_IMPORTED_TODOS) break;
+    const groups = await bc.todolistGroups.list(list.id);
+    const holders = [list, ...groups];
+    for (const holder of holders) take(await bc.todos.list(holder.id));
+    for (const holder of holders) take(await bc.todos.list(holder.id, { completed: true }));
+  }
+  logger.info("Basecamp import: to-dos read", {
+    basecampId: project.id,
+    lists: lists.length,
+    outsideLists: loose,
+    listsAddress: todoset ? !!todoset.todos_url : null,
+    basecampCount: todoset?.todos_count ?? null,
+    read: todos.length,
+  });
+  // Basecamp says there are more than were found: say so rather than
+  // leave the project quietly short.
+  if (notes.length === 0 && typeof todoset?.todos_count === "number" && todoset.todos_count > todos.length) {
+    notes.push(
+      `Basecamp counts ${todoset.todos_count} to-dos on the project but only ${todos.length} could be read.`,
+    );
+  }
+  return { todos: todos.slice(0, MAX_IMPORTED_TODOS), truncated: todos.length > MAX_IMPORTED_TODOS, notes };
+}
+
+type ImportResult = {
+  projectId: string;
+  title: string;
+  // True when it had already been brought in (by someone else, a moment
+  // ago), and this call made nothing.
+  alreadyThere: boolean;
+  // With alreadyThere: the project it became is confidential, so its title
+  // is left out and the caller may not be able to open it.
+  hidden?: boolean;
+  // People on the Basecamp project, and how many of them were assigned.
+  people: number;
+  assigned: number;
+  tasks: number;
+  // Anything that didn't come across, as sentences.
+  notes: string[];
+};
+
+// The Waypoint project a Basecamp project is already linked to, when that
+// project still exists.
+async function linkedWaypointProject(
+  get: (ref: FirebaseFirestore.DocumentReference) => Promise<FirebaseFirestore.DocumentSnapshot>,
+  links: FirebaseFirestore.QuerySnapshot,
+): Promise<ImportResult | null> {
+  for (const link of links.docs) {
+    for (const collection of ["projects", "confidentialProjects"]) {
+      const snap = await get(db().doc(`${collection}/${link.id}`));
+      if (!snap.exists) continue;
+      // A confidential project's title isn't for everyone who can press
+      // the button.
+      const hidden = collection === "confidentialProjects";
+      const title = hidden ? "" : String((snap.data() as { title?: string }).title ?? "");
+      return { projectId: link.id, title, alreadyThere: true, hidden, people: 0, assigned: 0, tasks: 0, notes: [] };
+    }
+  }
+  return null;
+}
+
+export const basecampImportProject = onCall({ ...callable, timeoutSeconds: 300 }, async (req): Promise<ImportResult> => {
+  const caller = await requireMember(req);
+  const data = (req.data ?? {}) as { basecampId?: unknown; workspaceId?: unknown };
+  const basecampId = String(data.basecampId ?? "").trim();
+  const workspaceId = String(data.workspaceId ?? "").trim();
+  if (!/^\d+$/.test(basecampId)) throw new HttpsError("invalid-argument", "Choose a Basecamp project.");
+  if (!workspaceId || workspaceId.includes("/")) throw new HttpsError("invalid-argument", "Choose a board to create it on.");
+  const workspace = await db().doc(`workspaces/${workspaceId}`).get();
+  if (!workspace.exists) throw new HttpsError("not-found", "That board no longer exists. Choose another.");
+
+  const linksFor = () => db().collection("basecampLinks").where("basecampId", "==", basecampId);
+  const already = await linkedWaypointProject((ref) => ref.get(), await linksFor().get());
+  if (already) return already;
+
+  const notes: string[] = [];
+  let source: BcProject;
+  let connection: Connection;
+  let bc: BasecampClient;
+  let persons: BcPerson[] = [];
+  try {
+    connection = await getConnection();
+    bc = await clientFor(connection);
+    source = await bc.projects.get(Number(basecampId));
+    if (source.status === "trashed") {
+      throw new HttpsError("failed-precondition", "That project is in Basecamp's trash, so it can't be created here.");
+    }
+    persons = await bc.people.listForProject(source.id);
+  } catch (err) {
+    throw asHttpsError(err);
+  }
+  const accounts = await waypointAccounts(persons);
+  const assigneeIds = [...new Set(accounts.values())];
+  if (persons.length > 0 && assigneeIds.length === 0) {
+    notes.push("Nobody on the Basecamp project has a Waypoint account, so nobody is assigned yet.");
+  }
+
+  // To-dos are worth having but not worth losing the project over.
+  let todos: BcTodo[] = [];
+  try {
+    const read = await readTodos(bc, connection, source);
+    todos = read.todos;
+    notes.push(...read.notes);
+    if (read.truncated) notes.push(`Only the first ${MAX_IMPORTED_TODOS} to-dos were brought across.`);
+  } catch (err) {
+    logger.warn("Basecamp import: to-dos not read", { basecampId, error: String(err) });
+    notes.push(`The to-dos couldn't be read from Basecamp (${errorSentence(err)}), so the project has no tasks yet.`);
+  }
+  const milestones = todos
+    .map((t) => {
+      const label = normaliseText(t.content).replace(/\s+/g, " ");
+      const assigneeId = (t.assignees ?? []).map((p) => accounts.get(p.id)).find(Boolean);
+      const dueDate = String(t.due_on ?? "");
+      return {
+        id: `m-bc-${t.id}`,
+        label,
+        done: t.completed === true,
+        ...(assigneeId ? { assigneeId } : {}),
+        ...(/^\d{4}-\d{2}-\d{2}$/.test(dueDate) ? { dueDate } : {}),
+      };
+    })
+    .filter((m) => m.label);
+
+  const now = new Date().toISOString();
+  const projectId = `p-${Date.now()}`;
+  const endDate = String(source.end_date ?? "");
+  const project = {
+    id: projectId,
+    workspaceId,
+    title: desiredFor({ title: source.name }).name,
+    overview: htmlToText(source.description),
+    client: "",
+    brand: "",
+    contentTypes: [],
+    briefUrl: "",
+    dueDate: /^\d{4}-\d{2}-\d{2}$/.test(endDate) ? endDate : "",
+    priority: "Normal",
+    assigneeIds,
+    // Archived there, archived here, so the two start out agreeing.
+    ...(source.status === "archived" ? { archived: true } : {}),
+    milestones,
+    comments: [],
+    createdAt: now,
+    source: "basecamp",
+    updatedBy: caller.uid,
+  };
+  // What the two sides agree on from the start, so that switching on Push
+  // to Basecamp later sends only what has changed since.
+  const link: Link = {
+    state: "linked",
+    startedAt: Date.now(),
+    basecampId,
+    appUrl: source.app_url,
+    pushed: desiredFor(project),
+    remote: remoteOf(source),
+    peopleMissing: [],
+    error: null,
+    syncedAt: now,
+  };
+
+  // All at once, and only if nobody else brought it in meanwhile. The
+  // mirror document is read and written so two of these can't both pass.
+  const raced = await db().runTransaction(async (tx) => {
+    await tx.get(mirrorRef(basecampId));
+    const links = await tx.get(linksFor());
+    const there = await linkedWaypointProject((ref) => tx.get(ref), links);
+    if (there) return there;
+    // Links left behind by Waypoint projects that have since been deleted.
+    for (const stale of links.docs) tx.delete(stale.ref);
+    tx.set(db().doc(`projects/${projectId}`), project);
+    tx.set(linkRef(projectId), link);
+    tx.set(mirrorRef(basecampId), mirrorDoc(source, projectId));
+    return null;
+  });
+  if (raced) return raced;
+  logger.info("Basecamp project created in Waypoint", {
+    basecampId,
+    projectId,
+    by: caller.uid,
+    people: persons.length,
+    assigned: assigneeIds.length,
+    tasks: milestones.length,
+  });
+  return {
+    projectId,
+    title: project.title,
+    alreadyThere: false,
+    people: persons.length,
+    assigned: assigneeIds.length,
+    tasks: milestones.length,
+    notes,
+  };
+});
 
 // "Sync now" in Settings → Basecamp and on the Basecamp view.
 export const basecampSyncNow = onCall({ ...callable, timeoutSeconds: 300 }, async (req) => {

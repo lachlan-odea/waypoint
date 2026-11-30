@@ -154,7 +154,9 @@ export function ProjectPage({
     ? "Confidential projects are never sent to Basecamp"
     : !basecampOn
       ? basecampLink?.basecampId
-        ? "No longer kept in step. The Basecamp project is still there"
+        ? project.source === "basecamp"
+          ? "Created from a Basecamp project. Push to Basecamp to have its name, overview, due date and assignees follow this project there"
+          : "No longer kept in step. The Basecamp project is still there"
         : "Creates this project in Basecamp, adds its assignees and keeps it in step"
       : basecampLink?.basecampId
         ? basecampLink.remote?.status === "missing"

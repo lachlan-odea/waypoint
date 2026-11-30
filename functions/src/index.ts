@@ -856,6 +856,7 @@ export {
   basecampConnect,
   basecampDisconnect,
   basecampHourlySync,
+  basecampImportProject,
   basecampPushProject,
   basecampSyncNow,
 } from "./basecamp";

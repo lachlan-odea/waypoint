@@ -2383,6 +2383,8 @@ export default function App() {
         ) : view === "basecamp" ? (
           <BasecampView
             projects={workspace.projects}
+            workspaces={availableWorkspaces}
+            currentWorkspaceId={currentWorkspaceId}
             isSuperUser={isSuperUser}
             onOpenProject={openProject}
             onOpenSettings={() => setView("settings")}

@@ -172,7 +172,9 @@ export type Project = {
   milestones: Milestone[];
   comments: Comment[];
   createdAt: string;
-  source?: "manual" | "outlook" | "teams";
+  // "basecamp": brought in from a Basecamp project with Create in Waypoint
+  // on the Basecamp view (functions/src/basecamp.ts).
+  source?: "manual" | "outlook" | "teams" | "basecamp";
 } & UpdatedBy;
 
 export type Notification = {

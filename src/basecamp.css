@@ -78,3 +78,24 @@
   align-items: center;
   gap: 6px 14px;
 }
+
+/* Basecamp view → Create in Waypoint. */
+.bc-create {
+  white-space: nowrap;
+}
+.bc-import-modal {
+  width: min(480px, calc(100vw - 32px));
+}
+.bc-import-modal .modal-body p {
+  margin: 0;
+}
+.bc-import-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bc-import-warn {
+  color: var(--high);
+}
