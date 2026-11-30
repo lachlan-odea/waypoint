@@ -1182,6 +1182,66 @@ button.item-strip-cell:hover {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* File links on a project's Links tab: the row opens the file, Remove sits
+   beside it. */
+.item-files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.item-files li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.item-file-link {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.item-file-link:hover {
+  border-color: var(--wtg-cobalt);
+  background: var(--accent-wash);
+}
+.item-file-link:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.item-file-link svg {
+  flex: none;
+  color: var(--heading);
+}
+.item-file-add {
+  flex-wrap: wrap;
+}
+.item-file-add input {
+  min-width: 180px;
+}
+.item-file-add .item-file-name {
+  flex: 0 1 240px;
+}
+.item-file-error {
+  margin: 0;
+  color: var(--danger);
+}
+:root.dark-mode .item-file-link:hover {
+  background: rgba(183, 179, 255, 0.1);
+}
+:root.dark-mode .item-file-link svg {
+  color: var(--wtg-periwinkle);
+}
 .item-flist {
   gap: 8px;
 }
