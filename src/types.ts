@@ -1070,9 +1070,9 @@ export type NewsletterArticleStatus = "idea" | "drafting" | "review" | "ready";
 export type NewsletterArticle = {
   id: string;
   title: string;
-  // What the article covers, or the angle to take. May be empty.
+  // The article's copy for the email. May be empty.
   summary?: string;
-  // The draft, source or published piece. May be empty.
+  // The webpage the article links to. May be empty.
   url?: string;
   // Where the article's image is saved (SharePoint, the asset library).
   // May be empty.

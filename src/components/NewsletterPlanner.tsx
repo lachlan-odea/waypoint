@@ -11,6 +11,7 @@ import { AssetPreview } from "./AssetPreview";
 import { parseAssetLinks } from "../assetLinks";
 import { deleteNewsletter, setNewsletter, subscribeNewsletters } from "../firestore";
 import { monthTitle } from "../events";
+import { downloadNewsletters } from "../newsletterExport";
 import { hostOf, normaliseUrl } from "../tools";
 import {
   ACADEMY_SLOTS,
@@ -190,10 +191,21 @@ export function NewsletterPlanner({
             </button>
           )}
         </div>
-        <div className="soc-toolbar-right muted small">
-          {planned.length === 0
-            ? "Nothing planned yet"
-            : `${planned.length} article${planned.length === 1 ? "" : "s"} planned · ${ready} ready`}
+        <div className="soc-toolbar-right">
+          <span className="muted small">
+            {planned.length === 0
+              ? "Nothing planned yet"
+              : `${planned.length} article${planned.length === 1 ? "" : "s"} planned · ${ready} ready`}
+          </span>
+          <button
+            type="button"
+            className="btn-mini"
+            disabled={issues === null}
+            title={`Download ${monthTitle(month)}'s Customer, Prospect and Partner newsletters as an Excel file, one sheet each`}
+            onClick={() => downloadNewsletters(issues ?? [], month)}
+          >
+            <Icon name="download" size={14} /> Export to Excel
+          </button>
         </div>
       </div>
 
@@ -707,18 +719,18 @@ function ArticleModal({
           </label>
 
           <label className="field">
-            <span>Summary <span className="muted">(optional)</span></span>
+            <span>Copy <span className="muted">(optional)</span></span>
             <textarea
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
-              placeholder="What it covers, or the angle to take"
-              rows={3}
-              maxLength={600}
+              placeholder="The article's copy for the email"
+              rows={4}
+              maxLength={2000}
             />
           </label>
 
           <label className="field">
-            <span>Link <span className="muted">(optional)</span></span>
+            <span>Link to webpage <span className="muted">(optional)</span></span>
             <input
               value={url}
               onChange={(e) => setUrl(e.target.value)}
