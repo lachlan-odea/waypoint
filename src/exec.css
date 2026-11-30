@@ -606,3 +606,21 @@
     margin-inline: 0;
   }
 }
+
+/* Team board: a person's leave, under their name on their column. */
+.team-col-leave {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--wp-status-scheduled-bg);
+  color: var(--wp-status-scheduled-fg);
+}
+.team-col-leave.soon {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border-strong);
+  font-weight: 400;
+}

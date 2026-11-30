@@ -115,13 +115,14 @@ import {
 } from "./assistant";
 import type { AssistantAction } from "./assistantActions";
 import type { AssistantPage } from "./assistantTools";
-import { formatShort } from "./dates";
+import { formatLong, formatShort, todayIso } from "./dates";
 import { findMentionedDesigners } from "./mentions";
 import { CreateProjectModal } from "./components/CreateProjectModal";
 import { SettingsPage } from "./components/SettingsPage";
 import { Analytics } from "./components/Analytics";
 import { Dashboard } from "./components/Dashboard";
 import { ExecutiveCalendar } from "./components/ExecutiveCalendar";
+import { leaveStatus } from "./teamLeave";
 import type { TeamLeaveDraft } from "./components/TeamLeaveModal";
 import { BigRocksView } from "./components/BigRocksView";
 import { ManageBigRocksModal } from "./components/ManageBigRocksModal";
@@ -549,13 +550,13 @@ export default function App() {
     );
   }, [sessionDesignerId]);
 
-  // Team leave, for the Executive calendar. Read only while that page is
-  // open: nothing else uses it.
+  // Team leave, for the Executive calendar and the team board's column
+  // heads. Read only while one of those is open: nothing else uses it.
   const [teamLeave, setTeamLeave] = useState<TeamLeave[]>([]);
   const [teamLeaveError, setTeamLeaveError] = useState("");
-  const executiveCalendarOpen = view === "executiveCalendar";
+  const teamLeaveNeeded = view === "executiveCalendar" || view === "board";
   useEffect(() => {
-    if (!sessionDesignerId || !executiveCalendarOpen) return;
+    if (!sessionDesignerId || !teamLeaveNeeded) return;
     return subscribeTeamLeave(
       (list) => {
         setTeamLeave(list);
@@ -566,7 +567,7 @@ export default function App() {
         setTeamLeaveError(err.message);
       },
     );
-  }, [sessionDesignerId, executiveCalendarOpen]);
+  }, [sessionDesignerId, teamLeaveNeeded]);
 
   // The form reads the no-booking periods from /liveEventPublic/{token},
   // so that copy is rewritten whenever the periods or the token change
@@ -2526,6 +2527,7 @@ export default function App() {
               <div className="team-columns">
                 {teamColumnDesigners.map((d) => {
                   const mine = d.id === sessionDesignerId;
+                  const away = leaveStatus(teamLeave, d, todayIso());
                   const projects = activeProjects
                     .filter((p) => p.assigneeIds.includes(d.id))
                     .sort(sortByPriorityThenDue);
@@ -2547,6 +2549,20 @@ export default function App() {
                           <div className="muted small">
                             {projects.length} project{projects.length === 1 ? "" : "s"}
                           </div>
+                          {away && (
+                            <div
+                              className={`team-col-leave ${away.state}`}
+                              title={
+                                away.state === "away"
+                                  ? `${d.name} is on leave until ${formatLong(away.until)}, back ${formatLong(away.back)}`
+                                  : `${d.name} is on leave from ${formatLong(away.from)}${away.until !== away.from ? ` to ${formatLong(away.until)}` : ""}`
+                              }
+                            >
+                              {away.state === "away"
+                                ? `On leave · back ${formatShort(away.back)}`
+                                : `Leave from ${formatShort(away.from)}`}
+                            </div>
+                          )}
                         </div>
                       </header>
                       <div className="team-col-cards">
