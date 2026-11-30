@@ -501,7 +501,9 @@ function ArticleSlot({
   if (!article) {
     return (
       <div className={`nl-slot ${tone}`}>
-        <div className="nl-slot-label eyebrow">{label}</div>
+        <div className="nl-slot-label eyebrow">
+          <span>{label}</span>
+        </div>
         <button type="button" className="nl-empty" onClick={onOpen}>
           <Icon name="add-plus" size={16} />
           {highlight
@@ -519,7 +521,9 @@ function ArticleSlot({
 
   return (
     <div className={`nl-slot ${tone}`}>
-      <div className="nl-slot-label eyebrow">{label}</div>
+      <div className="nl-slot-label eyebrow">
+          <span>{label}</span>
+        </div>
       <div className="nl-article">
         {article.imageUrl && (
           <ArticleThumb key={article.imageUrl} url={normaliseUrl(article.imageUrl)} />

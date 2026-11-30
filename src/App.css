@@ -11516,6 +11516,17 @@ a.ex-row {
   border-color: var(--wtg-peach);
   background: color-mix(in srgb, var(--wtg-peach) 22%, var(--surface));
 }
+/* Their label is a peach chip: peach as text wouldn't be readable. */
+.nl-slot.peach .nl-slot-label {
+  padding-top: 10px;
+}
+.nl-slot.peach .nl-slot-label span {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: var(--radius);
+  background: var(--wtg-peach);
+  color: var(--ink-900);
+}
 .nl-slot.peach .nl-empty {
   border-color: var(--wtg-peach);
 }
