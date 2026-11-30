@@ -185,6 +185,36 @@ export async function basecampSyncNow(): Promise<BasecampSyncSummary> {
   return (await call()).data;
 }
 
+// What Create in Waypoint made of a Basecamp project.
+export type BasecampImportResult = {
+  projectId: string;
+  title: string;
+  // It had already been brought in, so nothing new was made.
+  alreadyThere: boolean;
+  // With alreadyThere: that project is confidential, so its title isn't
+  // given and this person may not be able to open it.
+  hidden?: boolean;
+  // People on the Basecamp project, and how many of them have Waypoint
+  // accounts and were assigned.
+  people: number;
+  assigned: number;
+  // To-dos that came across as tasks.
+  tasks: number;
+  // Anything that didn't come across, as sentences.
+  notes: string[];
+};
+
+// Create a Waypoint project on a board from one made in Basecamp. Any
+// member can; the function reads the project's people and to-dos itself.
+export async function basecampImportProject(basecampId: string, workspaceId: string): Promise<BasecampImportResult> {
+  const call = httpsCallable<{ basecampId: string; workspaceId: string }, BasecampImportResult>(
+    functions,
+    "basecampImportProject",
+    { timeout: 300_000 },
+  );
+  return (await call({ basecampId, workspaceId })).data;
+}
+
 // "Read 42 projects from Basecamp. 1 sent there." for the note after a
 // manual sync.
 export function syncSummaryText(r: BasecampSyncSummary): string {
