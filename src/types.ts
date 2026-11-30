@@ -1077,6 +1077,9 @@ export type NewsletterArticle = {
   // Where the article's image is saved (SharePoint, the asset library).
   // May be empty.
   imageUrl?: string;
+  // Its content tag ("Product update", "Case study"…): free text, offered
+  // back from the tags already in use. May be empty.
+  tag?: string;
   // The designer writing or supplying it.
   ownerId?: string;
   status: NewsletterArticleStatus;
@@ -1091,14 +1094,17 @@ export type NewsletterIssue = {
   month: string;
   // Which version of the month's newsletter this is.
   audience: NewsletterAudience;
-  // What this issue is about: theme, audience, send date, anything to
-  // keep in mind while filling it.
+  // The overview that opens the newsletter: its title, and its copy.
+  overviewTitle?: string;
   overview: string;
   // The highlighted article, between Article 2 and Article 3.
   highlight: NewsletterArticle | null;
   // Article 1, 2, 3, 4… in order. A null is a slot nobody has filled yet;
   // the first four are always shown, later ones only once added.
   articles: (NewsletterArticle | null)[];
+  // Academy 1 and Academy 2, the two articles that close the Customer and
+  // Partner versions. The Prospect version has none.
+  academy?: (NewsletterArticle | null)[];
   updatedAt: string;
   updatedByName?: string;
 };

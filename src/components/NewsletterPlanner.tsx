@@ -7,10 +7,13 @@ import type {
   NewsletterIssue,
 } from "../types";
 import { Icon } from "./Icon";
+import { AssetPreview } from "./AssetPreview";
+import { parseAssetLinks } from "../assetLinks";
 import { deleteNewsletter, setNewsletter, subscribeNewsletters } from "../firestore";
 import { monthTitle } from "../events";
 import { hostOf, normaliseUrl } from "../tools";
 import {
+  ACADEMY_SLOTS,
   ARTICLE_STATUSES,
   AUDIENCES,
   FIXED_ARTICLES,
@@ -20,8 +23,10 @@ import {
   articleSlots,
   audienceLabel,
   currentMonth,
+  hasAcademy,
   monthKey,
   newArticleId,
+  parseSlot,
   placeArticle,
   plannedArticles,
   removeArticle,
@@ -29,6 +34,7 @@ import {
   shiftMonth,
   slotLabel,
   statusMeta,
+  tagsInUse,
   type NewsletterSlot,
 } from "../newsletter";
 
@@ -46,7 +52,8 @@ const MONTH_SHORT = Array.from({ length: 12 }, (_, i) =>
 // The Newsletter planner: the month's newsletter in its three versions
 // (Customer, Prospect, Partner), each laid out the way it reads. Overview,
 // Article 1 and 2, the highlighted article, Article 3 and 4, then any more
-// the month needs. Prospect shows the Customer version until something on
+// the month needs; Customer and Partner close with Academy 1 and 2.
+// Prospect shows the Customer version until something on
 // it is changed. Everyone on the team plans the same issues, so every
 // change saves straight away.
 export function NewsletterPlanner({
@@ -113,6 +120,8 @@ export function NewsletterPlanner({
       updatedByName: currentDesignerName,
     }).catch(onWriteError);
   }
+
+  const tags = useMemo(() => tagsInUse(issues ?? []), [issues]);
 
   function renderSlot(slot: NewsletterSlot) {
     return (
@@ -257,11 +266,23 @@ export function NewsletterPlanner({
         <div className="nl-issue">
           <div className="nl-slot">
             <div className="nl-slot-label eyebrow">Overview</div>
-            <OverviewField
-              key={issue.id}
-              value={issue.overview ?? ""}
-              onSave={(overview) => save({ ...issue, overview })}
-            />
+            <div className="nl-overview-fields" key={issue.id}>
+              <DraftField
+                label="Overview title"
+                placeholder="Title"
+                maxLength={140}
+                value={issue.overviewTitle ?? ""}
+                onSave={(overviewTitle) => save({ ...issue, overviewTitle })}
+              />
+              <DraftField
+                multiline
+                label="Overview copy"
+                placeholder="Copy: the few lines that open this month's newsletter."
+                maxLength={2000}
+                value={issue.overview ?? ""}
+                onSave={(overview) => save({ ...issue, overview })}
+              />
+            </div>
           </div>
 
           {slots.slice(0, HIGHLIGHT_AFTER).map((_, i) => renderSlot(i))}
@@ -275,6 +296,8 @@ export function NewsletterPlanner({
           >
             <Icon name="add-plus" size={16} /> Add another article
           </button>
+
+          {hasAcademy(audience) && ACADEMY_SLOTS.map((slot) => renderSlot(slot))}
 
           {issue.updatedAt && (
             <p className="muted small nl-updated">
@@ -293,6 +316,7 @@ export function NewsletterPlanner({
           issue={issue}
           origin={editing}
           designers={designers}
+          tags={tags}
           onCancel={() => setEditing(null)}
           onSave={(article, target) => {
             save(placeArticle(issue, editing, target, article));
@@ -308,14 +332,22 @@ export function NewsletterPlanner({
   );
 }
 
-// The overview saves when the field is left. While it isn't being edited
-// it follows whatever the rest of the team saves.
-function OverviewField({
+// One of the overview's fields. It saves when the field is left, and while
+// it isn't being edited it follows whatever the rest of the team saves.
+function DraftField({
   value,
   onSave,
+  label,
+  placeholder,
+  maxLength,
+  multiline = false,
 }: {
   value: string;
-  onSave: (overview: string) => void;
+  onSave: (next: string) => void;
+  label: string;
+  placeholder: string;
+  maxLength: number;
+  multiline?: boolean;
 }) {
   const [draft, setDraft] = useState(value);
   const [seen, setSeen] = useState(value);
@@ -324,19 +356,59 @@ function OverviewField({
     if (draft === seen) setDraft(value);
   }
 
-  return (
+  function commit() {
+    if (draft.trim() !== value.trim()) onSave(draft.trim());
+  }
+
+  return multiline ? (
     <textarea
       className="nl-overview"
       value={draft}
       onChange={(e) => setDraft(e.target.value)}
-      onBlur={() => {
-        if (draft.trim() !== value.trim()) onSave(draft.trim());
-      }}
-      rows={3}
-      maxLength={2000}
-      placeholder="What this month's newsletter is about: the theme, who it's for, when it sends."
-      aria-label="Overview"
+      onBlur={commit}
+      rows={4}
+      maxLength={maxLength}
+      placeholder={placeholder}
+      aria-label={label}
     />
+  ) : (
+    <input
+      className="nl-overview nl-overview-title"
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+      }}
+      maxLength={maxLength}
+      placeholder={placeholder}
+      aria-label={label}
+    />
+  );
+}
+
+// The article's image, when its link is something the browser can show.
+// Links it can't load (a page, or a file that needs a sign-in this browser
+// doesn't have) show nothing here; the Image link is still on the card.
+function ArticleThumb({ url }: { url: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  const link = parseAssetLinks(url)[0];
+  return (
+    <a
+      className="nl-thumb"
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      title="Open the image"
+    >
+      <img
+        src={link?.previewUrl ?? link?.url ?? url}
+        alt=""
+        loading="lazy"
+        onError={() => setFailed(true)}
+      />
+    </a>
   );
 }
 
@@ -360,7 +432,11 @@ function ArticleSlot({
         <div className="nl-slot-label eyebrow">{label}</div>
         <button type="button" className="nl-empty" onClick={onOpen}>
           <Icon name="add-plus" size={16} />
-          {highlight ? "Add the highlighted article" : "Add an article"}
+          {highlight
+            ? "Add the highlighted article"
+            : typeof slot === "string"
+              ? "Add an Academy article"
+              : "Add an article"}
         </button>
       </div>
     );
@@ -373,8 +449,13 @@ function ArticleSlot({
     <div className={`nl-slot ${highlight ? "highlight" : ""}`}>
       <div className="nl-slot-label eyebrow">{label}</div>
       <div className="nl-article">
+        {article.imageUrl && (
+          <ArticleThumb key={article.imageUrl} url={normaliseUrl(article.imageUrl)} />
+        )}
+        <div className="nl-article-body">
         <div className="nl-article-head">
           <span className="nl-article-title">{article.title}</span>
+          {article.tag && <span className="nl-tag">{article.tag}</span>}
           <span className={`wp-status ${status.tone}`}>{status.label}</span>
           <button
             type="button"
@@ -406,6 +487,7 @@ function ArticleSlot({
             )}
           </div>
         )}
+        </div>
       </div>
     </div>
   );
@@ -415,6 +497,7 @@ function ArticleModal({
   issue,
   origin,
   designers,
+  tags,
   onSave,
   onRemove,
   onCancel,
@@ -424,6 +507,8 @@ function ArticleModal({
   // one will go.
   origin: NewsletterSlot;
   designers: Designer[];
+  // Content tags already in use, offered as suggestions.
+  tags: string[];
   onSave: (article: NewsletterArticle, target: NewsletterSlot) => void;
   onRemove: () => void;
   onCancel: () => void;
@@ -433,6 +518,7 @@ function ArticleModal({
   const [summary, setSummary] = useState(existing?.summary ?? "");
   const [url, setUrl] = useState(existing?.url ?? "");
   const [imageUrl, setImageUrl] = useState(existing?.imageUrl ?? "");
+  const [tag, setTag] = useState(existing?.tag ?? "");
   const [ownerId, setOwnerId] = useState(existing?.ownerId ?? "");
   const [status, setStatus] = useState<NewsletterArticleStatus>(existing?.status ?? "idea");
   const [target, setTarget] = useState<NewsletterSlot>(origin);
@@ -461,6 +547,7 @@ function ArticleModal({
     );
     const list: NewsletterSlot[] = Array.from({ length: count }, (_, i) => i);
     list.splice(HIGHLIGHT_AFTER, 0, "highlight");
+    if (hasAcademy(issue.audience)) list.push(...ACADEMY_SLOTS);
     return list;
   }, [issue, origin]);
 
@@ -475,6 +562,7 @@ function ArticleModal({
         summary: summary.trim() || undefined,
         url: url.trim() ? normaliseUrl(url) : undefined,
         imageUrl: imageUrl.trim() ? normaliseUrl(imageUrl) : undefined,
+        tag: tag.trim() || undefined,
         ownerId: ownerId || undefined,
         status,
       },
@@ -554,6 +642,27 @@ function ArticleModal({
               placeholder="Where the article's image is saved"
             />
           </label>
+          {imageUrl.trim() && (
+            <div className="nl-image-preview">
+              <AssetPreview text={normaliseUrl(imageUrl)} />
+            </div>
+          )}
+
+          <label className="field">
+            <span>Content tag <span className="muted">(optional)</span></span>
+            <input
+              value={tag}
+              onChange={(e) => setTag(e.target.value)}
+              placeholder="e.g. Product update, Case study, Event"
+              maxLength={40}
+              list="nl-tag-options"
+            />
+            <datalist id="nl-tag-options">
+              {tags.map((t) => (
+                <option key={t} value={t} />
+              ))}
+            </datalist>
+          </label>
 
           <div className="nl-modal-row">
             <label className="field">
@@ -587,7 +696,7 @@ function ArticleModal({
             <select
               value={String(target)}
               onChange={(e) =>
-                setTarget(e.target.value === "highlight" ? "highlight" : Number(e.target.value))
+                setTarget(parseSlot(e.target.value))
               }
             >
               {positions.map((p) => (

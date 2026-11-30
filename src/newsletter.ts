@@ -3,7 +3,7 @@
 // order: Overview, Article 1, Article 2, the highlighted article, Article 3,
 // Article 4, then any further articles the month needs. Each month has
 // three versions (Customer, Prospect, Partner); Prospect follows Customer
-// until it's changed.
+// until it's changed. Customer and Partner close with Academy 1 and 2.
 
 import type {
   NewsletterArticle,
@@ -46,8 +46,9 @@ export function resolveIssue(
   if (!source) return { issue: emptyIssue(month, audience), following: false };
   const followed = issues.find((i) => i.id === issueId(month, source));
   return {
+    // The Academy articles belong to the followed version only.
     issue: followed
-      ? { ...followed, id, month, audience }
+      ? { ...followed, id, month, audience, academy: [null, null] }
       : emptyIssue(month, audience),
     following: true,
   };
@@ -59,9 +60,26 @@ export const FIXED_ARTICLES = 4;
 // The highlighted article sits after this many articles.
 export const HIGHLIGHT_AFTER = 2;
 
-// Where an article sits: the highlighted spot, or its index in `articles`
-// (0 is Article 1).
-export type NewsletterSlot = "highlight" | number;
+// The two Academy articles at the foot of the Customer and Partner versions.
+export const ACADEMY_SLOTS = ["academy1", "academy2"] as const;
+export type AcademySlot = (typeof ACADEMY_SLOTS)[number];
+
+export function hasAcademy(audience: NewsletterAudience): boolean {
+  return audience !== "prospect";
+}
+
+function isAcademy(slot: NewsletterSlot): slot is AcademySlot {
+  return slot === "academy1" || slot === "academy2";
+}
+
+// Where an article sits: the highlighted spot, an Academy spot, or its
+// index in `articles` (0 is Article 1).
+export type NewsletterSlot = "highlight" | AcademySlot | number;
+
+// A slot back from the text a <select> holds.
+export function parseSlot(value: string): NewsletterSlot {
+  return /^\d+$/.test(value) ? Number(value) : (value as NewsletterSlot);
+}
 
 export const ARTICLE_STATUSES: {
   value: NewsletterArticleStatus;
@@ -80,7 +98,9 @@ export function statusMeta(status: NewsletterArticleStatus) {
 }
 
 export function slotLabel(slot: NewsletterSlot): string {
-  return slot === "highlight" ? "Highlighted article" : `Article ${slot + 1}`;
+  if (slot === "highlight") return "Highlighted article";
+  if (isAcademy(slot)) return `Academy ${ACADEMY_SLOTS.indexOf(slot) + 1}`;
+  return `Article ${slot + 1}`;
 }
 
 // "2026-11" for today.
@@ -111,6 +131,7 @@ export function emptyIssue(
     overview: "",
     highlight: null,
     articles: Array.from({ length: FIXED_ARTICLES }, () => null),
+    academy: [null, null],
     updatedAt: "",
   };
 }
@@ -131,11 +152,17 @@ export function articleSlots(issue: NewsletterIssue): (NewsletterArticle | null)
   return tidy(issue.articles ?? []);
 }
 
+// Academy 1 and 2, filled or not.
+export function academySlots(issue: NewsletterIssue): (NewsletterArticle | null)[] {
+  return ACADEMY_SLOTS.map((_, i) => issue.academy?.[i] ?? null);
+}
+
 export function articleAt(
   issue: NewsletterIssue,
   slot: NewsletterSlot,
 ): NewsletterArticle | null {
   if (slot === "highlight") return issue.highlight ?? null;
+  if (isAcademy(slot)) return academySlots(issue)[ACADEMY_SLOTS.indexOf(slot)];
   return articleSlots(issue)[slot] ?? null;
 }
 
@@ -145,6 +172,11 @@ function write(
   article: NewsletterArticle | null,
 ): NewsletterIssue {
   if (slot === "highlight") return { ...issue, highlight: article };
+  if (isAcademy(slot)) {
+    const academy = academySlots(issue);
+    academy[ACADEMY_SLOTS.indexOf(slot)] = article;
+    return { ...issue, academy };
+  }
   const articles = articleSlots(issue);
   while (articles.length <= slot) articles.push(null);
   articles[slot] = article;
@@ -174,10 +206,26 @@ export function removeArticle(
   return { ...next, articles: tidy(next.articles) };
 }
 
-// Every article on the issue, highlight included.
+// Every article on the issue: the highlight and, where the version has
+// them, the Academy articles included.
 export function plannedArticles(issue: NewsletterIssue): NewsletterArticle[] {
-  const list = articleSlots(issue).filter((a) => a != null);
-  return issue.highlight ? [...list, issue.highlight] : list;
+  return [
+    ...articleSlots(issue),
+    issue.highlight ?? null,
+    ...(hasAcademy(issue.audience) ? academySlots(issue) : []),
+  ].filter((a) => a != null);
+}
+
+// The content tags in use across every issue, for the tag field to offer.
+export function tagsInUse(issues: NewsletterIssue[]): string[] {
+  const seen = new Map<string, string>();
+  for (const issue of issues) {
+    for (const article of plannedArticles(issue)) {
+      const tag = article.tag?.trim();
+      if (tag && !seen.has(tag.toLowerCase())) seen.set(tag.toLowerCase(), tag);
+    }
+  }
+  return [...seen.values()].sort((a, b) => a.localeCompare(b));
 }
 
 export function newArticleId(): string {

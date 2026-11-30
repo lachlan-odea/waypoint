@@ -11435,6 +11435,14 @@ a.ex-row {
   line-height: 1.5;
   resize: vertical;
 }
+.nl-overview-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.nl-overview-title {
+  font-weight: 600;
+}
 .nl-overview:focus {
   outline: none;
   border-color: var(--accent);
@@ -11447,9 +11455,45 @@ a.ex-row {
   border-radius: var(--radius);
 }
 .nl-article {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
   padding: 12px 14px;
   border: 1px solid var(--border);
   background: var(--surface);
+}
+.nl-article-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.nl-thumb {
+  flex: 0 0 auto;
+  width: 112px;
+  height: 72px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.nl-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.nl-tag {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text);
+  white-space: nowrap;
+}
+.nl-image-preview {
+  margin: -4px 0 14px;
 }
 /* The one accent on the page: the highlighted article. */
 .nl-slot.highlight .nl-article {
@@ -11461,8 +11505,9 @@ a.ex-row {
 }
 .nl-article-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
 }
 .nl-article-title {
   flex: 1 1 auto;
