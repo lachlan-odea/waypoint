@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>__NEWSLETTER_TITLE__</title>
+<link rel="icon" type="image/svg+xml" href="__NEWSLETTER_FAVICON__" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" />
+<style>
+  :root {
+    --blue: #1d1765;
+    --cobalt: #371ee1;
+    --cobalt-wash: #ecebff;
+    --midnight: #141e30;
+    --sky-100: #d7e6fa;
+    --violet: #b7b3ff;
+    --peach: #ffbf98;
+    --peach-wash: #fff1e8;
+    --mint: #c6ffd1;
+    --lime: #eafc88;
+    --maroon: #651d32;
+    --ink-900: #0e1726;
+    --ink-700: #243450;
+    --ink-600: #3a4a66;
+    --ink-500: #5d6b82;
+    --ink-300: #b9c0cc;
+    --ink-200: #dde1e8;
+    --ink-100: #eef0f4;
+    --ink-50: #f7f8fb;
+    --radius: 10px;
+    --sans: "DM Sans", "Segoe UI", ui-sans-serif, system-ui, -apple-system, Roboto, sans-serif;
+    --mono: "DM Mono", ui-monospace, Menlo, Consolas, monospace;
+    --gutter: clamp(16px, 5vw, 56px);
+    --measure: 960px;
+    --ring: 0 0 0 3px rgba(55, 30, 225, 0.35);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--ink-50);
+    color: var(--midnight);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--cobalt); }
+  button, input, select, textarea { font: inherit; }
+  .inner { max-width: var(--measure); margin: 0 auto; padding: 0 var(--gutter); }
+  .mono { font-family: var(--mono); }
+  .eyebrow { font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; }
+  .muted { color: var(--ink-500); }
+  .small { font-size: 13px; }
+
+  .notice { margin: 0; padding: 10px var(--gutter); font-size: 14px; text-align: center; }
+  .notice.warn { background: var(--lime); color: var(--blue); }
+  .notice.gone { background: var(--peach); color: var(--maroon); }
+
+  /* Hero: the brand field, a faint 48px grid fading to the right */
+  .hero { position: relative; background: var(--blue); color: #fff; padding: clamp(24px, 4vw, 44px) 0 clamp(20px, 3vw, 28px); }
+  .hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+    background-size: 48px 48px;
+    -webkit-mask-image: radial-gradient(ellipse 80% 120% at 25% 50%, #000 30%, transparent 80%);
+    mask-image: radial-gradient(ellipse 80% 120% at 25% 50%, #000 30%, transparent 80%);
+    pointer-events: none;
+  }
+  .hero .inner { position: relative; }
+  .hero .eyebrow { color: var(--violet); }
+  .hero h1 { margin: 6px 0 0; font-size: clamp(28px, 4.4vw, 44px); line-height: 1.06; letter-spacing: -0.02em; font-weight: 700; }
+  .hero .lede { margin: 10px 0 0; max-width: 64ch; color: rgba(255, 255, 255, 0.84); }
+  .who { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0 0; padding: 14px 0 0; border-top: 1px solid rgba(255, 255, 255, 0.16); font-size: 13px; color: rgba(255, 255, 255, 0.8); }
+  .who input { min-height: 32px; width: 220px; max-width: 100%; padding: 0 10px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: var(--radius); background: rgba(255, 255, 255, 0.1); color: #fff; font-size: 13px; }
+  .who input::placeholder { color: rgba(255, 255, 255, 0.6); }
+  .who input:focus { outline: none; border-color: #fff; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 14px; min-height: 36px; border-radius: var(--radius); border: 1px solid var(--ink-200); background: #fff; color: var(--blue); font-weight: 600; font-size: 13px; text-decoration: none; cursor: pointer; white-space: nowrap; }
+  .btn:hover { border-color: var(--ink-500); background: var(--ink-50); }
+  .btn.primary { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
+  .btn.primary:hover { background: var(--blue); border-color: var(--blue); }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--cobalt); }
+  .btn.ghost:hover { background: var(--cobalt-wash); }
+  .btn.danger { border-color: #ffdad6; color: #8a1c16; background: transparent; }
+  .btn.danger:hover { background: #ffdad6; }
+  .btn.sm { min-height: 30px; padding: 0 10px; }
+  .btn[disabled] { opacity: 0.5; cursor: default; }
+  .btn:focus-visible, .month:focus-visible, .tabs button:focus-visible, .empty:focus-visible, .more:focus-visible { outline: none; box-shadow: var(--ring); }
+
+  /* Toolbar: month, version, the year */
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 22px 0 0; }
+  .monthnav { display: flex; align-items: center; gap: 6px; }
+  .monthnav h2 { margin: 0 6px; min-width: 170px; text-align: center; font-size: 18px; font-weight: 700; }
+  .versions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 14px 0 0; }
+  .tabs { display: inline-flex; gap: 2px; border-bottom: 1px solid var(--ink-200); }
+  .tabs button { padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: transparent; color: var(--ink-500); font-size: 13px; font-weight: 600; cursor: pointer; }
+  .tabs button:hover { color: var(--midnight); }
+  .tabs button.active { color: var(--cobalt); border-bottom-color: var(--cobalt); }
+  .follow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+  .months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; padding: 16px 0 20px; }
+  .month { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border: 1px solid var(--ink-200); border-radius: var(--radius); background: #fff; color: var(--ink-500); font-size: 12px; font-weight: 600; cursor: pointer; }
+  .month:hover { border-color: var(--ink-300); color: var(--midnight); }
+  .month.active { border-color: var(--cobalt); background: var(--cobalt-wash); color: var(--cobalt); }
+  .month .mono { font-size: 11px; font-weight: 500; }
+
+  /* The issue reads top to bottom, the way the newsletter will. */
+  .issue { display: flex; flex-direction: column; gap: 12px; padding: 0 0 12px; }
+  .slot { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; align-items: start; }
+  .slot-label { padding-top: 14px; color: var(--ink-500); }
+  .slot.highlight .slot-label { color: var(--cobalt); }
+  .slot.peach .slot-label { padding-top: 10px; }
+  .slot.peach .slot-label span { display: inline-block; padding: 4px 8px; border-radius: var(--radius); background: var(--peach); color: var(--ink-900); }
+  .article, .empty { min-height: 46px; border-radius: var(--radius); }
+  .article { display: flex; gap: 14px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--ink-200); background: #fff; }
+  .slot.highlight .article { border-color: var(--cobalt); background: var(--cobalt-wash); }
+  .slot.peach .article { border-color: var(--peach); background: var(--peach-wash); }
+  .article-body { flex: 1 1 auto; min-width: 0; }
+  .article-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .article-title { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .article-copy { margin: 6px 0 0; font-size: 13px; color: var(--ink-600); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .article-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 12px; }
+  .article-meta a { text-decoration: none; }
+  .article-meta a:hover { text-decoration: underline; }
+  .thumb { flex: 0 0 auto; width: 112px; height: 72px; border: 1px solid var(--ink-200); border-radius: var(--radius); background: var(--ink-100); overflow: hidden; }
+  .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .tag { flex: 0 0 auto; padding: 2px 8px; border: 1px solid var(--ink-300); border-radius: var(--radius); font-size: 11px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+  .st { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: var(--radius); font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .st.idea { background: var(--ink-100); color: var(--ink-700); }
+  .st.drafting { background: var(--cobalt-wash); color: var(--cobalt); }
+  .st.review { background: var(--violet); color: var(--ink-900); }
+  .st.ready { background: var(--mint); color: #0c5a2e; }
+  .empty, .more { display: flex; align-items: center; gap: 8px; padding: 0 14px; border: 1px dashed var(--ink-300); background: transparent; color: var(--ink-500); font-size: 13px; font-weight: 600; cursor: pointer; }
+  .empty { width: 100%; }
+  .slot.highlight .empty { border-color: var(--cobalt); }
+  .slot.peach .empty { border-color: var(--peach); }
+  .more { align-self: flex-start; min-height: 40px; margin: 4px 0 0 164px; border-radius: var(--radius); }
+  .empty:hover, .more:hover { color: var(--cobalt); border-color: var(--cobalt); background: var(--cobalt-wash); }
+  .slot.peach .empty:hover { color: var(--midnight); border-color: var(--peach); background: var(--peach-wash); }
+  .state { padding: 40px 0; color: var(--ink-500); }
+  .updated { padding: 12px 0 48px; font-size: 12px; color: var(--ink-500); }
+
+  /* The forms */
+  .overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: flex-start; justify-content: center; padding: clamp(12px, 5vh, 56px) 12px; background: rgba(14, 23, 38, 0.5); overflow-y: auto; }
+  .dialog { width: min(560px, 100%); background: #fff; border-radius: var(--radius); border: 1px solid var(--ink-200); }
+  .dialog header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 0; }
+  .dialog h2 { margin: 0; font-size: 18px; font-weight: 700; color: var(--blue); }
+  .dialog .sub { font-size: 13px; color: var(--ink-500); }
+  .dialog .body { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; }
+  .dialog footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--ink-200); }
+  .dialog footer .right { display: flex; gap: 8px; margin-left: auto; }
+  .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .field > span, .field .lab { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-500); }
+  .field input, .field select, .field textarea { width: 100%; min-height: 38px; padding: 8px 10px; border: 1px solid var(--ink-200); border-radius: var(--radius); background: #fff; color: var(--midnight); font-size: 14px; }
+  .field textarea { resize: vertical; line-height: 1.5; }
+  .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--cobalt); box-shadow: var(--ring); }
+  .field .hint { font-size: 12px; color: var(--ink-500); }
+  .copy-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .copy-link { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto auto; gap: 6px; align-items: center; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .preview { max-height: 180px; border: 1px solid var(--ink-200); border-radius: var(--radius); overflow: hidden; background: var(--ink-100); }
+  .preview img { display: block; max-width: 100%; max-height: 180px; margin: 0 auto; }
+  .err { color: #8a1c16; font-size: 13px; }
+
+  @media (max-width: 720px) {
+    .months { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .slot { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .slot-label, .slot.peach .slot-label { padding-top: 6px; }
+    .more { margin-left: 0; }
+    .two, .copy-link { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div id="notice"></div>
+<div class="hero">
+  <div class="inner">
+    <div class="eyebrow">Marketing</div>
+    <h1>Newsletter planner</h1>
+    <p class="lede">Plan each month's Customer, Prospect and Partner newsletters. Anything you change here is saved for everyone straight away.</p>
+    <label class="who">Editing as
+      <input id="who" maxlength="80" placeholder="Your name" autocomplete="name" />
+    </label>
+  </div>
+</div>
+<div class="inner" id="app"><p class="state">Loading the plan…</p></div>
+<div id="modal"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  // The issues: one document per month and version, read and written
+  // through Firestore's REST API. The address carries the planner's token.
+  var ISSUES_URL = "__NEWSLETTER_ISSUES_URL__";
+
+  // ── The newsletter's shape ─────────────────────────────────────────
+  // The same rules as the planner this page comes from: a newsletter reads
+  // Overview, Article 1, Article 2, the highlighted article, Article 3,
+  // Article 4, then any more. Customer and Partner close with Academy 1
+  // and 2; Partner opens with Partner 1 and 2. Prospect and Partner follow
+  // Customer until a section they share with it is changed.
+  var FIXED = 4;
+  var HIGHLIGHT_AFTER = 2;
+  var AUDIENCES = [["customer", "Customer"], ["prospect", "Prospect"], ["partner", "Partner"]];
+  var FOLLOWS = { prospect: "customer", partner: "customer" };
+  var ACADEMY = ["academy1", "academy2"];
+  var PARTNER = ["partner1", "partner2"];
+  var STATUSES = [["idea", "Idea"], ["drafting", "Drafting"], ["review", "In review"], ["ready", "Ready"]];
+  var COPY_MAX = 2000;
+
+  function audienceLabel(a) { for (var i = 0; i < AUDIENCES.length; i++) if (AUDIENCES[i][0] === a) return AUDIENCES[i][1]; return a; }
+  function statusLabel(s) { for (var i = 0; i < STATUSES.length; i++) if (STATUSES[i][0] === s) return STATUSES[i][1]; return "Idea"; }
+  function hasAcademy(a) { return a !== "prospect"; }
+  function hasPartner(a) { return a === "partner"; }
+  function isAcademy(slot) { return ACADEMY.indexOf(slot) >= 0; }
+  function isPartner(slot) { return PARTNER.indexOf(slot) >= 0; }
+  function issueId(month, audience) { return month + "_" + audience; }
+  function parseSlot(v) { return /^\d+$/.test(v) ? Number(v) : v; }
+  function slotLabel(slot) {
+    if (slot === "highlight") return "Highlighted article";
+    if (isAcademy(slot)) return "Academy " + (ACADEMY.indexOf(slot) + 1);
+    if (isPartner(slot)) return "Partner " + (PARTNER.indexOf(slot) + 1);
+    return "Article " + (slot + 1);
+  }
+  function emptyIssue(month, audience) {
+    return { id: issueId(month, audience), month: month, audience: audience, overview: "", highlight: null, articles: [null, null, null, null], academy: [null, null], partner: [null, null], updatedAt: "" };
+  }
+  function tidy(articles) {
+    var out = [];
+    for (var i = 0; i < FIXED; i++) out.push(articles[i] || null);
+    for (var j = FIXED; j < articles.length; j++) if (articles[j]) out.push(articles[j]);
+    return out;
+  }
+  function articleSlots(issue) { return tidy(issue.articles || []); }
+  function pair(list) { return [(list && list[0]) || null, (list && list[1]) || null]; }
+  function academySlots(issue) { return pair(issue.academy); }
+  function partnerSlots(issue) { return pair(issue.partner); }
+  function articleAt(issue, slot) {
+    if (slot === "highlight") return issue.highlight || null;
+    if (isAcademy(slot)) return academySlots(issue)[ACADEMY.indexOf(slot)];
+    if (isPartner(slot)) return partnerSlots(issue)[PARTNER.indexOf(slot)];
+    return articleSlots(issue)[slot] || null;
+  }
+  function copyOf(issue) { var o = {}; for (var k in issue) o[k] = issue[k]; return o; }
+  function write(issue, slot, article) {
+    var next = copyOf(issue);
+    if (slot === "highlight") { next.highlight = article; return next; }
+    if (isAcademy(slot)) { var ac = academySlots(issue); ac[ACADEMY.indexOf(slot)] = article; next.academy = ac; return next; }
+    if (isPartner(slot)) { var pa = partnerSlots(issue); pa[PARTNER.indexOf(slot)] = article; next.partner = pa; return next; }
+    var articles = articleSlots(issue);
+    while (articles.length <= slot) articles.push(null);
+    articles[slot] = article;
+    next.articles = articles;
+    return next;
+  }
+  // Put an article in `target`; when that's taken, the two trade places.
+  function placeArticle(issue, origin, target, article) {
+    var displaced = origin === target ? null : articleAt(issue, target);
+    var next = write(issue, target, article);
+    if (origin !== target) next = write(next, origin, displaced);
+    next.articles = tidy(next.articles);
+    return next;
+  }
+  function removeArticle(issue, slot) {
+    var next = write(issue, slot, null);
+    next.articles = tidy(next.articles);
+    return next;
+  }
+  function plannedArticles(issue) {
+    var list = [];
+    if (hasPartner(issue.audience)) list = list.concat(partnerSlots(issue));
+    list = list.concat(articleSlots(issue), [issue.highlight || null]);
+    if (hasAcademy(issue.audience)) list = list.concat(academySlots(issue));
+    return list.filter(function (a) { return !!a; });
+  }
+  // Every position on the issue, top to bottom.
+  function issueSlots(issue) {
+    var articles = articleSlots(issue).map(function (_, i) { return i; });
+    articles.splice(HIGHLIGHT_AFTER, 0, "highlight");
+    return (hasPartner(issue.audience) ? PARTNER : []).concat(articles, hasAcademy(issue.audience) ? ACADEMY : []);
+  }
+  function findIssue(issues, id) { for (var i = 0; i < issues.length; i++) if (issues[i].id === id) return issues[i]; return null; }
+  // The issue to show, and whether it's showing the version it follows.
+  function resolveIssue(issues, month, audience) {
+    var id = issueId(month, audience);
+    var own = findIssue(issues, id);
+    var source = FOLLOWS[audience];
+    if (!source || (own && !own.followsCustomer)) return { issue: own || emptyIssue(month, audience), following: false };
+    var followed = findIssue(issues, issueId(month, source)) || emptyIssue(month, source);
+    var issue = copyOf(followed);
+    issue.id = id; issue.month = month; issue.audience = audience;
+    issue.academy = hasAcademy(audience) ? academySlots(followed) : [null, null];
+    issue.partner = own ? partnerSlots(own) : [null, null];
+    issue.followsCustomer = true;
+    return { issue: issue, following: true };
+  }
+  function sharedSections(issue) {
+    return JSON.stringify([issue.overviewTitle || "", issue.overview || "", issue.highlight || null, articleSlots(issue), hasAcademy(issue.audience) ? academySlots(issue) : null]);
+  }
+  // What a following version stores: only the sections that are its own.
+  function followingDoc(issue) {
+    return { id: issue.id, month: issue.month, audience: issue.audience, overview: "", highlight: null, articles: [], partner: partnerSlots(issue), followsCustomer: true, updatedAt: issue.updatedAt || "" };
+  }
+  // A following version keeps following while only its own sections
+  // change; once a shared section changes it's saved whole, as its own.
+  function issueToStore(current, next, following) {
+    if (following && sharedSections(next) === sharedSections(current)) return followingDoc(next);
+    var doc = copyOf(next);
+    doc.followsCustomer = false;
+    return doc;
+  }
+
+  // Links in copy are written [the words](https://where.they/go).
+  var COPY_LINK = /\[([^\]\n]+)\]\(([^)\s]+)\)/g;
+  function copyParts(copy) {
+    var parts = [], at = 0, m;
+    COPY_LINK.lastIndex = 0;
+    while ((m = COPY_LINK.exec(copy))) {
+      if (!/^(https?:\/\/|mailto:)/i.test(m[2])) continue;
+      if (m.index > at) parts.push({ text: copy.slice(at, m.index) });
+      parts.push({ text: m[1], url: m[2] });
+      at = m.index + m[0].length;
+    }
+    if (at < copy.length) parts.push({ text: copy.slice(at) });
+    return parts;
+  }
+  function copyLink(text, url) {
+    var words = text.replace(/[\[\]\n]/g, " ").trim() || url;
+    return "[" + words + "](" + url + ")";
+  }
+
+  // ── Small helpers ──────────────────────────────────────────────────
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function normaliseUrl(raw) {
+    var t = String(raw || "").trim();
+    if (!t) return "";
+    if (/^https?:\/\//i.test(t)) return t;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(t)) return t;
+    return "https://" + t;
+  }
+  function safeUrl(u) { return /^https?:\/\//i.test(u || "") ? u : ""; }
+  function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return u; } }
+  // SharePoint sharing links open a viewer page; with download=1 they
+  // serve the picture itself to a browser that's signed in to SharePoint.
+  function imageSrc(u) {
+    try {
+      var url = new URL(u);
+      if (/\.sharepoint\.com$/i.test(url.hostname)) url.searchParams.set("download", "1");
+      return url.toString();
+    } catch (e) { return u; }
+  }
+  function pad2(n) { return String(n).padStart(2, "0"); }
+  function monthKey(year, index) { var d = new Date(year, index, 1); return d.getFullYear() + "-" + pad2(d.getMonth() + 1); }
+  function currentMonth() { var d = new Date(); return monthKey(d.getFullYear(), d.getMonth()); }
+  function shiftMonth(ym, n) { var p = ym.split("-"); return monthKey(+p[0], +p[1] - 1 + n); }
+  function monthTitle(ym) { var p = ym.split("-"); return new Date(+p[0], +p[1] - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" }); }
+  function monthShort(i) { return new Date(2026, i, 1).toLocaleDateString(undefined, { month: "short" }); }
+  function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
+  function newId() { return "nla-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6); }
+  function saved(key) { try { return localStorage.getItem(key) || ""; } catch (e) { return ""; } }
+  function remember(key, v) { try { localStorage.setItem(key, v); } catch (e) {} }
+
+  // ── Firestore's REST shapes ────────────────────────────────────────
+  function toValue(v) {
+    if (v === null || v === undefined) return { nullValue: null };
+    if (typeof v === "string") return { stringValue: v };
+    if (typeof v === "boolean") return { booleanValue: v };
+    if (typeof v === "number") return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+    if (Array.isArray(v)) return { arrayValue: { values: v.map(toValue) } };
+    return { mapValue: { fields: toFields(v) } };
+  }
+  function toFields(obj) {
+    var fields = {};
+    Object.keys(obj).forEach(function (k) { if (obj[k] !== undefined) fields[k] = toValue(obj[k]); });
+    return fields;
+  }
+  function fromValue(v) {
+    if (!v || "nullValue" in v) return null;
+    if ("stringValue" in v) return v.stringValue;
+    if ("booleanValue" in v) return v.booleanValue;
+    if ("integerValue" in v) return Number(v.integerValue);
+    if ("doubleValue" in v) return v.doubleValue;
+    if ("arrayValue" in v) return (v.arrayValue.values || []).map(fromValue);
+    if ("mapValue" in v) return fromFields(v.mapValue.fields);
+    return null;
+  }
+  function fromFields(fields) {
+    var obj = {};
+    Object.keys(fields || {}).forEach(function (k) { obj[k] = fromValue(fields[k]); });
+    return obj;
+  }
+
+  // ── State ──────────────────────────────────────────────────────────
+  var app = document.getElementById("app");
+  var modalEl = document.getElementById("modal");
+  var noticeEl = document.getElementById("notice");
+  var whoEl = document.getElementById("who");
+  var state = {
+    month: currentMonth(),
+    audience: "customer",
+    issues: null, // null until the first load
+    gone: false,
+    armFollow: false,
+    // The open form: { kind: "article", origin, ... } or { kind: "overview" }.
+    form: null,
+    busy: false,
+    error: ""
+  };
+  whoEl.value = saved("newsletter-planner-name");
+  whoEl.addEventListener("change", function () { remember("newsletter-planner-name", whoEl.value.trim()); });
+
+  function resolved() { return resolveIssue(state.issues || [], state.month, state.audience); }
+
+  // ── Loading and saving ─────────────────────────────────────────────
+  function fetchIssues() {
+    var all = [];
+    function page(token) {
+      return fetch(ISSUES_URL + "?pageSize=300" + (token ? "&pageToken=" + encodeURIComponent(token) : ""), { cache: "no-store" })
+        .then(function (r) {
+          if (r.status === 403 || r.status === 404) { var e = new Error("gone"); e.gone = true; throw e; }
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json();
+        })
+        .then(function (json) {
+          (json.documents || []).forEach(function (d) { all.push(fromFields(d.fields)); });
+          return json.nextPageToken ? page(json.nextPageToken) : all;
+        });
+    }
+    return page("");
+  }
+  function load() {
+    return fetchIssues().then(function (issues) {
+      state.issues = issues;
+      state.gone = false;
+      noticeEl.innerHTML = "";
+      if (!state.form) render();
+    }).catch(function (e) {
+      if (e && e.gone) {
+        state.gone = true;
+        noticeEl.innerHTML = '<p class="notice gone">This copy of the planner has been replaced. Ask the marketing team for the current page.</p>';
+      } else {
+        noticeEl.innerHTML = '<p class="notice warn">The plan couldn\'t be reached just now. Check your connection, then reload.</p>';
+      }
+      if (state.issues === null) app.innerHTML = "";
+    });
+  }
+  function putIssue(doc) {
+    doc.updatedAt = new Date().toISOString();
+    doc.updatedByName = (whoEl.value.trim() || "SharePoint page").slice(0, 80);
+    return fetch(ISSUES_URL + "/" + encodeURIComponent(doc.id), {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fields: toFields(doc) })
+    }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); });
+  }
+  // Make a change: fetch the latest plan first, so an edit lands on what's
+  // there now rather than on what this page loaded a while ago.
+  function commit(change) {
+    state.busy = true; state.error = "";
+    renderForm();
+    return fetchIssues().then(function (issues) {
+      state.issues = issues;
+      var r = resolved();
+      return putIssue(change(r));
+    }).then(fetchIssues).then(function (issues) {
+      state.issues = issues; state.busy = false; state.form = null;
+      render(); renderForm();
+    }).catch(function () {
+      state.busy = false;
+      state.error = "That couldn't be saved. Try again in a moment.";
+      if (state.form) renderForm(); else { render(); alert(state.error); }
+    });
+  }
+  function edit(fn) {
+    return commit(function (r) { return issueToStore(r.issue, fn(r.issue), r.following); });
+  }
+
+  // ── The page ───────────────────────────────────────────────────────
+  function copyHtml(copy) {
+    return copyParts(copy).map(function (p) {
+      return p.url ? '<a href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer">' + esc(p.text) + "</a>" : esc(p.text);
+    }).join("");
+  }
+  function slotTone(slot) { return slot === "highlight" ? "highlight" : typeof slot === "string" ? "peach" : ""; }
+  function slotHtml(issue, slot) {
+    var a = articleAt(issue, slot);
+    var label = slotLabel(slot);
+    var head = '<div class="slot ' + slotTone(slot) + '"><div class="slot-label eyebrow"><span>' + esc(label) + "</span></div>";
+    if (!a) {
+      var add = slot === "highlight" ? "Add the highlighted article" : typeof slot === "string" ? "Add " + label : "Add an article";
+      return head + '<button type="button" class="empty" data-act="article" data-slot="' + esc(slot) + '">+ ' + esc(add) + "</button></div>";
+    }
+    var img = safeUrl(a.imageUrl);
+    var link = safeUrl(a.url);
+    var meta = "";
+    if (link) meta += '<a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">Article · ' + esc(hostOf(link)) + " ↗</a>";
+    if (img) meta += '<a href="' + esc(img) + '" target="_blank" rel="noopener noreferrer">Image · ' + esc(hostOf(img)) + " ↗</a>";
+    return head + '<div class="article">' +
+      (img ? '<a class="thumb" href="' + esc(img) + '" target="_blank" rel="noopener noreferrer" title="Open the image"><img src="' + esc(imageSrc(img)) + '" alt="" loading="lazy" /></a>' : "") +
+      '<div class="article-body"><div class="article-head">' +
+      '<span class="article-title">' + esc(a.title) + "</span>" +
+      (a.tag ? '<span class="tag">' + esc(a.tag) + "</span>" : "") +
+      '<span class="st ' + esc(a.status || "idea") + '">' + esc(statusLabel(a.status)) + "</span>" +
+      '<button type="button" class="btn sm" data-act="article" data-slot="' + esc(slot) + '">Edit</button></div>' +
+      (a.summary ? '<p class="article-copy">' + copyHtml(a.summary) + "</p>" : "") +
+      (meta ? '<div class="article-meta">' + meta + "</div>" : "") +
+      "</div></div></div>";
+  }
+  function overviewHtml(issue) {
+    var head = '<div class="slot"><div class="slot-label eyebrow"><span>Overview</span></div>';
+    if (!issue.overviewTitle && !issue.overview) return head + '<button type="button" class="empty" data-act="overview">+ Add the overview</button></div>';
+    return head + '<div class="article"><div class="article-body"><div class="article-head">' +
+      '<span class="article-title">' + esc(issue.overviewTitle || "Untitled overview") + "</span>" +
+      '<button type="button" class="btn sm" data-act="overview">Edit</button></div>' +
+      (issue.overview ? '<p class="article-copy">' + copyHtml(issue.overview) + "</p>" : "") +
+      "</div></div></div>";
+  }
+  function render() {
+    if (state.issues === null) return;
+    var r = resolved();
+    var issue = r.issue;
+    var planned = plannedArticles(issue);
+    var ready = planned.filter(function (a) { return a.status === "ready"; }).length;
+    var year = Number(state.month.slice(0, 4));
+    var follows = FOLLOWS[state.audience];
+
+    var html = '<div class="toolbar"><div class="monthnav">' +
+      '<button type="button" class="btn sm" data-act="month" data-month="' + shiftMonth(state.month, -1) + '" aria-label="Previous month">‹</button>' +
+      "<h2>" + esc(monthTitle(state.month)) + "</h2>" +
+      '<button type="button" class="btn sm" data-act="month" data-month="' + shiftMonth(state.month, 1) + '" aria-label="Next month">›</button>' +
+      (state.month !== currentMonth() ? '<button type="button" class="btn sm" data-act="month" data-month="' + currentMonth() + '">This month</button>' : "") +
+      '</div><span class="muted small">' + (planned.length ? plural(planned.length, "article") + " planned · " + ready + " ready" : "Nothing planned yet") + "</span></div>";
+
+    html += '<div class="versions"><div class="tabs" role="tablist" aria-label="Newsletter version">' +
+      AUDIENCES.map(function (a) {
+        return '<button type="button" role="tab" aria-selected="' + (a[0] === state.audience) + '" class="' + (a[0] === state.audience ? "active" : "") + '" data-act="audience" data-audience="' + a[0] + '">' + a[1] + "</button>";
+      }).join("") + "</div>";
+    if (follows) {
+      html += '<div class="follow muted small">';
+      if (r.following) {
+        html += "<span>Following the " + esc(audienceLabel(follows)) + " newsletter. Change anything here and " + esc(audienceLabel(state.audience)) + " becomes its own version for " + esc(monthTitle(state.month)) + "." +
+          (hasPartner(state.audience) ? " Partner 1 and Partner 2 are its own either way." : "") + "</span>";
+      } else {
+        html += "<span>" + esc(audienceLabel(state.audience)) + " has its own version this month, so " + esc(audienceLabel(follows)) + " changes no longer carry over.</span>" +
+          '<button type="button" class="btn sm ' + (state.armFollow ? "danger" : "ghost") + '" data-act="follow">' +
+          (state.armFollow ? "Click again to discard the " + esc(audienceLabel(state.audience)) + " changes" : "Follow " + esc(audienceLabel(follows)) + " again") + "</button>";
+      }
+      html += "</div>";
+    }
+    html += "</div>";
+
+    html += '<div class="months" role="group" aria-label="Months of ' + year + '">';
+    for (var i = 0; i < 12; i++) {
+      var key = monthKey(year, i);
+      var count = plannedArticles(resolveIssue(state.issues, key, state.audience).issue).length;
+      html += '<button type="button" class="month ' + (key === state.month ? "active" : "") + '" aria-pressed="' + (key === state.month) + '" data-act="month" data-month="' + key + '"><span>' + esc(monthShort(i)) + '</span><span class="mono">' + (count || "–") + "</span></button>";
+    }
+    html += "</div>";
+
+    var slots = issueSlots(issue);
+    html += '<div class="issue">' + overviewHtml(issue);
+    slots.forEach(function (slot) {
+      // "Add another article" sits after the last article, ahead of Academy.
+      if (slot === ACADEMY[0]) html += moreHtml(issue);
+      html += slotHtml(issue, slot);
+    });
+    if (!hasAcademy(issue.audience)) html += moreHtml(issue);
+    html += "</div>";
+
+    html += '<p class="updated">' + (issue.updatedAt ? "Last changed " + esc(new Date(issue.updatedAt).toLocaleString()) + (issue.updatedByName ? " by " + esc(issue.updatedByName) : "") : "") + "</p>";
+    app.innerHTML = html;
+  }
+  function moreHtml(issue) {
+    return '<button type="button" class="more" data-act="article" data-slot="' + articleSlots(issue).length + '">+ Add another article</button>';
+  }
+
+  // ── The forms ──────────────────────────────────────────────────────
+  function tagsInUse() {
+    var seen = {}, out = [];
+    (state.issues || []).forEach(function (issue) {
+      plannedArticles(issue).forEach(function (a) {
+        var t = (a.tag || "").trim();
+        if (t && !seen[t.toLowerCase()]) { seen[t.toLowerCase()] = true; out.push(t); }
+      });
+    });
+    return out.sort();
+  }
+  function copyFieldHtml(name, label, value, rows, placeholder) {
+    return '<div class="field"><div class="copy-head"><span class="lab">' + label + '</span>' +
+      '<button type="button" class="btn ghost sm" data-act="link-start" data-for="' + name + '">Add link</button></div>' +
+      '<textarea name="' + name + '" rows="' + rows + '" maxlength="' + COPY_MAX + '" placeholder="' + esc(placeholder) + '">' + esc(value) + "</textarea>" +
+      '<div class="copy-link" data-link-for="' + name + '" hidden>' +
+      '<input data-link="text" placeholder="Words to link" aria-label="Words to link" />' +
+      '<input data-link="url" placeholder="https://…" aria-label="Link address" />' +
+      '<button type="button" class="btn primary sm" data-act="link-insert" data-for="' + name + '">Insert</button>' +
+      '<button type="button" class="btn ghost sm" data-act="link-cancel" data-for="' + name + '">Cancel</button></div>' +
+      '<span class="hint">Links are written as [words](address) and show as links on the newsletter.</span></div>';
+  }
+  function renderForm() {
+    var f = state.form;
+    if (!f) { modalEl.innerHTML = ""; return; }
+    // Keep what's been typed when the form redraws (saving, an error).
+    var typed = readForm();
+    var issue = resolved().issue;
+    var sub = esc(monthTitle(issue.month) + " " + audienceLabel(issue.audience) + " newsletter · ");
+    var html;
+    if (f.kind === "overview") {
+      var has = !!(issue.overviewTitle || issue.overview);
+      html = '<header><div><h2 id="dlg-title">' + (has ? "Edit the overview" : "Add the overview") + '</h2><div class="sub">' + sub + 'Overview</div></div>' +
+        '<button type="button" class="btn ghost sm" data-act="close" aria-label="Close">✕</button></header><div class="body">' +
+        '<label class="field"><span>Title</span><input name="title" maxlength="140" placeholder="The overview\'s headline" value="' + esc(typed ? typed.title : issue.overviewTitle || "") + '" /></label>' +
+        copyFieldHtml("copy", "Copy", typed ? typed.copy : issue.overview || "", 6, "The few lines that open this month's newsletter") +
+        (state.error ? '<div class="err">' + esc(state.error) + "</div>" : "") +
+        '</div><footer><div class="right"><button type="button" class="btn" data-act="close">Cancel</button>' +
+        '<button type="submit" class="btn primary"' + (state.busy ? " disabled" : "") + ">" + (state.busy ? "Saving…" : has ? "Save changes" : "Add overview") + "</button></div></footer>";
+    } else {
+      var a = articleAt(issue, f.origin);
+      var v = typed || { title: a ? a.title : "", copy: a ? a.summary || "" : "", url: a ? a.url || "" : "", imageUrl: a ? a.imageUrl || "" : "", tag: a ? a.tag || "" : "", status: a ? a.status || "idea" : "idea", target: String(f.origin) };
+      var positions = articleSlots(issue).map(function (_, i) { return i; });
+      if (typeof f.origin === "number" && f.origin >= positions.length) positions.push(f.origin);
+      positions.splice(HIGHLIGHT_AFTER, 0, "highlight");
+      if (hasPartner(issue.audience)) positions = PARTNER.concat(positions);
+      if (hasAcademy(issue.audience)) positions = positions.concat(ACADEMY);
+      var target = parseSlot(v.target);
+      var displaced = String(target) === String(f.origin) ? null : articleAt(issue, target);
+      var img = safeUrl(normaliseUrl(v.imageUrl));
+      html = '<header><div><h2 id="dlg-title">' + (a ? "Edit article" : "Add an article") + '</h2><div class="sub">' + sub + esc(slotLabel(f.origin)) + "</div></div>" +
+        '<button type="button" class="btn ghost sm" data-act="close" aria-label="Close">✕</button></header><div class="body">' +
+        '<label class="field"><span>Title</span><input name="title" maxlength="140" placeholder="The article\'s headline, or a working title" value="' + esc(v.title) + '" /></label>' +
+        copyFieldHtml("copy", "Copy <span class=\"muted\">(optional)</span>", v.copy, 4, "The article's copy for the email") +
+        '<label class="field"><span>Link to webpage (optional)</span><input name="url" placeholder="The draft, the source or the published piece" value="' + esc(v.url) + '" /></label>' +
+        '<label class="field"><span>Image link (optional)</span><input name="imageUrl" placeholder="Where the article\'s image is saved" value="' + esc(v.imageUrl) + '" /></label>' +
+        (img ? '<div class="preview"><img src="' + esc(imageSrc(img)) + '" alt="" /></div>' : "") +
+        '<div class="two"><label class="field"><span>Content tag (optional)</span><input name="tag" maxlength="40" list="tag-options" placeholder="e.g. Product update" value="' + esc(v.tag) + '" />' +
+        '<datalist id="tag-options">' + tagsInUse().map(function (t) { return '<option value="' + esc(t) + '"></option>'; }).join("") + "</datalist></label>" +
+        '<label class="field"><span>Status</span><select name="status">' + STATUSES.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === v.status ? " selected" : "") + ">" + s[1] + "</option>"; }).join("") + "</select></label></div>" +
+        '<label class="field"><span>Position</span><select name="target">' + positions.map(function (p) { return '<option value="' + esc(p) + '"' + (String(p) === String(target) ? " selected" : "") + ">" + esc(slotLabel(p)) + "</option>"; }).join("") + "</select>" +
+        (displaced ? '<span class="hint">“' + esc(displaced.title) + "” is there now and will move to " + esc(slotLabel(f.origin)) + ".</span>" : "") + "</label>" +
+        (state.error ? '<div class="err">' + esc(state.error) + "</div>" : "") +
+        "</div><footer>" +
+        (a ? '<button type="button" class="btn sm ' + (f.armRemove ? "danger" : "ghost") + '" data-act="remove">' + (f.armRemove ? "Click again to remove" : "Remove") + "</button>" : "") +
+        '<div class="right"><button type="button" class="btn" data-act="close">Cancel</button>' +
+        '<button type="submit" class="btn primary"' + (state.busy ? " disabled" : "") + ">" + (state.busy ? "Saving…" : a ? "Save changes" : "Add article") + "</button></div></footer>";
+    }
+    modalEl.innerHTML = '<div class="overlay" data-act="backdrop"><form class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title" novalidate>' + html + "</form></div>";
+    if (!typed) { var first = modalEl.querySelector("input[name=title]"); if (first) first.focus(); }
+  }
+  function formEl() { return modalEl.querySelector("form"); }
+  function readForm() {
+    var el = formEl();
+    if (!el) return null;
+    var out = {};
+    ["title", "copy", "url", "imageUrl", "tag", "status", "target"].forEach(function (n) { if (el.elements[n]) out[n] = el.elements[n].value; });
+    return out;
+  }
+  function openForm(form) { state.form = form; state.error = ""; modalEl.innerHTML = ""; renderForm(); }
+  function closeForm() { if (state.busy) return; state.form = null; renderForm(); load(); }
+
+  function submitForm() {
+    var f = state.form, v = readForm();
+    if (!f || !v || state.busy) return;
+    if (f.kind === "overview") {
+      edit(function (issue) {
+        var next = copyOf(issue);
+        next.overviewTitle = v.title.trim();
+        next.overview = v.copy.trim();
+        return next;
+      });
+      return;
+    }
+    if (!v.title.trim()) { state.error = "Give the article a title."; renderForm(); return; }
+    var origin = f.origin, target = parseSlot(v.target);
+    edit(function (issue) {
+      var existing = articleAt(issue, origin);
+      var article = {
+        id: existing ? existing.id : newId(),
+        title: v.title.trim().slice(0, 140),
+        status: v.status || "idea"
+      };
+      if (v.copy.trim()) article.summary = v.copy.trim();
+      if (v.url.trim()) article.url = normaliseUrl(v.url);
+      if (v.imageUrl.trim()) article.imageUrl = normaliseUrl(v.imageUrl);
+      if (v.tag.trim()) article.tag = v.tag.trim().slice(0, 40);
+      // Who owns it is set in the planner itself; keep it as it was.
+      if (existing && existing.ownerId) article.ownerId = existing.ownerId;
+      return placeArticle(issue, origin, target, article);
+    });
+  }
+
+  // Add link: wraps the selected words (or the ones typed) in a link.
+  var linkAt = null;
+  function linkRow(name) { return modalEl.querySelector('[data-link-for="' + name + '"]'); }
+  function linkStart(name) {
+    var box = formEl().elements[name], row = linkRow(name);
+    linkAt = { start: box.selectionStart || 0, end: box.selectionEnd || 0 };
+    if (linkAt.start === linkAt.end && document.activeElement !== box) linkAt.start = linkAt.end = box.value.length;
+    row.hidden = false;
+    row.querySelector('[data-link="text"]').value = box.value.slice(linkAt.start, linkAt.end);
+    var url = row.querySelector('[data-link="url"]');
+    url.value = "";
+    url.focus();
+  }
+  function linkInsert(name) {
+    var box = formEl().elements[name], row = linkRow(name);
+    var url = row.querySelector('[data-link="url"]').value.trim();
+    if (!url || !linkAt) return;
+    var md = copyLink(row.querySelector('[data-link="text"]').value, normaliseUrl(url));
+    box.value = (box.value.slice(0, linkAt.start) + md + box.value.slice(linkAt.end)).slice(0, COPY_MAX);
+    row.hidden = true; linkAt = null;
+    box.focus();
+  }
+
+  // ── Events ─────────────────────────────────────────────────────────
+  app.addEventListener("click", function (e) {
+    var el = e.target.closest("[data-act]");
+    if (!el || state.gone) return;
+    var act = el.getAttribute("data-act");
+    if (act !== "follow") state.armFollow = false;
+    if (act === "month") { state.month = el.getAttribute("data-month"); render(); }
+    else if (act === "audience") { state.audience = el.getAttribute("data-audience"); render(); }
+    else if (act === "overview") openForm({ kind: "overview" });
+    else if (act === "article") openForm({ kind: "article", origin: parseSlot(el.getAttribute("data-slot")), armRemove: false });
+    else if (act === "follow") {
+      if (!state.armFollow) { state.armFollow = true; render(); return; }
+      state.armFollow = false;
+      // Back to following: what was changed here goes, Partner 1 and 2 stay.
+      commit(function (r) { return followingDoc(r.issue); });
+    }
+  });
+  modalEl.addEventListener("click", function (e) {
+    var el = e.target.closest("[data-act]");
+    if (!el) return;
+    var act = el.getAttribute("data-act");
+    if (act === "backdrop") { if (e.target === el) closeForm(); return; }
+    if (act === "close") closeForm();
+    else if (act === "link-start") linkStart(el.getAttribute("data-for"));
+    else if (act === "link-insert") linkInsert(el.getAttribute("data-for"));
+    else if (act === "link-cancel") { linkRow(el.getAttribute("data-for")).hidden = true; linkAt = null; }
+    else if (act === "remove") {
+      var f = state.form;
+      if (!f.armRemove) { f.armRemove = true; renderForm(); return; }
+      var origin = f.origin;
+      edit(function (issue) { return removeArticle(issue, origin); });
+    }
+  });
+  modalEl.addEventListener("submit", function (e) { e.preventDefault(); submitForm(); });
+  modalEl.addEventListener("change", function (e) {
+    // Redraw for the picture preview and the "will move to" note.
+    if (e.target.name === "imageUrl" || e.target.name === "target") renderForm();
+  });
+  modalEl.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { closeForm(); return; }
+    if (e.key === "Enter" && e.target.getAttribute("data-link")) {
+      e.preventDefault();
+      linkInsert(e.target.closest("[data-link-for]").getAttribute("data-link-for"));
+    }
+  });
+  // A picture that won't load (a page, or a file this browser isn't signed
+  // in for) is hidden; its link is still on the card. Error events don't
+  // bubble, hence the capture.
+  document.addEventListener("error", function (e) {
+    var t = e.target;
+    if (t && t.tagName === "IMG" && t.parentNode && /thumb|preview/.test(t.parentNode.className)) t.parentNode.style.display = "none";
+  }, true);
+
+  // Keep up with everyone else's changes while nothing is being edited.
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && !state.form) load(); });
+  setInterval(function () { if (!document.hidden && !state.form && !state.busy) load(); }, 60000);
+
+  load();
+})();
+</script>
+</body>
+</html>

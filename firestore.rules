@@ -240,6 +240,62 @@ service cloud.firestore {
     match /tools/{toolId} {
       allow read, write: if isMember();
     }
+    // The Newsletter planner (a tool built into Waypoint): one document per
+    // version (Customer, Prospect, Partner) of a month's newsletter, keyed
+    // "<month>_<audience>", under the planner's share token from
+    // /settings/newsletterPage. Members read and write them freely.
+    //
+    // The planner's SharePoint page (src/newsletterPageExport.ts) edits the
+    // same documents without signing in, so teams outside Waypoint can
+    // plan too. It can only reach them while it carries the current token
+    // (replacing the token retires every copy of the page), it can read,
+    // create and update but never delete, and what it writes must be an
+    // issue: the known fields only, the right id, and each part the right
+    // type and within its cap. The articles inside aren't checked field by
+    // field, so the worst a holder of the page can do is change the plan,
+    // which is what the page is for.
+    match /newsletterPages/{token}/issues/{issueId} {
+      function isCurrentToken() {
+        return token.matches('^[0-9a-f]{32}$')
+          && get(/databases/$(database)/documents/settings/newsletterPage).data.shareToken == token;
+      }
+      allow read, write: if isMember();
+      allow get, list: if isCurrentToken();
+      allow create, update: if isCurrentToken()
+        && issueId.matches('^[0-9]{4}-[0-9]{2}_(customer|prospect|partner)$')
+        && request.resource.data.keys().hasOnly([
+          'id', 'month', 'audience', 'overviewTitle', 'overview', 'highlight',
+          'articles', 'academy', 'partner', 'followsCustomer', 'updatedAt', 'updatedByName'
+        ])
+        && request.resource.data.id == issueId
+        && request.resource.data.month is string
+        && request.resource.data.audience in ['customer', 'prospect', 'partner']
+        && issueId == request.resource.data.month + '_' + request.resource.data.audience
+        && request.resource.data.overview is string
+        && request.resource.data.overview.size() <= 4000
+        && (!('overviewTitle' in request.resource.data)
+          || (request.resource.data.overviewTitle is string
+            && request.resource.data.overviewTitle.size() <= 300))
+        && request.resource.data.articles is list
+        && request.resource.data.articles.size() <= 40
+        && (request.resource.data.highlight == null || request.resource.data.highlight is map)
+        && (!('academy' in request.resource.data)
+          || (request.resource.data.academy is list && request.resource.data.academy.size() <= 2))
+        && (!('partner' in request.resource.data)
+          || (request.resource.data.partner is list && request.resource.data.partner.size() <= 2))
+        && (!('followsCustomer' in request.resource.data)
+          || request.resource.data.followsCustomer is bool)
+        && request.resource.data.updatedAt is string
+        && request.resource.data.updatedAt.size() <= 40
+        && (!('updatedByName' in request.resource.data)
+          || (request.resource.data.updatedByName is string
+            && request.resource.data.updatedByName.size() <= 80));
+    }
+    // Where the planner's issues were kept before they moved under the
+    // share token. Still readable so they can be copied across once.
+    match /newsletters/{issueId} {
+      allow read, write: if isMember();
+    }
     // Public copies of campaigns shared as a SharePoint page, keyed by the
     // campaign's random shareToken (see src/campaignExport.ts). The page is
     // opened by people who aren't signed in, so a document can be read by

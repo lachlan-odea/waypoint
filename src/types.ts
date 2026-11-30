@@ -1072,6 +1072,84 @@ export type Tool = {
   createdAt: string;
 };
 
+// ── Newsletter planner ─────────────────────────────────────────────────
+// The Newsletter planner (a tool built into Waypoint, on the Tools page)
+// plans the month's newsletter in its three versions: Customer, Prospect
+// and Partner. Each version of each month is a document in
+// /newsletterPages/{shareToken}/issues, where the token is the planner's
+// one random share token (NewsletterShare below). Members read and write
+// them; so can the planner's SharePoint page, which carries the token, so
+// teams outside Waypoint can edit the same plan without signing in. Prospect and Partner
+// follow Customer: until someone changes one of them it shows the Customer
+// version (see followsCustomer below). The layout is fixed: an overview, Article 1 and 2, the
+// highlighted article, Article 3 and 4, then as many more as the month
+// needs. See src/newsletter.ts.
+export type NewsletterArticleStatus = "idea" | "drafting" | "review" | "ready";
+
+export type NewsletterArticle = {
+  id: string;
+  title: string;
+  // The article's copy for the email. May be empty.
+  summary?: string;
+  // The webpage the article links to. May be empty.
+  url?: string;
+  // Where the article's image is saved (SharePoint, the asset library).
+  // May be empty.
+  imageUrl?: string;
+  // Its content tag ("Product update", "Case study"…): free text, offered
+  // back from the tags already in use. May be empty.
+  tag?: string;
+  // The designer writing or supplying it.
+  ownerId?: string;
+  status: NewsletterArticleStatus;
+};
+
+export type NewsletterAudience = "customer" | "prospect" | "partner";
+
+// Where the planner's issues live and where its SharePoint page is. One
+// document, /settings/newsletterPage. The token is made the first time the
+// planner is opened; anyone holding it (it's inside the SharePoint page)
+// can read and edit the issues.
+export type NewsletterShare = {
+  shareToken?: string;
+  sharePointUrl?: string;
+  // Set once the issues planned before the token existed (kept in
+  // /newsletters) have been copied under it. Until then every opening of
+  // the planner tries the copy again.
+  legacyCopied?: boolean;
+  updatedAt?: string;
+};
+
+export type NewsletterIssue = {
+  // The document id: "<month>_<audience>", e.g. "2026-12_customer".
+  id: string;
+  // The month it goes out, "YYYY-MM".
+  month: string;
+  // Which version of the month's newsletter this is.
+  audience: NewsletterAudience;
+  // The overview that opens the newsletter: its title, and its copy.
+  overviewTitle?: string;
+  overview: string;
+  // The highlighted article, between Article 2 and Article 3.
+  highlight: NewsletterArticle | null;
+  // Article 1, 2, 3, 4… in order. A null is a slot nobody has filled yet;
+  // the first four are always shown, later ones only once added.
+  articles: (NewsletterArticle | null)[];
+  // Academy 1 and Academy 2, the two articles that close the Customer and
+  // Partner versions. The Prospect version has none.
+  academy?: (NewsletterArticle | null)[];
+  // Partner 1 and Partner 2, the two sections under the overview on the
+  // Partner version only.
+  partner?: (NewsletterArticle | null)[];
+  // True on a Prospect or Partner document that still follows the Customer
+  // version. Such a document holds only the sections that are the
+  // version's own (Partner 1 and 2); everything else is read from the
+  // Customer document. A version with no document at all follows too.
+  followsCustomer?: boolean;
+  updatedAt: string;
+  updatedByName?: string;
+};
+
 export type Suggestion = {
   id: string;
   kind: SuggestionKind;

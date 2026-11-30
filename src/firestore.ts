@@ -7,6 +7,7 @@ import {
   getDocsFromServer,
   onSnapshot,
   query,
+  runTransaction,
   setDoc,
   updateDoc,
   where,
@@ -38,6 +39,8 @@ import type {
   Speaker,
   Suggestion,
   TeamLeave,
+  NewsletterIssue,
+  NewsletterShare,
   Tool,
   Workspace,
   WorkspaceData,
@@ -61,6 +64,7 @@ const eventsCol = () => collection(db, "events");
 const speakersCol = () => collection(db, "speakers");
 const bigRocksCol = () => collection(db, "bigRocks");
 const toolsCol = () => collection(db, "tools");
+const newslettersCol = () => collection(db, "newsletters");
 
 // Backfill missing workspaceId on legacy docs that predate the multi-
 // workspace feature. They all belonged to the original Design workspace.
@@ -1118,6 +1122,96 @@ export async function setTool(tool: Tool): Promise<void> {
 
 export async function deleteTool(id: string): Promise<void> {
   await deleteDoc(doc(toolsCol(), id));
+}
+
+// ── Newsletter planner ─────────────────────────────────────────────────
+// One document per version of a month's newsletter (NewsletterIssue in
+// types.ts), keyed "<month>_<audience>", under the planner's share token:
+// /newsletterPages/{shareToken}/issues. A few dozen small documents a
+// year, so the planner subscribes to all of them and can show which months
+// have something planned. A Prospect or Partner version with no document
+// (or one marked followsCustomer) shows the Customer one.
+//
+// The token sits in the path so the planner's SharePoint page, which
+// isn't signed in, can read and edit the same documents (see the
+// newsletterPages rules and src/newsletterPageExport.ts).
+
+const newsletterShareDoc = () => doc(collection(db, "settings"), "newsletterPage");
+const newsletterIssuesCol = (shareToken: string) =>
+  collection(db, "newsletterPages", shareToken, "issues");
+
+export function subscribeNewsletterShare(
+  onChange: (share: NewsletterShare) => void,
+  onError: (err: Error) => void,
+): () => void {
+  return onSnapshot(
+    newsletterShareDoc(),
+    (snap) => onChange((snap.data() as NewsletterShare | undefined) ?? {}),
+    onError,
+  );
+}
+
+export async function setNewsletterShare(patch: NewsletterShare): Promise<void> {
+  await setDoc(
+    newsletterShareDoc(),
+    { ...patch, updatedAt: new Date().toISOString() },
+    { merge: true },
+  );
+}
+
+// Give the planner its share token if it doesn't have one yet. In a
+// transaction, so two people opening the planner for the first time at
+// once end up on the same token.
+export async function claimNewsletterToken(candidate: string): Promise<void> {
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(newsletterShareDoc());
+    if ((snap.data() as NewsletterShare | undefined)?.shareToken) return;
+    tx.set(
+      newsletterShareDoc(),
+      { shareToken: candidate, updatedAt: new Date().toISOString() },
+      { merge: true },
+    );
+  });
+}
+
+// Issues planned before the token existed were kept in /newsletters. Copy
+// them under the token, then mark it done. Only the ones that aren't there
+// yet are copied, so nothing planned since is overwritten, and the mark is
+// only set after every copy has succeeded: if this fails part-way (the
+// rules for the new path not deployed yet, say) the planner tries again
+// the next time it's opened. /newsletters itself is left as it was.
+export async function copyLegacyNewsletters(shareToken: string): Promise<void> {
+  const [legacy, current] = await Promise.all([
+    getDocs(newslettersCol()),
+    getDocs(newsletterIssuesCol(shareToken)),
+  ]);
+  const have = new Set(current.docs.map((d) => d.id));
+  await Promise.all(
+    legacy.docs
+      .filter((d) => /^\d{4}-\d{2}_(customer|prospect|partner)$/.test(d.id) && !have.has(d.id))
+      .map((d) => setDoc(doc(newsletterIssuesCol(shareToken), d.id), d.data())),
+  );
+  await setNewsletterShare({ legacyCopied: true });
+}
+
+export function subscribeNewsletters(
+  shareToken: string,
+  onChange: (issues: NewsletterIssue[]) => void,
+  onError: (err: Error) => void,
+): () => void {
+  return onSnapshot(
+    newsletterIssuesCol(shareToken),
+    (snap) => onChange(snap.docs.map((d) => d.data() as NewsletterIssue)),
+    onError,
+  );
+}
+
+export async function setNewsletter(shareToken: string, issue: NewsletterIssue): Promise<void> {
+  await setDoc(doc(newsletterIssuesCol(shareToken), issue.id), issue);
+}
+
+export async function deleteNewsletter(shareToken: string, id: string): Promise<void> {
+  await deleteDoc(doc(newsletterIssuesCol(shareToken), id));
 }
 
 // ── Big Rocks ──────────────────────────────────────────────────────────
