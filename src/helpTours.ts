@@ -58,8 +58,8 @@ const TOURS: Record<string, Tour> = {
     title: "Executive calendar",
     steps: [
       { target: ".exc-away", title: "Who's away", body: "Everyone on leave today and anyone going in the next fortnight, with their dates. Shown only when someone is." },
-      { target: ".exc-layers", title: "Choose what to see", body: "Events, campaign dates, milestones and leave are layers: switch any off to thin the month out. The number on each is how many fall in the month you're on, and your choice is remembered." },
-      { target: ".exc-cal .ler-cal-grid", title: "The month", body: "Events run as a dark bar across their days. Campaign dates are marked Launch or Ends, a webinar's go-live is marked Live, and open milestones sit under them in outline. Leave is the peach row with the person's name, on working days. Click an event or a campaign date to open it." },
+      { target: ".exc-layers", title: "Choose what to see", body: "Events, campaign dates and leave are layers: switch any off to thin the month out. The number on each is how many fall in the month you're on, and your choice is remembered." },
+      { target: ".exc-cal .ler-cal-grid", title: "The month", body: "Events run as a dark bar across their days. Campaign dates are marked Launch or Ends, and a webinar's go-live is marked Live. Leave is the periwinkle row with the person's name, on working days. Click an event or a campaign date to open it." },
       { target: ".exc-cal .ler-cal-tools", title: "Adding leave", body: "Add leave here, or with the + on a day. Leave that came from the team's leave plan in Teams can't be edited here: change it in Teams and it follows." },
       NAV,
     ],

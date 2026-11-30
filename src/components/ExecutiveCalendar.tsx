@@ -21,15 +21,14 @@ type Props = {
   onDeleteLeave: (id: string) => Promise<void>;
 };
 
-type Layer = "events" | "campaigns" | "milestones" | "leave";
+type Layer = "events" | "campaigns" | "leave";
 const LAYERS: { key: Layer; label: string }[] = [
   { key: "events", label: "Events" },
   { key: "campaigns", label: "Campaign dates" },
-  { key: "milestones", label: "Milestones" },
   { key: "leave", label: "Leave" },
 ];
 const LAYERS_KEY = "waypoint.execCalendar.layers";
-const ALL_ON: Record<Layer, boolean> = { events: true, campaigns: true, milestones: true, leave: true };
+const ALL_ON: Record<Layer, boolean> = { events: true, campaigns: true, leave: true };
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -75,13 +74,13 @@ function readLayers(): Record<Layer, boolean> {
   }
 }
 
-// One campaign date worth an executive's eye: a launch, an end, a
-// webinar's go-live, or an open milestone.
+// One campaign date worth an executive's eye: a launch, an end or a
+// webinar's go-live. Milestones are left to the Campaigns calendar.
 type CampaignMark = {
   key: string;
   campaignId: string;
   date: string;
-  kind: "launch" | "end" | "live" | "milestone";
+  kind: "launch" | "end" | "live";
   label: string;
   title: string;
 };
@@ -103,17 +102,6 @@ function campaignMarks(campaigns: Campaign[]): CampaignMark[] {
         out.push({ key: `${c.id}:end`, campaignId: c.id, date: c.endDate, kind: "end", label: name, title: `Campaign ends: ${name}` });
       }
     }
-    for (const m of c.milestones ?? []) {
-      if (m.done || !m.date) continue;
-      out.push({
-        key: `${c.id}:m:${m.id}`,
-        campaignId: c.id,
-        date: m.date,
-        kind: "milestone",
-        label: m.label || "Milestone",
-        title: `${m.label || "Milestone"} · ${name}`,
-      });
-    }
   }
   return out;
 }
@@ -122,7 +110,6 @@ const MARK_PREFIX: Record<CampaignMark["kind"], string> = {
   launch: "Launch",
   end: "Ends",
   live: "Live",
-  milestone: "",
 };
 
 function leaveRange(l: TeamLeave): string {
@@ -130,7 +117,7 @@ function leaveRange(l: TeamLeave): string {
 }
 
 // The Executive calendar: one month of the dates leadership plans around
-// (events, campaign launches and ends, webinar go-lives, open milestones)
+// (events, campaign launches and ends, webinar go-lives)
 // with the team's leave laid over it, so a clash between a launch and the
 // people needed for it shows before it happens.
 export function ExecutiveCalendar({
@@ -194,8 +181,7 @@ export function ExecutiveCalendar({
   const tbcEvents = events.filter((e) => e.status !== "cancelled" && !e.startDate && e.tbcMonth === month);
   const counts = {
     events: liveEvents.filter((e) => e.startDate <= monthEnd && e.endDate >= monthStart).length,
-    campaigns: marks.filter((m) => m.kind !== "milestone" && m.date.slice(0, 7) === month).length,
-    milestones: marks.filter((m) => m.kind === "milestone" && m.date.slice(0, 7) === month).length,
+    campaigns: marks.filter((m) => m.date.slice(0, 7) === month).length,
     leave: sortedLeave.filter((l) => l.start <= monthEnd && l.end >= monthStart).length,
   };
 
@@ -298,9 +284,7 @@ export function ExecutiveCalendar({
               if (!iso) return <div key={`pad-${i}`} className="ler-cal-cell empty" role="cell" />;
               const weekend = isWeekend(iso);
               const dayEvents = layers.events ? liveEvents.filter((e) => e.startDate <= iso && iso <= e.endDate) : [];
-              const dayMarks = (marksByDate.get(iso) ?? []).filter((m) =>
-                m.kind === "milestone" ? layers.milestones : layers.campaigns,
-              );
+              const dayMarks = layers.campaigns ? (marksByDate.get(iso) ?? []) : [];
               // Leave is drawn on working days only: a fortnight off
               // shouldn't paint the weekends inside it.
               const dayLeave = layers.leave && !weekend ? sortedLeave.filter((l) => l.start <= iso && iso <= l.end) : [];
@@ -352,7 +336,7 @@ export function ExecutiveCalendar({
                       title={`${m.title} · ${formatLong(m.date)}`}
                       onClick={() => onOpenCampaign(m.campaignId)}
                     >
-                      {MARK_PREFIX[m.kind] && <span className="exc-item-tag">{MARK_PREFIX[m.kind]}</span>}
+                      <span className="exc-item-tag">{MARK_PREFIX[m.kind]}</span>
                       <span className="exc-item-label">{m.label}</span>
                     </button>
                   ))}
@@ -375,9 +359,9 @@ export function ExecutiveCalendar({
         </div>
 
         <p className="muted small ler-cal-foot">
-          {counts.events + counts.campaigns + counts.milestones + counts.leave === 0
+          {counts.events + counts.campaigns + counts.leave === 0
             ? `Nothing on the calendar for ${monthLabel(month)}.`
-            : `${monthLabel(month)}: ${counts.events} event${counts.events === 1 ? "" : "s"}, ${counts.campaigns} campaign date${counts.campaigns === 1 ? "" : "s"}, ${counts.milestones} open milestone${counts.milestones === 1 ? "" : "s"}, ${counts.leave} stretch${counts.leave === 1 ? "" : "es"} of leave.`}
+            : `${monthLabel(month)}: ${counts.events} event${counts.events === 1 ? "" : "s"}, ${counts.campaigns} campaign date${counts.campaigns === 1 ? "" : "s"} and ${counts.leave} stretch${counts.leave === 1 ? "" : "es"} of leave.`}
           {tbcEvents.length > 0 &&
             ` ${tbcEvents.length} event${tbcEvents.length === 1 ? " is" : "s are"} pencilled in for this month without dates: ${tbcEvents.map((e) => e.name).join(", ")}.`}
           {" Click an event or campaign date to open it; leave from the Teams plan is changed in Teams."}

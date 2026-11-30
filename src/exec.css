@@ -487,12 +487,8 @@
   background: var(--wp-status-planning-bg);
   border-color: var(--wp-status-planning-fg);
 }
-.exc-key.k-milestones {
-  background: var(--surface);
-  border-color: var(--border-strong);
-}
 .exc-key.k-leave {
-  background: var(--wp-status-scheduled-bg);
+  background: var(--wtg-periwinkle);
 }
 .exc-leave-error {
   margin: 0 0 8px;
@@ -577,15 +573,9 @@
   color: var(--wp-status-planning-fg);
   font-weight: 600;
 }
-.exc-item.mark.milestone {
-  background: var(--surface);
-  color: var(--text);
-  border-color: var(--border-strong);
-  font-weight: 400;
-}
 .exc-item.leave {
-  background: var(--wp-status-scheduled-bg);
-  color: var(--wp-status-scheduled-fg);
+  background: var(--wtg-periwinkle);
+  color: var(--wp-status-review-fg);
 }
 .exc-cell .ler-cal-add {
   color: var(--link);

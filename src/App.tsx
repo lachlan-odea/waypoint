@@ -2074,7 +2074,7 @@ export default function App() {
                   : view === "executiveDashboard"
                       ? "Every team and programme on one page: what needs attention, the next fortnight, how teams are tracking and what moved"
                       : view === "executiveCalendar"
-                        ? "Events, campaign launches and ends, webinar go-lives and open milestones, with the team's leave over them"
+                        ? "Events, campaign launches and ends and webinar go-lives, with the team's leave over them"
                       : view === "bigRocks"
                         ? "What the team is working towards, and the projects, campaigns, webinars, posts and events serving each rock"
                       : view === "socialCalendar"
