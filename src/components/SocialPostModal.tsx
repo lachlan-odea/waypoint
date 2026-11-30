@@ -21,11 +21,13 @@ import {
   formatRate,
   LINKEDIN_FILE_ACCEPT,
   LINKEDIN_MAX_COPY_CHARS,
+  LINKEDIN_MAX_IMAGES,
+  linkedInFileIsImage,
   linkedInFileIsVideo,
   linkedInFileProblem,
+  linkedInFilesProblem,
   type LinkedInPublishProgress,
   linkedInErrorMessage,
-  linkedInFileType,
   linkedInPublish,
   linkedInReleasePost,
   pageForChannel,
@@ -73,6 +75,23 @@ function newPostId(): string {
   return `sp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+// A file chosen to go out with the post.
+type Attachment = { id: string; file: File; altText: string };
+
+function megabytes(bytes: number): string {
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function AttachmentThumb({ file }: { file: File }) {
+  const img = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    if (img.current) img.current.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  return <img ref={img} className="soc-direct-thumb" alt="" />;
+}
+
 export function SocialPostModal({
   initial,
   mode,
@@ -117,10 +136,10 @@ export function SocialPostModal({
   // Feedback after handing off to LinkedIn — whether the copy made it onto
   // the clipboard, mostly.
   const [shareNote, setShareNote] = useState<string | null>(null);
-  // Publishing straight to the page: the file going with the post, its alt
-  // text, the "are you sure" step, and how the call went.
-  const [file, setFile] = useState<File | null>(null);
-  const [altText, setAltText] = useState("");
+  // Publishing straight to the page: the files going with the post (one
+  // video or document, or several images in order) with their alt text,
+  // the "are you sure" step, and how the call went.
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [confirmingPublish, setConfirmingPublish] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [publishStage, setPublishStage] = useState<LinkedInPublishProgress | null>(null);
@@ -291,8 +310,8 @@ export function SocialPostModal({
       setReleasing(false);
     }
   }
-  const fileIsImage = !!file && linkedInFileType(file).startsWith("image/");
-  const linkCard = !file && isUrl(ctaLink);
+  const onlyImages = attachments.length > 0 && attachments.every((a) => linkedInFileIsImage(a.file));
+  const linkCard = attachments.length === 0 && isUrl(ctaLink);
   const copyLength = copy.trim().length;
 
   // Why the Publish button can't be used, or null when it can.
@@ -309,21 +328,53 @@ export function SocialPostModal({
     publishBlocker = `${memberName} isn't allowed to post as ${org.name}.`;
   }
 
-  function chooseFile(next: File | null) {
+  // Images add to the ones already attached; a video or document replaces
+  // a lone file, since it has to be the post's only attachment.
+  function addFiles(picked: File[]) {
     setPublishError(null);
-    if (!next) {
-      setFile(null);
-      return;
-    }
-    const problem = linkedInFileProblem(next);
+    if (picked.length === 0) return;
+    const problem = picked.map(linkedInFileProblem).find(Boolean) ?? linkedInFilesProblem(picked);
     if (problem) {
       setPublishError(problem);
       return;
     }
-    setFile(next);
+    const fresh = picked.map((file) => ({ id: crypto.randomUUID(), file, altText: "" }));
+    if (!picked.every(linkedInFileIsImage)) {
+      if (attachments.length > 1) {
+        setPublishError("Remove the images first: a video or document has to be the post's one attachment.");
+        return;
+      }
+      setAttachments(fresh);
+      return;
+    }
+    const next = [...(onlyImages ? attachments : []), ...fresh];
+    const setProblem = linkedInFilesProblem(next.map((a) => a.file));
+    if (setProblem) {
+      setPublishError(setProblem);
+      return;
+    }
+    setAttachments(next);
   }
 
-  const fileIsVideo = !!file && linkedInFileIsVideo(file);
+  function removeAttachment(id: string) {
+    setPublishError(null);
+    setAttachments((list) => list.filter((a) => a.id !== id));
+  }
+
+  function moveAttachmentUp(index: number) {
+    setAttachments((list) => {
+      const next = [...list];
+      [next[index - 1], next[index]] = [next[index], next[index - 1]];
+      return next;
+    });
+  }
+
+  function setAttachmentAlt(id: string, altText: string) {
+    setAttachments((list) => list.map((a) => (a.id === id ? { ...a, altText } : a)));
+  }
+
+  const fileIsVideo = attachments.length === 1 && linkedInFileIsVideo(attachments[0].file);
+  const attachedBytes = attachments.reduce((sum, a) => sum + a.file.size, 0);
   // What the confirm strip says while a publish is under way.
   const publishingLabel =
     publishStage?.stage === "uploading"
@@ -347,8 +398,7 @@ export function SocialPostModal({
           text: copy.trim(),
           link: isUrl(ctaLink) ? ctaLink.trim() : undefined,
           title: topic.trim(),
-          altText: fileIsImage ? altText.trim() : undefined,
-          file,
+          files: attachments.map(({ file, altText }) => ({ file, altText })),
         },
         setPublishStage,
       );
@@ -677,8 +727,9 @@ export function SocialPostModal({
                     type="file"
                     accept={LINKEDIN_FILE_ACCEPT}
                     hidden
+                    multiple
                     onChange={(e) => {
-                      chooseFile(e.target.files?.[0] ?? null);
+                      addFiles(Array.from(e.target.files ?? []));
                       e.target.value = "";
                     }}
                   />
@@ -686,43 +737,76 @@ export function SocialPostModal({
                     type="button"
                     className="btn-mini"
                     onClick={() => fileInput.current?.click()}
-                    disabled={publishing}
+                    disabled={publishing || (onlyImages && attachments.length >= LINKEDIN_MAX_IMAGES)}
                   >
-                    <Icon name="upload" size={13} /> {file ? "Change file" : "Attach image, video or document"}
+                    <Icon name="upload" size={13} />{" "}
+                    {attachments.length === 0
+                      ? "Attach images, a video or a document"
+                      : onlyImages
+                        ? "Add images"
+                        : "Change file"}
                   </button>
-                  {file ? (
-                    <>
-                      <span className="soc-direct-filename">
-                        {file.name} · {(file.size / 1024 / 1024).toFixed(1)} MB
-                      </span>
-                      <button
-                        type="button"
-                        className="link-btn"
-                        onClick={() => chooseFile(null)}
-                        disabled={publishing}
-                      >
-                        Remove
-                      </button>
-                    </>
-                  ) : (
+                  {attachments.length === 0 ? (
                     <span className="field-hint">
                       {linkCard
                         ? "No file: the CTA link goes out as a link card, with the title and image read from its page."
-                        : "Optional. An image (JPG, PNG, GIF) or document (PDF, PowerPoint, Word) up to 20 MB, or an MP4 video up to 500 MB. The asset links above aren't uploaded for you."}
+                        : `Optional. Up to ${LINKEDIN_MAX_IMAGES} images (JPG, PNG, GIF; 20 MB together), one document (PDF, PowerPoint, Word) up to 20 MB, or one MP4 video up to 500 MB. The asset links above aren't uploaded for you.`}
                     </span>
-                  )}
+                  ) : attachments.length > 1 ? (
+                    <span className="field-hint">
+                      {attachments.length} images, {megabytes(attachedBytes)} of 20 MB. They appear on
+                      LinkedIn in this order.
+                    </span>
+                  ) : null}
                 </div>
-                {fileIsImage && (
-                  <label className="field">
-                    <span>Alt text</span>
-                    <input
-                      value={altText}
-                      onChange={(e) => setAltText(e.target.value)}
-                      placeholder="What the image shows, for screen readers"
-                      maxLength={300}
-                      disabled={publishing}
-                    />
-                  </label>
+                {attachments.length > 0 && (
+                  <ul className="soc-direct-files">
+                    {attachments.map((a, i) => {
+                      const isImage = linkedInFileIsImage(a.file);
+                      return (
+                        <li key={a.id}>
+                          {isImage && <AttachmentThumb file={a.file} />}
+                          <div className="soc-direct-file-body">
+                            <span className="soc-direct-filename">
+                              {a.file.name} · {megabytes(a.file.size)}
+                            </span>
+                            {isImage && (
+                              <label className="field">
+                                <input
+                                  value={a.altText}
+                                  onChange={(e) => setAttachmentAlt(a.id, e.target.value)}
+                                  placeholder="Alt text: what the image shows, for screen readers"
+                                  aria-label={`Alt text for ${a.file.name}`}
+                                  maxLength={300}
+                                  disabled={publishing}
+                                />
+                              </label>
+                            )}
+                          </div>
+                          {i > 0 && (
+                            <button
+                              type="button"
+                              className="link-btn"
+                              onClick={() => moveAttachmentUp(i)}
+                              disabled={publishing}
+                              aria-label={`Move ${a.file.name} up`}
+                            >
+                              Move up
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="link-btn"
+                            onClick={() => removeAttachment(a.id)}
+                            disabled={publishing}
+                            aria-label={`Remove ${a.file.name}`}
+                          >
+                            Remove
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 )}
 
                 {confirmingPublish ? (
@@ -731,7 +815,13 @@ export function SocialPostModal({
                       {publishing
                         ? publishingLabel
                         : `This posts publicly as ${pageName} straight away${
-                            file ? `, with ${file.name}` : linkCard ? ", with a link card" : ""
+                            attachments.length > 1
+                              ? `, with ${attachments.length} images`
+                              : attachments.length === 1
+                                ? `, with ${attachments[0].file.name}`
+                                : linkCard
+                                  ? ", with a link card"
+                                  : ""
                           }.`}
                     </span>
                     <button

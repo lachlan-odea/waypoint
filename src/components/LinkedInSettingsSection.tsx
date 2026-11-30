@@ -185,6 +185,13 @@ export function LinkedInSettingsSection({ channels }: Props) {
                     {connected && !org && (
                       <span className="field-hint warn">the connected account has no role on it</span>
                     )}
+                    {channels.length > 0 &&
+                      !channels.some((c) => c.trim().toLowerCase() === m.channel.trim().toLowerCase()) && (
+                        <span className="field-hint warn">
+                          the calendar has no "{m.channel}" channel (it has {channels.join(", ")}), so no post uses
+                          this link
+                        </span>
+                      )}
                     <button
                       type="button"
                       className="link-btn"

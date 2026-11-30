@@ -76,6 +76,8 @@ const DEFAULT_PAGES: PageMapping[] = [{ channel: "CargoWise", orgId: "19179877" 
 const DAY_MS = 86_400_000;
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const MAX_COPY_CHARS = 3000;
+// LinkedIn's limit for a multi-image post.
+const MAX_IMAGES = 20;
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif"];
 const DOCUMENT_TYPES = [
@@ -661,6 +663,8 @@ async function buildArticle(token: string, owner: string, link: string, fallback
   };
 }
 
+type PublishFile = { name?: unknown; type?: unknown; base64?: unknown; altText?: unknown };
+
 type PublishRequest = {
   postId?: unknown;
   channel?: unknown;
@@ -668,7 +672,9 @@ type PublishRequest = {
   link?: unknown;
   title?: unknown;
   altText?: unknown;
-  file?: { name?: unknown; type?: unknown; base64?: unknown } | null;
+  file?: PublishFile | null;
+  // Several images for one post, in order, in place of `file`.
+  files?: unknown;
   // A video already uploaded in parts, in place of `file`.
   videoSessionId?: unknown;
 };
@@ -887,21 +893,38 @@ export const linkedinPublish = onCall(
     const channel = str(data.channel);
     const link = str(data.link);
     const title = str(data.title);
-    const altText = str(data.altText).slice(0, 4000);
 
-    let file: { name: string; type: string; bytes: Uint8Array } | null = null;
-    if (data.file) {
-      const type = str(data.file.type).toLowerCase();
+    // One file arrives as `file` (with `altText` beside it), several as
+    // `files`.
+    const sent: PublishFile[] =
+      Array.isArray(data.files) && data.files.length > 0
+        ? (data.files as PublishFile[])
+        : data.file
+          ? [{ ...data.file, altText: data.altText }]
+          : [];
+    if (sent.length > MAX_IMAGES) {
+      throw new HttpsError("invalid-argument", `LinkedIn takes ${MAX_IMAGES} images in a post at most.`);
+    }
+    const files = sent.map((f) => {
+      const type = str(f?.type).toLowerCase();
       if (!IMAGE_TYPES.includes(type) && !DOCUMENT_TYPES.includes(type)) {
         throw new HttpsError(
           "invalid-argument",
           "LinkedIn takes a JPG, PNG or GIF image, an MP4 video, or a PDF, PowerPoint or Word document.",
         );
       }
-      const bytes = new Uint8Array(Buffer.from(str(data.file.base64), "base64"));
-      if (bytes.byteLength === 0) throw new HttpsError("invalid-argument", "The attached file came through empty.");
-      if (bytes.byteLength > MAX_FILE_BYTES) throw new HttpsError("invalid-argument", "The attached file is over 20 MB.");
-      file = { name: str(data.file.name) || "Attachment", type, bytes };
+      const bytes = new Uint8Array(Buffer.from(str(f.base64), "base64"));
+      if (bytes.byteLength === 0) throw new HttpsError("invalid-argument", "An attached file came through empty.");
+      return { name: str(f.name) || "Attachment", type, bytes, altText: str(f.altText).slice(0, 4000) };
+    });
+    if (files.length > 1 && !files.every((f) => IMAGE_TYPES.includes(f.type))) {
+      throw new HttpsError("invalid-argument", "Only images can go out together. A document has to be the post's one attachment.");
+    }
+    if (files.reduce((sum, f) => sum + f.bytes.byteLength, 0) > MAX_FILE_BYTES) {
+      throw new HttpsError(
+        "invalid-argument",
+        files.length > 1 ? "The attached images are over 20 MB together." : "The attached file is over 20 MB.",
+      );
     }
 
     const { connection, org } = await postingPage(channel);
@@ -911,7 +934,9 @@ export const linkedinPublish = onCall(
     const videoSessionId = str(data.videoSessionId);
     let video: VideoSession | null = null;
     if (videoSessionId) {
-      if (file) throw new HttpsError("invalid-argument", "A post takes one attachment: the video or the file, not both.");
+      if (files.length > 0) {
+        throw new HttpsError("invalid-argument", "A video has to be the post's one attachment.");
+      }
       video = await loadVideoSession(videoSessionId, caller.uid);
       if (video.orgId !== org.id) {
         throw new HttpsError("failed-precondition", "That video was uploaded for a different page. Attach it again.");
@@ -948,12 +973,21 @@ export const linkedinPublish = onCall(
       if (video) {
         const videoUrn = await finalizeVideo(token, video);
         content = { media: { id: videoUrn, title: (title || video.fileName).slice(0, 400) } };
-      } else if (file) {
+      } else if (files.length > 1) {
+        const images = await Promise.all(
+          files.map(async (f) => ({
+            id: await uploadMedia(token, "images", owner, f.bytes, f.type),
+            ...(f.altText ? { altText: f.altText } : {}),
+          })),
+        );
+        content = { multiImage: { images } };
+      } else if (files.length === 1) {
+        const [file] = files;
         const kind: MediaKind = IMAGE_TYPES.includes(file.type) ? "images" : "documents";
         const assetUrn = await uploadMedia(token, kind, owner, file.bytes, file.type);
         content =
           kind === "images"
-            ? { media: { id: assetUrn, ...(altText ? { altText } : {}) } }
+            ? { media: { id: assetUrn, ...(file.altText ? { altText: file.altText } : {}) } }
             : { media: { id: assetUrn, title: (title || file.name).slice(0, 400) } };
       } else if (link && isFetchableUrl(link)) {
         content = { article: await buildArticle(token, owner, link, title) };
