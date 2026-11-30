@@ -4,6 +4,7 @@ import { Avatar } from "./Avatar";
 import { Icon } from "./Icon";
 import { writeDraggedProjectId } from "../dnd";
 import { brandColor } from "../constants";
+import { reviewState, reviewStateLabel } from "../review";
 
 type Props = {
   project: Project;
@@ -58,6 +59,7 @@ export function ProjectCard({
   const assignees = project.assigneeIds
     .map((id) => designers.find((d) => d.id === id))
     .filter((d): d is Designer => Boolean(d));
+  const review = reviewState(project);
   const visibleAssignees = assignees.slice(0, MAX_VISIBLE_ASSIGNEES);
   const extraAssignees = assignees.length - visibleAssignees.length;
   const doneCount = project.milestones.filter((m) => m.done).length;
@@ -178,10 +180,19 @@ export function ProjectCard({
           </span>
         </div>
       )}
-      {(project.reviewerIds?.length ?? 0) > 0 && (
-        <span className="flag-indicator" title="Flagged for review">
+      {review !== "none" && (
+        <span
+          className={`flag-indicator review-${review}`}
+          title={
+            review === "approved"
+              ? "Approved by every reviewer"
+              : review === "changes"
+                ? "A reviewer says this needs work"
+                : "Waiting on a reviewer"
+          }
+        >
           <span className="flag-dot" aria-hidden />
-          <span>For review</span>
+          <span>{review === "pending" ? "For review" : reviewStateLabel(review)}</span>
         </span>
       )}
     </button>

@@ -101,6 +101,7 @@ import { Sidebar, type SidebarView } from "./components/Sidebar";
 import { AppHeader } from "./components/AppHeader";
 import { ProjectCard } from "./components/ProjectCard";
 import { NotificationsPanel } from "./components/NotificationsPanel";
+import { awaitingReviewFrom, pruneReviews } from "./review";
 import { AssistantPanel } from "./components/AssistantPanel";
 import {
   removeAssistantConnection,
@@ -1092,15 +1093,15 @@ export default function App() {
     return workspace.designers.filter((d) => d.isReviewer);
   }, [workspace]);
 
-  // "For review" is global — every active project that has the current
-  // user's UID in its reviewerIds list, regardless of which team it lives
-  // under. Each card in this section gets a team badge when it belongs to
+  // "For review" is global — every active project still waiting on the
+  // current user's decision (asked, and not yet approved or sent back),
+  // regardless of which team it lives under. Each card in this section gets a team badge when it belongs to
   // a different team than the one we're viewing, so the cross-team origin
   // is visible without switching boards.
   const reviewProjects = useMemo(() => {
     if (!workspace || !sessionDesignerId) return [];
     return workspace.projects
-      .filter((p) => p.reviewerIds?.includes(sessionDesignerId))
+      .filter((p) => awaitingReviewFrom(p, sessionDesignerId))
       .filter((p) => (p.status ?? "active") === "active")
       .filter((p) => !p.archived)
       .sort(sortByPriorityThenDue);
@@ -1560,7 +1561,12 @@ export default function App() {
   function setProjectReviewers(projectId: string, reviewerIds: string[]) {
     const project = findProject(projectId);
     if (!project) return;
-    firestoreSetProject({ ...project, reviewerIds }).catch(writeError);
+    // A removed reviewer's decision goes with them.
+    firestoreSetProject({
+      ...project,
+      reviewerIds,
+      reviews: pruneReviews(project, reviewerIds),
+    }).catch(writeError);
   }
 
   // Move a project to another workspace. No-op if it's already there.
@@ -2378,8 +2384,8 @@ export default function App() {
                 <div className="section-head">
                   <h2>For review</h2>
                   <span className="muted small">
-                    Flagged for your review — still owned by the original
-                    designer
+                    Waiting on your decision — open one to approve it or
+                    send it back
                   </span>
                 </div>
                 <div className="workspace-grid">

@@ -44,6 +44,7 @@ import {
   SideCard,
 } from "./pages/ItemPage";
 import { chipStyle } from "../contrast";
+import { changesRequestedBy, reviewState } from "../review";
 
 interface MyDeskProps {
   workspace: WorkspaceData;
@@ -53,7 +54,7 @@ interface MyDeskProps {
   // in rather than derived here so App stays the single place that decides
   // what counts as "mine".
   notifications: Notification[];
-  // Active projects this user has been asked to review.
+  // Active projects still waiting on this user's review decision.
   reviewProjects: Project[];
   // Opens the project and dismisses the notification, matching what the bell
   // panel does — a notification you've acted on shouldn't linger.
@@ -387,6 +388,17 @@ export function MyDesk({
     [workspace.projects, currentDesignerId],
   );
 
+  // Your projects a reviewer has sent back: fix them, then ask for another
+  // review from the project's page.
+  const needsWork = useMemo(
+    () =>
+      myAllProjects.filter(
+        (p) =>
+          p.status !== "completed" && p.status !== "cancelled" && reviewState(p) === "changes",
+      ),
+    [myAllProjects],
+  );
+
   // Open tasks assigned to you on any project still in play, whether or not
   // you're on the project itself. Dated ones first, soonest first.
   const myProjectTasks = useMemo(
@@ -569,7 +581,8 @@ export function MyDesk({
   ];
 
   const peekNotifications = sortNotifications(notifications).slice(0, 4);
-  const peekReviews = reviewProjects.slice(0, 3);
+  const nameOf = (id: string) => workspace.designers.find((d) => d.id === id)?.name ?? "";
+  const teamOf = (p: Project) => workspaces.find((w) => w.id === p.workspaceId)?.name ?? "";
 
   return (
     <div className="mydesk">
@@ -621,6 +634,85 @@ export function MyDesk({
           <ItemGrid
             main={
               <>
+                {/* Reviews come first: somebody else is waiting on these. */}
+                {(reviewProjects.length > 0 || needsWork.length > 0) && (
+                  <section className="desk-review" aria-label="Reviews">
+                    {reviewProjects.length > 0 && (
+                      <div className="desk-review-block">
+                        <div className="desk-review-head">
+                          <h3>Waiting on your review</h3>
+                          <span className="badge">{reviewProjects.length}</span>
+                          <span className="item-hint">Open one to approve it or send it back</span>
+                        </div>
+                        <ul className="desk-review-list">
+                          {reviewProjects.map((p) => {
+                            const from = p.assigneeIds.map(nameOf).filter(Boolean).join(", ");
+                            const late = !!p.dueDate && p.dueDate < today;
+                            return (
+                              <li key={p.id}>
+                                <button
+                                  type="button"
+                                  className="desk-review-row"
+                                  onClick={() => onOpenProject(p.id)}
+                                  title={`Review ${p.title || "this project"}`}
+                                >
+                                  <span className="desk-review-main">
+                                    <span className="desk-review-title">{p.title || "Untitled project"}</span>
+                                    <span className="desk-review-meta">
+                                      {[teamOf(p), from ? `from ${from}` : "", p.client].filter(Boolean).join(" · ")}
+                                    </span>
+                                  </span>
+                                  {p.dueDate && (
+                                    <span className={`desk-review-due ${late ? "late" : ""}`}>{dueLabel(p.dueDate)}</span>
+                                  )}
+                                  <span className="priority-badge" style={chipStyle(getStatusColor(p.priority))}>
+                                    {p.priority}
+                                  </span>
+                                  <span className="desk-review-go">Review</span>
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    )}
+                    {needsWork.length > 0 && (
+                      <div className="desk-review-block needs-work">
+                        <div className="desk-review-head">
+                          <h3>Sent back to you</h3>
+                          <span className="badge">{needsWork.length}</span>
+                          <span className="item-hint">Make the changes, then ask for another review</span>
+                        </div>
+                        <ul className="desk-review-list">
+                          {needsWork.map((p) => {
+                            const asks = changesRequestedBy(p);
+                            return (
+                              <li key={p.id}>
+                                <button
+                                  type="button"
+                                  className="desk-review-row"
+                                  onClick={() => onOpenProject(p.id)}
+                                  title={`Open ${p.title || "this project"}`}
+                                >
+                                  <span className="desk-review-main">
+                                    <span className="desk-review-title">{p.title || "Untitled project"}</span>
+                                    <span className="desk-review-meta">
+                                      {asks.map((r) => nameOf(r.reviewerId)).filter(Boolean).join(", ")}
+                                      {asks[0]?.note ? `: ${asks[0].note}` : ""}
+                                    </span>
+                                  </span>
+                                  <span className="wp-status blocked">Needs work</span>
+                                  <span className="desk-review-go">Open</span>
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    )}
+                  </section>
+                )}
+
                 <div className="mydesk-notifications">
                   {highPriority.length > 0 && (
                     <section className="notification-card high-priority">
@@ -882,24 +974,10 @@ export function MyDesk({
                   </button>
                 }
               >
-                {peekReviews.length === 0 && peekNotifications.length === 0 ? (
-                  <EmptyNote>Nothing new. @-mentions, replies and review requests land here.</EmptyNote>
+                {peekNotifications.length === 0 ? (
+                  <EmptyNote>Nothing new. @-mentions, replies and review decisions land here.</EmptyNote>
                 ) : (
                   <ul className="notify-list">
-                    {peekReviews.map((p) => (
-                      <li key={p.id}>
-                        <button
-                          type="button"
-                          className="notify-row"
-                          onClick={() => onOpenProject(p.id)}
-                        >
-                          <span className="notify-tag review">Review</span>
-                          <span className="notify-body">
-                            <span className="notify-title">{p.title}</span>
-                          </span>
-                        </button>
-                      </li>
-                    ))}
                     {peekNotifications.map((n) => {
                       const project = workspace.projects.find((p) => p.id === n.projectId);
                       return (
@@ -909,7 +987,9 @@ export function MyDesk({
                             className="notify-row"
                             onClick={() => onOpenNotification(n.projectId, n.id)}
                           >
-                            <span className="notify-tag">{notificationTag(n.kind)}</span>
+                            <span className={`notify-tag ${n.kind.startsWith("review") ? "review" : ""}`}>
+                              {notificationTag(n.kind)}
+                            </span>
                             <span className="notify-body">
                               <span className="notify-title">
                                 <strong>{n.fromName}</strong> {describeNotification(n.kind)}
@@ -1065,7 +1145,7 @@ export function MyDesk({
                               className="notify-row"
                               onClick={() => onOpenNotification(n.projectId, n.id)}
                             >
-                              <span className="notify-tag">
+                              <span className={`notify-tag ${n.kind.startsWith("review") ? "review" : ""}`}>
                                 {notificationTag(n.kind)}
                               </span>
                               <span className="notify-body">

@@ -14,12 +14,15 @@ import {
   describeEventDates,
   describeMilestones,
   describePresence,
+  describeReview,
   eventLeadAdditions,
   EVENT_STATUS_LABELS,
   formatDate,
   normaliseName,
   projectAdditions,
   PROJECT_STATUS_LABELS,
+  reviewDecisionsMade,
+  reviewReRequests,
   upcomingMilestones,
   WEBINAR_SECTION_TITLES,
   type Additions,
@@ -147,6 +150,10 @@ export const createProject = onRequest(
 );
 
 // ── Membership emails ──────────────────────────────────────────────────
+// The same trigger emails a project's review as it moves: a reviewer's
+// decision (approved, or needs work) goes to the assignees, and a request to
+// look again goes to the reviewers asked (emailReviewChanges).
+//
 // Whenever someone is added to a project (assigned or asked to review), a
 // campaign (made the owner), a webinar (lead, a role on the team or a
 // section's owner) or an event (named as the marketing or sales lead), they
@@ -249,6 +256,77 @@ function count(n: number, singular: string, plural = `${singular}s`): string {
   return n === 0 ? "" : `${n} ${n === 1 ? singular : plural}`;
 }
 
+// A project's review moving on. Each decision is emailed to everyone
+// assigned to the project bar the reviewer who made it; a request to look
+// again is emailed to the reviewers asked. As with membership emails,
+// whoever saved the change and anyone with email alerts off are skipped.
+async function emailReviewChanges(args: {
+  after: ProjectDoc;
+  decisions: ReturnType<typeof reviewDecisionsMade>;
+  askedAgain: string[];
+  title: string;
+  kicker: string;
+  url: string;
+}): Promise<void> {
+  const { after, decisions, askedAgain, title, kicker, url } = args;
+  const rows = (recipientId: string, nameOf: ComposeContext["nameOf"]): EmailContent["rows"] => [
+    ["Review", describeReview(after)],
+    ["Client", after.client ?? ""],
+    ["Priority", after.priority ?? ""],
+    ["Due", dateWithCountdown(after.dueDate)],
+    ["Also assigned", namesExcept(after.assigneeIds, recipientId, nameOf)],
+    ["Reviewers", namesExcept(after.reviewerIds, recipientId, nameOf)],
+  ];
+
+  for (const decision of decisions) {
+    const to: Additions = new Map(
+      (after.assigneeIds ?? [])
+        .filter((id) => id && id !== decision.reviewerId)
+        .map((id) => [id, []] as [string, string[]]),
+    );
+    await emailAdditions(to, after.updatedBy, ({ recipientId, nameOf }) => {
+      const reviewer = nameOf(decision.reviewerId) || "A reviewer";
+      const heading = decision.approved ? `"${title}" is approved` : `"${title}" needs work`;
+      return {
+        subject: `[Waypoint] ${heading}`,
+        content: {
+          kicker,
+          heading,
+          intro: decision.approved
+            ? `${reviewer} reviewed the project "${title}" on Waypoint and approved it.`
+            : `${reviewer} reviewed the project "${title}" on Waypoint and says it needs work. Once the changes are made, ask for another review from the project's page.`,
+          rows: rows(recipientId, nameOf),
+          about: decision.note ? { title: `${reviewer}'s note`, text: decision.note } : undefined,
+          ctaLabel: "Open in Waypoint",
+          ctaUrl: url,
+        },
+      };
+    });
+  }
+
+  if (askedAgain.length > 0) {
+    const to: Additions = new Map(askedAgain.map((id) => [id, []] as [string, string[]]));
+    await emailAdditions(to, after.updatedBy, ({ actor, recipientId, nameOf }) => {
+      const heading = `Please review "${title}" again`;
+      return {
+        subject: `[Waypoint] ${heading}`,
+        content: {
+          kicker,
+          heading,
+          intro: actor
+            ? `${actor} has asked you to take another look at the project "${title}" on Waypoint.`
+            : `you've been asked to take another look at the project "${title}" on Waypoint.`,
+          rows: rows(recipientId, nameOf),
+          about: after.overview ? { title: "Overview", text: after.overview } : undefined,
+          links: after.briefUrl ? [{ label: "Open the brief", url: after.briefUrl }] : [],
+          ctaLabel: "Review in Waypoint",
+          ctaUrl: url,
+        },
+      };
+    });
+  }
+}
+
 // One trigger per project collection: /projects, and /confidentialProjects
 // for confidential Comms projects (see firestore.rules).
 function projectMembersTrigger(collection: "projects" | "confidentialProjects") {
@@ -273,7 +351,11 @@ function projectMembersTrigger(collection: "projects" | "confidentialProjects") 
       before,
       confidential ? { ...after, reviewerIds: before?.reviewerIds ?? [] } : after,
     );
-    if (additions.size === 0) return;
+    const decisions = reviewDecisionsMade(before, after);
+    // Like a first request, a request to look again isn't sent about a
+    // confidential project.
+    const askedAgain = confidential ? [] : reviewReRequests(before, after);
+    if (additions.size === 0 && decisions.length === 0 && askedAgain.length === 0) return;
 
     const projectId = event.params.projectId;
     const title = (after.title ?? "").trim() || "a project";
@@ -281,6 +363,12 @@ function projectMembersTrigger(collection: "projects" | "confidentialProjects") 
     // ?project= is the deep link App.tsx already handles: it switches to the
     // project's team before opening the page.
     const url = `${WAYPOINT_APP_URL}?project=${encodeURIComponent(projectId)}`;
+    const kicker = confidential
+      ? `Confidential ${team || ""}${team ? " project" : "project"}`
+      : `${team || "Project"}${team ? " project" : ""}`;
+
+    await emailReviewChanges({ after, decisions, askedAgain, title, kicker, url });
+    if (additions.size === 0) return;
 
     await emailAdditions(additions, after.updatedBy, ({ reasons, actor, recipientId, nameOf }) => {
       const reviewOnly = reasons.length === 1 && reasons[0] === "as a reviewer";
@@ -290,9 +378,7 @@ function projectMembersTrigger(collection: "projects" | "confidentialProjects") 
       return {
         subject: `[Waypoint] ${heading}`,
         content: {
-          kicker: confidential
-            ? `Confidential ${team || ""}${team ? " project" : "project"}`
-            : `${team || "Project"}${team ? " project" : ""}`,
+          kicker,
           heading,
           intro: introFor(actor, `the project "${title}"`, reasons),
           reasons,
