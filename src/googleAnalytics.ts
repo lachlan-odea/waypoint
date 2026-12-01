@@ -72,6 +72,17 @@ export type WebsiteData = {
   error: string | null;
 };
 
+// Pages left out of the top-pages lists (matched on the start of the
+// title). The sync already skips them; this hides them from numbers stored
+// before it did. Keep in step with HIDDEN_PAGE_TITLES in
+// functions/src/googleAnalytics.ts.
+const HIDDEN_PAGE_TITLES = ["Newsletter Subscription"];
+
+function withoutHiddenPages(site: WebsiteSite): WebsiteSite {
+  const hidden = (title: string) => HIDDEN_PAGE_TITLES.some((t) => title.trim().toLowerCase().startsWith(t.toLowerCase()));
+  return { ...site, topPages: (site.topPages ?? []).filter((p) => !hidden(p.title ?? "")) };
+}
+
 export function siteId(name: string): string {
   return name
     .toLowerCase()
@@ -119,7 +130,7 @@ export function useWebsiteAnalytics(): WebsiteData {
           const nextSites: WebsiteSite[] = [];
           snap.docs.forEach((d) => {
             if (d.id === "status") nextStatus = d.data() as WebsiteStatus;
-            else if (d.id.startsWith("site-")) nextSites.push(d.data() as WebsiteSite);
+            else if (d.id.startsWith("site-")) nextSites.push(withoutHiddenPages(d.data() as WebsiteSite));
           });
           setStatus(nextStatus);
           setSites(nextSites);

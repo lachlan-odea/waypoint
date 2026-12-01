@@ -52,6 +52,14 @@ type Totals = {
 
 type SyncSummary = { sites: number; warnings: string[] };
 
+// Pages left out of the top-pages list: ones every visitor passes through
+// that say nothing about what people came to read. Matched on the start of
+// the page title, so "Newsletter Subscription | CargoWise" and
+// "Newsletter Subscription | WiseTech Global" both go. They still count
+// towards a site's totals. Keep in step with HIDDEN_PAGE_TITLES in
+// src/googleAnalytics.ts, which hides them from numbers already stored.
+const HIDDEN_PAGE_TITLES = ["Newsletter Subscription"];
+
 // ── Who may run it ─────────────────────────────────────────────────────
 
 async function requireSuperUser(req: CallableRequest<unknown>): Promise<void> {
@@ -186,13 +194,14 @@ async function syncSite(site: SiteConfig): Promise<void> {
   // the chart down, and the 30 before them.
   const current = { startDate: "30daysAgo", endDate: "yesterday", name: "current" };
   const previous = { startDate: "60daysAgo", endDate: "31daysAgo", name: "previous" };
-  const dimensionFilter = site.hostName
-    ? {
-        dimensionFilter: {
-          filter: { fieldName: "hostName", stringFilter: { matchType: "EXACT", value: site.hostName, caseSensitive: false } },
-        },
-      }
-    : {};
+  const hostOnly = site.hostName
+    ? [{ filter: { fieldName: "hostName", stringFilter: { matchType: "EXACT", value: site.hostName, caseSensitive: false } } }]
+    : [];
+  const dimensionFilter = hostOnly.length > 0 ? { dimensionFilter: hostOnly[0] } : {};
+  const notHidden = HIDDEN_PAGE_TITLES.map((value) => ({
+    notExpression: { filter: { fieldName: "pageTitle", stringFilter: { matchType: "BEGINS_WITH", value, caseSensitive: false } } },
+  }));
+  const pagesFilter = { dimensionFilter: { andGroup: { expressions: [...hostOnly, ...notHidden] } } };
 
   const [totals, daily, pages, channels] = await batchRunReports(site.propertyId, [
     {
@@ -213,7 +222,7 @@ async function syncSite(site: SiteConfig): Promise<void> {
       metrics: [{ name: "screenPageViews" }, { name: "activeUsers" }],
       orderBys: [{ metric: { metricName: "screenPageViews" }, desc: true }],
       limit: 10,
-      ...dimensionFilter,
+      ...pagesFilter,
     },
     {
       dateRanges: [current],
