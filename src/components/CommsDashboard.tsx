@@ -12,8 +12,8 @@ import { StatusChip } from "./pages/ItemPage";
 import { LinkedInAnalyticsSection } from "./LinkedInInsights";
 import { WebsiteCommsSection } from "./WebsiteInsights";
 
-// The Comms Dashboard: how the team's communications are landing, on one
-// page. The Social calendar's month, LinkedIn's last 30 days for each
+// The Comms Dashboard, opened from the Comms team's row in the sidebar:
+// how the team's communications are landing, on one page. The Social calendar's month, LinkedIn's last 30 days for each
 // company page, the CargoWise and WiseTech Global websites from Google
 // Analytics, and social listening from Meltwater (a placeholder until the
 // account is set up; see src/meltwater.ts).
