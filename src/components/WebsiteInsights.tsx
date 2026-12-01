@@ -48,12 +48,13 @@ type DashboardProps = {
 };
 
 // One panel per website: six numbers for the last 30 days and its three
-// most-viewed pages. Renders nothing until Google Analytics has been read,
-// so the dashboard carries no set-up notes (the Comms Dashboard has them).
+// most-viewed pages. Before Google Analytics has been read the section is
+// still there, saying where it has got to, so it's clear the numbers are
+// on their way and where they'll be.
 export function WebsiteDashboardSection({ onOpenComms }: DashboardProps) {
-  const { sites } = useWebsiteAnalytics();
+  const { status, sites, config, error } = useWebsiteAnalytics();
   const shown = sitesWithNumbers(sites);
-  if (shown.length === 0) return null;
+  const configured = config.some((c) => c.propertyId);
 
   return (
     <section className="an-section">
@@ -63,10 +64,31 @@ export function WebsiteDashboardSection({ onOpenComms }: DashboardProps) {
           <h2>Websites</h2>
         </div>
         <p className="an-summary">
-          {formatCount(sum(shown, (t) => t.users))} visitors · {formatCount(sum(shown, (t) => t.views))} page views · as of{" "}
-          {asOf(shown)}
+          {shown.length > 0
+            ? `${formatCount(sum(shown, (t) => t.users))} visitors · ${formatCount(sum(shown, (t) => t.views))} page views · as of ${asOf(shown)}`
+            : "Visitors and page views for the CargoWise and WiseTech Global sites"}
         </p>
       </div>
+      {shown.length === 0 && (
+        <section className="an-panel">
+          <div className="an-panel-body">
+            <p className="an-empty">
+              {error
+                ? `Google Analytics couldn't be read (${error}).`
+                : status === null
+                  ? "Loading Google Analytics…"
+                  : status.lastSyncError
+                    ? status.lastSyncError
+                    : configured
+                      ? "The websites are set up but haven't been read yet. They fill in overnight, or a super user can read them now from Settings → Google Analytics."
+                      : "Google Analytics isn't set up yet. A super user adds each website's GA4 property ID in Settings → Google Analytics."}{" "}
+              <button type="button" className="link-btn" onClick={onOpenComms}>
+                Open the Comms Dashboard
+              </button>
+            </p>
+          </div>
+        </section>
+      )}
       <div className="an-grid">
         {shown.map((site) => {
           const now = site.current!;
