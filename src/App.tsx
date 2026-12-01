@@ -124,6 +124,7 @@ import { SettingsPage } from "./components/SettingsPage";
 import { Analytics } from "./components/Analytics";
 import { Dashboard } from "./components/Dashboard";
 import { ExecutiveCalendar } from "./components/ExecutiveCalendar";
+import { CommsDashboard } from "./components/CommsDashboard";
 import { leaveStatus } from "./teamLeave";
 import type { TeamLeaveDraft } from "./components/TeamLeaveModal";
 import { BigRocksView } from "./components/BigRocksView";
@@ -1748,6 +1749,7 @@ export default function App() {
   const LIST_TITLES: Record<SidebarView, string> = {
     myDesk: "My Desk",
     executiveDashboard: "Executive Dashboard",
+    commsDashboard: "Comms Dashboard",
     executiveCalendar: "Executive calendar",
     bigRocks: "Big Rocks",
     board: `${currentWorkspaceName} board`,
@@ -1832,8 +1834,26 @@ export default function App() {
           Export CSV
         </button>
       )}
+      {!route && view === "commsDashboard" && (
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => setView("executiveDashboard")}
+          title="Every team and programme on one page"
+        >
+          <Icon name="presentation-board-chart-graph" size={14} /> Executive Dashboard
+        </button>
+      )}
       {!route && view === "executiveDashboard" && (
         <>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setView("commsDashboard")}
+            title="Social, LinkedIn, the websites and social listening"
+          >
+            <Icon name="message-chat" size={14} /> Comms
+          </button>
           <button
             type="button"
             className="btn btn-secondary"
@@ -2068,6 +2088,8 @@ export default function App() {
                 "Archived projects"
               ) : view === "executiveDashboard" ? (
                 "Executive Dashboard"
+              ) : view === "commsDashboard" ? (
+                "Comms Dashboard"
               ) : view === "executiveCalendar" ? (
                 "Executive calendar"
               ) : view === "bigRocks" ? (
@@ -2109,6 +2131,8 @@ export default function App() {
                     }`
                   : view === "executiveDashboard"
                       ? "Every team and programme on one page: what needs attention, the next fortnight, how teams are tracking and what moved"
+                      : view === "commsDashboard"
+                        ? "How the team's communications are landing: the Social calendar, LinkedIn, the websites and social listening"
                       : view === "executiveCalendar"
                         ? "Events, campaign launches and ends and webinar go-lives, with the team's leave over them"
                       : view === "bigRocks"
@@ -2369,6 +2393,13 @@ export default function App() {
               setBigRockFocus(rockId);
               setView("bigRocks");
             }}
+          />
+        ) : view === "commsDashboard" ? (
+          <CommsDashboard
+            socialPosts={socialPostsForUsage}
+            isSuperUser={isSuperUser}
+            onOpenSocialPost={openSocialPost}
+            onOpenView={setView}
           />
         ) : view === "executiveCalendar" ? (
           <ExecutiveCalendar
