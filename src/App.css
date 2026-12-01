@@ -8587,6 +8587,11 @@ a.button-link:hover {
   background: var(--wp-status-in-progress-bg);
   color: var(--wp-status-in-progress-fg);
 }
+.camp-phase.suspended,
+.phase-tag.phase-suspended {
+  background: var(--wp-status-review-bg);
+  color: var(--wp-status-review-fg);
+}
 :root.dark-mode .camp-phase.live,
 :root.dark-mode .phase-tag.phase-live {
   background: var(--wp-status-live-bg);

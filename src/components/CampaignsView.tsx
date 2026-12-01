@@ -578,7 +578,9 @@ export function CampaignsView({
             const open = expanded.has(c.id) || c.milestones.length <= 4;
             const shown = open ? c.milestones : c.milestones.slice(0, 3);
             const phaseNote =
-              phase === "evergreen"
+              phase === "suspended"
+                ? `suspended ${formatShort(c.suspended?.at.slice(0, 10))}`
+                : phase === "evergreen"
                 ? `always on ${c.startDate > today ? "from" : "since"} ${formatShort(c.startDate)}`
                 : phase === "upcoming"
                 ? `starts in ${daysFromToday(c.startDate, today)} day${
@@ -618,7 +620,7 @@ export function CampaignsView({
                     {c.name}
                   </button>
                   <p className="camp-card-dates muted small">
-                    {phase === "evergreen" ? (
+                    {c.evergreen ? (
                       <>From {formatShort(c.startDate)} · no end</>
                     ) : (
                       <>

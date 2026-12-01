@@ -169,6 +169,8 @@ export function CampaignModal({
       // on SharePoint carries on refreshing.
       shareToken: initial.shareToken,
       sharePointUrl: initial.sharePointUrl,
+      // What a suspended campaign is holding isn't edited here.
+      suspended: initial.suspended,
       createdAt: initial.createdAt ?? new Date().toISOString(),
     };
     onSave(campaign, deletePostIds);

@@ -96,6 +96,7 @@ import {
   subscribeWorkspace,
 } from "./firestore";
 import { duplicateCampaign as copyCampaign, isSocialMilestone, milestoneSocialPost, newMilestoneId } from "./campaigns";
+import { resumeCampaign as resume, suspendCampaign as suspend, type ResumeDates } from "./suspension";
 import { postsDroppedByCampaignArchive, postsDroppedByProjectArchive } from "./socialPosts";
 import { publishCampaignPage } from "./campaignExport";
 import { ACTIVITY_PAGE_FILE_NAME, activityPageData, downloadActivityPage, newShareToken, publishActivityPage } from "./activityExport";
@@ -1231,7 +1232,10 @@ export default function App() {
     );
   }
 
-  function saveCampaign(campaign: Campaign, deletePostIds: string[] = []) {
+  function saveCampaign(campaign: Campaign, deletePostIds: string[] = [], restorePosts: SocialPost[] = []) {
+    // Posts a resumed campaign was holding go back before the campaign that
+    // points at them.
+    restorePosts.forEach((post) => firestoreSetSocialPost(post).catch(writeError));
     const before = campaigns.find((c) => c.id === campaign.id);
     // Archiving a webinar removes the posts its open milestones drafted that
     // haven't gone out. The milestones keep their post ids, so restoring the
@@ -1262,6 +1266,22 @@ export default function App() {
       console.warn("Couldn't update the campaign's SharePoint page", err),
     );
     republishActivity(campaigns.some((c) => c.id === saved.id) ? campaigns.map((c) => (c.id === saved.id ? saved : c)) : [...campaigns, saved], events);
+  }
+
+  // Suspend: the open milestones and their unpublished posts come off the
+  // calendars and are held on the campaign. Resume puts them back on the
+  // dates the person gives. See src/suspension.ts.
+  function suspendCampaign(id: string) {
+    const c = campaigns.find((x) => x.id === id);
+    if (!c || c.suspended) return;
+    const { campaign, removePostIds } = suspend(c, socialPostsForUsage, sessionDesignerId ?? undefined);
+    saveCampaign(campaign, removePostIds);
+  }
+  function resumeCampaign(id: string, dates: ResumeDates) {
+    const c = campaigns.find((x) => x.id === id);
+    if (!c?.suspended) return;
+    const { campaign, restorePosts } = resume(c, dates, sessionDesignerId ?? undefined);
+    saveCampaign(campaign, [], restorePosts);
   }
 
   // Jump to the Social calendar with one post's editor open.
@@ -1985,6 +2005,8 @@ export default function App() {
                 onSave={saveCampaign}
                 onDelete={() => deleteCampaign(routedCampaign.id)}
                 onDuplicate={() => duplicateCampaign(routedCampaign.id)}
+                onSuspend={() => suspendCampaign(routedCampaign.id)}
+                onResume={(dates) => resumeCampaign(routedCampaign.id, dates)}
                 onOpenProject={openProject}
                 onOpenSocialPost={openSocialPost}
               />

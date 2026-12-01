@@ -37,7 +37,8 @@ const PHASE_ORDER: Record<CampaignPhase, number> = {
   live: 0,
   evergreen: 1,
   upcoming: 2,
-  finished: 3,
+  suspended: 3,
+  finished: 4,
 };
 
 // A row of compact campaign cards for My Desk and the team boards: which
@@ -143,11 +144,13 @@ export function CampaignsPanel({
             const elapsed =
               phase === "finished" || phase === "evergreen"
                 ? 1
-                : phase === "upcoming"
+                : phase === "upcoming" || phase === "suspended"
                   ? 0
                   : Math.min(1, Math.max(0, (daysBetween(c.startDate, today) + 1) / spanDays(c)));
             const when =
-              phase === "evergreen"
+              phase === "suspended"
+                ? `suspended ${formatShort(c.suspended?.at.slice(0, 10))}`
+                : phase === "evergreen"
                 ? `Always on ${c.startDate > today ? "from" : "since"} ${formatShort(c.startDate)}`
                 : phase === "upcoming"
                 ? `starts ${formatShort(c.startDate)} · in ${daysBetween(today, c.startDate)} day${

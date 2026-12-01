@@ -5,7 +5,7 @@ import type { Campaign, SocialPost } from "./types";
 // post stays (it's history, with statistics behind it), and so does an
 // evergreen one, which is library copy rather than part of this piece of
 // work. A post with a live link counts as published whatever its status says.
-function isOutstanding(post: SocialPost): boolean {
+export function isOutstanding(post: SocialPost): boolean {
   return post.status !== "published" && !post.postUrl && !post.evergreen;
 }
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Campaign, KitCore, WebinarKit } from "../../types";
 import {
   STATUS,
@@ -412,8 +412,11 @@ export function KitManage({
   onDelete,
   onDuplicate,
   onCopy,
+  suspend,
 }: {
   api: KitApi;
+  // The Suspend / Resume button, for a webinar (a major event has none).
+  suspend?: ReactNode;
   onDelete: () => void;
   // Start the next iteration: a fresh webinar seeded from this one.
   onDuplicate: () => void;
@@ -429,6 +432,7 @@ export function KitManage({
       <button type="button" className="btn btn-secondary btn-sm" onClick={onDuplicate}>
         Start the next iteration
       </button>
+      {suspend}
       <button
         type="button"
         className="btn btn-secondary btn-sm"
