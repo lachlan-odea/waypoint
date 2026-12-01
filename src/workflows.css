@@ -1,0 +1,211 @@
+/* Workflows editor (Settings → Workflows): ManageWorkflowsModal.tsx. */
+
+.wf-modal {
+  width: min(880px, 100%);
+}
+
+/* ── The list ─────────────────────────────────────────────────────────── */
+.wf-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.wf-item {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.wf-item.off .wf-item-main {
+  opacity: 0.6;
+}
+.wf-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.wf-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.wf-error {
+  color: var(--danger);
+}
+.wf-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.wf-switch input {
+  accent-color: var(--wtg-cobalt);
+}
+
+/* ── The form ─────────────────────────────────────────────────────────── */
+.wf-step {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.wf-step h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.wf-step-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 2px 8px;
+  border-radius: var(--radius);
+  background: var(--wtg-sky-100);
+  color: var(--wtg-blue);
+  font-size: 12px;
+  font-weight: 600;
+}
+.wf-step-sub {
+  margin: -6px 0 0;
+}
+.wf-cond {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.wf-cond-label {
+  font-size: 13px;
+  padding-top: 5px;
+}
+.wf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.wf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.wf-chip:hover {
+  border-color: var(--wtg-cobalt);
+}
+.wf-chip.on {
+  background: var(--wtg-sky-100);
+  border-color: var(--wtg-sky);
+  color: var(--wtg-blue);
+}
+.wf-chip:focus-visible,
+.wf-person button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.wf-person {
+  cursor: default;
+}
+.wf-person button {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.field .wf-add-person,
+.wf-add-person {
+  width: auto;
+  padding: 4px 8px;
+  font-size: 13px;
+}
+.wf-tokens code {
+  white-space: nowrap;
+}
+
+.wf-offset {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.wf-task .wf-offset {
+  display: flex;
+}
+.wf-task .wf-offset select {
+  flex: 1;
+}
+.field .wf-offset input,
+.wf-offset input {
+  width: 72px;
+}
+.field .wf-offset select,
+.wf-offset select {
+  width: auto;
+}
+
+.wf-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wf-task {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.1fr) 290px auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.wf-task input,
+.wf-task select {
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+}
+.wf-task input:focus,
+.wf-task select:focus {
+  outline: none;
+  border-color: var(--wtg-cobalt);
+  box-shadow: var(--focus-ring);
+}
+.wf-task-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 720px) {
+  .wf-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wf-cond {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wf-task {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
