@@ -871,6 +871,12 @@ export {
 // Executive calendar by a Power Automate flow; see teamLeave.ts.
 export { syncTeamLeave } from "./teamLeave";
 
+// ── Workflows ──────────────────────────────────────────────────────────
+// The rules super users write in Settings, run on every campaign save:
+// a milestone of a given type creates a project with its assignees and
+// tasks; see workflowEngine.ts.
+export { runCampaignWorkflows } from "./workflowEngine";
+
 // ── Users ──────────────────────────────────────────────────────────────
 // Adding someone to Waypoint outright — their account, their profile
 // and the email that tells them — from Settings → Manage users; see

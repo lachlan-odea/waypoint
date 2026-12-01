@@ -411,7 +411,14 @@ export function ProjectPage({
     { label: "Team", value: workspaceName },
     {
       label: "Source",
-      value: project.source === "outlook" ? "Outlook" : project.source === "teams" ? "Teams" : "Manual",
+      value:
+        project.source === "outlook"
+          ? "Outlook"
+          : project.source === "teams"
+            ? "Teams"
+            : project.source === "workflow"
+              ? `Workflow${project.workflow?.workflowName ? `: ${project.workflow.workflowName}` : ""}`
+              : "Manual",
     },
   ];
 
