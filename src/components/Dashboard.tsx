@@ -13,6 +13,7 @@ import { campaignPhaseTone, eventStatusTone, projectStatusTone, socialStatusTone
 import { Icon, type IconName, type IconTone } from "./Icon";
 import { StatusChip } from "./pages/ItemPage";
 import { LinkedInDashboardSection } from "./LinkedInInsights";
+import { WebsiteDashboardSection } from "./WebsiteInsights";
 
 // The Executive Dashboard: the head of marketing's one page. The numbers
 // across every team and programme, then the programmes themselves
@@ -348,6 +349,8 @@ export function Dashboard({ workspace, campaigns, events, socialPosts, bigRocks,
         onOpenSocialPost={onOpenSocialPost}
         onOpenCalendar={() => onOpenView("socialCalendar")}
       />
+
+      <WebsiteDashboardSection onOpenComms={() => onOpenView("commsDashboard")} />
 
       {/* ── Teams ─────────────────────────────────────────────────────── */}
       <Section eyebrow="Across the teams" title="Teams and projects" summary={`${live.length} live project${live.length === 1 ? "" : "s"} across ${workspaces.length} team${workspaces.length === 1 ? "" : "s"} · ${projects.length} on the boards in all`}>

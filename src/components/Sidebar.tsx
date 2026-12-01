@@ -10,6 +10,7 @@ import { NewMenu, type NewKind } from "./NewMenu";
 export type SidebarView =
   | "myDesk"
   | "executiveDashboard"
+  | "commsDashboard"
   | "executiveCalendar"
   | "bigRocks"
   | "board"
@@ -57,6 +58,7 @@ const VIEW_NAV: NavItem[] = [
     label: "Executive Dashboard",
     icon: "presentation-board-chart-graph",
     children: [
+      { view: "commsDashboard", label: "Comms Dashboard", icon: "message-chat", hint: "Social, LinkedIn, the websites and social listening" },
       { view: "bigRocks", label: "Big Rocks", icon: "flag", hint: "The team's priorities, and what serves each" },
       { view: "executiveCalendar", label: "Calendar", icon: "calendar", hint: "Campaign dates, events and who's on leave, month by month" },
     ],

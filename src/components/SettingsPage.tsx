@@ -38,6 +38,7 @@ import {
 } from "../constants";
 import { LinkedInSettingsSection } from "./LinkedInSettingsSection";
 import { BasecampSettingsSection } from "./BasecampSettingsSection";
+import { GoogleAnalyticsSettingsSection } from "./GoogleAnalyticsSettingsSection";
 
 // What adding someone from Manage users did, so the modal can say so: an
 // account was made for them (and whether the welcome email went), or it
@@ -446,6 +447,8 @@ export function SettingsPage({
             </section>
 
             <LinkedInSettingsSection channels={[...SOCIAL_CHANNELS]} />
+
+            <GoogleAnalyticsSettingsSection />
 
             <BasecampSettingsSection />
 
