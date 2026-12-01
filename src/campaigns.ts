@@ -78,13 +78,19 @@ export function duplicateCampaign(c: Campaign, by?: string): Campaign {
     ...c,
     id: id("camp"),
     name: `${c.name} (copy)`,
-    milestones: c.milestones.map((m) => {
-      const rest = { ...m, id: id("ms") };
-      delete rest.socialPostId;
-      return rest;
-    }),
+    // A suspended campaign's copy isn't suspended: its held milestones go
+    // back in on the dates they had, and the held posts stay with the
+    // original.
+    milestones: [...c.milestones, ...(c.suspended?.milestones ?? [])]
+      .map((m) => {
+        const rest = { ...m, id: id("ms") };
+        delete rest.socialPostId;
+        return rest;
+      })
+      .sort((a, b) => a.date.localeCompare(b.date)),
     createdAt: now,
   };
+  delete copy.suspended;
   delete copy.shareToken;
   delete copy.sharePointUrl;
   if (c.webinar) {
@@ -135,9 +141,11 @@ export function milestonesOn(
   return out;
 }
 
-export type CampaignPhase = "upcoming" | "live" | "finished" | "evergreen";
+export type CampaignPhase = "upcoming" | "live" | "finished" | "evergreen" | "suspended";
 
+// A suspended campaign is suspended whatever its dates say.
 export function campaignPhase(c: Campaign, today: string): CampaignPhase {
+  if (c.suspended) return "suspended";
   if (c.evergreen) return "evergreen";
   if (c.endDate < today) return "finished";
   if (c.startDate > today) return "upcoming";
@@ -149,6 +157,7 @@ export const PHASE_LABEL: Record<CampaignPhase, string> = {
   upcoming: "Upcoming",
   finished: "Finished",
   evergreen: "Evergreen",
+  suspended: "Suspended",
 };
 
 export function newMilestoneId(): string {

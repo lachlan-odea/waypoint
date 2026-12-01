@@ -66,6 +66,8 @@ import {
   type WpStatus,
 } from "./ItemPage";
 import { countdownFor } from "./countdown";
+import { ResumeCampaignModal, SuspendButton, SuspendedNotice } from "../CampaignSuspend";
+import type { ResumeDates } from "../../suspension";
 import { downloadWebinarBrief } from "../../webinarBrief";
 
 type Props = {
@@ -90,6 +92,10 @@ type Props = {
   onDelete: () => void;
   // An exact copy of this campaign, opened straight away.
   onDuplicate: () => void;
+  // Take the open milestones and their posts off the calendars, and put
+  // them back on new dates.
+  onSuspend: () => void;
+  onResume: (dates: ResumeDates) => void;
   onOpenProject: (projectId: string) => void;
   onOpenSocialPost: (postId: string) => void;
   onOpenCampaign: (campaignId: string, tab?: string) => void;
@@ -100,6 +106,7 @@ const PHASE_CHIP: Record<CampaignPhase, WpStatus> = {
   live: "live",
   finished: "complete",
   evergreen: "in-progress",
+  suspended: "review",
 };
 
 export function CampaignPage(props: Props) {
@@ -133,6 +140,8 @@ function WebinarCampaignPage({
   onSave,
   onDelete,
   onDuplicate,
+  onSuspend,
+  onResume,
   onOpenProject,
   onOpenSocialPost,
   onOpenCampaign,
@@ -151,6 +160,7 @@ function WebinarCampaignPage({
     after: "days since go-live",
   });
   const [iterating, setIterating] = useState(false);
+  const [resuming, setResuming] = useState(false);
   // "Show all" on the episode strip stacks every episode on the schedule.
   const [showAllEpisodes, setShowAllEpisodes] = useState(false);
   const eps = kit.series
@@ -226,6 +236,7 @@ function WebinarCampaignPage({
           ...(here === "overview" ? [] : [{ label: sectionTab ? `${pad(SEC_BY_KEY[sectionTab].n)} · ${SEC_BY_KEY[sectionTab].title}` : tabs.find((t) => t.id === here)?.label ?? here }]),
         ]}
         eyebrow={[kit.series ? seriesLabel(kit, true, eps.length) : null, typeTag(kit), PHASES[kit.phase]].filter(Boolean).join(" · ")}
+        notice={campaign.suspended ? <SuspendedNotice campaign={campaign} onResume={() => setResuming(true)} /> : undefined}
         title={kitName(campaign)}
         subtitle={
           <>
@@ -332,12 +343,21 @@ function WebinarCampaignPage({
             api={api}
             onSection={onTab}
             onTab={onTab}
-            manage={<KitManage api={api} onDelete={onDelete} onDuplicate={() => setIterating(true)} onCopy={onDuplicate} />}
+            manage={
+              <KitManage
+                api={api}
+                onDelete={onDelete}
+                onDuplicate={() => setIterating(true)}
+                onCopy={onDuplicate}
+                suspend={<SuspendButton campaign={campaign} noun="webinar" onSuspend={onSuspend} onResume={() => setResuming(true)} />}
+              />
+            }
             episodes={showAllEpisodes && eps.length > 1 ? eps.map((q) => ({ campaign: q, kit: q.id === campaign.id ? kit : kitOf(q)!, current: q.id === campaign.id })) : undefined}
             onOpenEpisode={(id, section) => onOpenCampaign(id, section)}
           />
         )}
       </ItemPage>
+      {resuming && campaign.suspended && <ResumeCampaignModal campaign={campaign} onResume={onResume} onClose={() => setResuming(false)} />}
       {iterating && (
         <NewWebinarModal
           designers={designers}
@@ -382,10 +402,13 @@ function PlainCampaignPage({
   onSave,
   onDelete,
   onDuplicate,
+  onSuspend,
+  onResume,
   onOpenProject,
   onOpenSocialPost,
   bigRocks,
 }: Props) {
+  const [resuming, setResuming] = useState(false);
   const portalUrl = useActivityPortal().itemUrl("campaign", campaign.id);
   const campaignRocks = rocksFor(campaign.bigRockIds, bigRocks);
   const today = todayIso();
@@ -477,6 +500,7 @@ function PlainCampaignPage({
         ...(tab === "overview" ? [] : [{ label: tabs.find((t) => t.id === tab)?.label ?? tab }]),
       ]}
       eyebrow={[campaign.brand || "No brand", campaign.category || "No type", PHASE_LABEL[phase]].join(" · ")}
+      notice={campaign.suspended ? <SuspendedNotice campaign={campaign} onResume={() => setResuming(true)} /> : undefined}
       title={campaign.name || "Untitled campaign"}
       countdown={countdown}
       chips={
@@ -663,6 +687,7 @@ function PlainCampaignPage({
                   <button type="button" className="btn btn-secondary btn-sm" onClick={onDuplicate} title='An exact copy of this campaign, with "(copy)" after its name'>
                     Duplicate campaign
                   </button>
+                  <SuspendButton campaign={campaign} noun="campaign" onSuspend={onSuspend} onResume={() => setResuming(true)} />
                   {campaign.category !== "Webinar" && (
                     <button
                       type="button"
@@ -694,6 +719,7 @@ function PlainCampaignPage({
           }
         />
       )}
+      {resuming && campaign.suspended && <ResumeCampaignModal campaign={campaign} onResume={onResume} onClose={() => setResuming(false)} />}
     </ItemPage>
   );
 }

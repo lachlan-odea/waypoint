@@ -81,6 +81,8 @@ export function campaignPhaseTone(phase: CampaignPhase): WpTone {
       return "complete";
     case "evergreen":
       return "in-progress";
+    case "suspended":
+      return "review";
     case "upcoming":
     default:
       return "planning";

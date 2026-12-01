@@ -117,6 +117,7 @@ const PHASE_ORDER: Record<CampaignPhase, number> = {
   upcoming: 1,
   finished: 2,
   evergreen: 3,
+  suspended: 4,
 };
 
 function toCsv(projects: Project[], designers: Designer[]): string {

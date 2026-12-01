@@ -424,6 +424,26 @@ export type CampaignMilestone = {
   description?: string;
 };
 
+// What a suspended campaign is holding until it is resumed. Suspending lifts
+// the open milestones off the campaign and their unpublished posts off the
+// Social calendar, so nothing that reads either shows them; the content
+// waits here, whole, with the dates it had. Resuming asks for new dates and
+// puts both back (src/suspension.ts).
+export type CampaignSuspension = {
+  // ISO timestamp of when it was suspended.
+  at: string;
+  milestones: CampaignMilestone[];
+  // The posts those milestones drafted, as they were. Not in /socialPosts
+  // while held, so they can't be published or scheduled by mistake.
+  posts: SocialPost[];
+  // A webinar's stage and dates before it was suspended. The kit itself
+  // sits On hold with no go-live while suspended, which blanks its
+  // schedule.
+  stage?: KitStage;
+  goLive?: string;
+  recordDate?: string;
+};
+
 // A marketing campaign: a named span of dates with milestones inside it.
 // Drawn as a bar across the campaign strip above the Social calendar, and
 // optionally overlaid on the post calendar so posts can be scheduled around
@@ -483,6 +503,9 @@ export type Campaign = {
   // projects, its milestones' posts and its events are attributed to those
   // rocks through it — see src/bigRocks.ts.
   bigRockIds?: string[];
+  // Set while the campaign is suspended: its open milestones and their
+  // posts, held off every calendar until it is resumed.
+  suspended?: CampaignSuspension;
   createdAt: string;
 } & UpdatedBy;
 

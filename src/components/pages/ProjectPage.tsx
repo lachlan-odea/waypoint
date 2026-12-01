@@ -1196,7 +1196,12 @@ export function ProjectPage({
               </SideCard>
               <SideCard title="Manage">
                 <div className="item-manage">
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => onArchiveToggle(!project.archived)}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    title={project.archived ? undefined : "Also removes this project's social posts that haven't been published"}
+                    onClick={() => onArchiveToggle(!project.archived)}
+                  >
                     {project.archived ? "Unarchive" : "Archive project"}
                   </button>
                   {confirmingDelete ? (
