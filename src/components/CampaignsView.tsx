@@ -6,6 +6,7 @@ import type {
   Designer,
   MilestoneType,
   Project,
+  ProjectCancellation,
   SocialCategory,
   SocialPost,
   Speaker,
@@ -72,7 +73,7 @@ type Props = {
   socialPosts: SocialPost[];
   onOpenSocialPost: (postId: string) => void;
   // deletePostIds: posts to delete with milestones removed in the editor.
-  onSave: (campaign: Campaign, deletePostIds?: string[]) => void;
+  onSave: (campaign: Campaign, deletePostIds?: string[], cancelProjects?: ProjectCancellation[]) => void;
   onDelete: (id: string) => void;
   // A campaign another view asked us to open (the Social calendar's
   // overlay hands over here). Consumed once the editor is up.
@@ -289,8 +290,8 @@ export function CampaignsView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [campaigns, month, typeFilter, runFilter]);
 
-  function save(campaign: Campaign, deletePostIds: string[]) {
-    onSave(campaign, deletePostIds);
+  function save(campaign: Campaign, deletePostIds: string[], cancelProjects: ProjectCancellation[]) {
+    onSave(campaign, deletePostIds, cancelProjects);
     setEditing(null);
     const { from, to } = monthBounds(month);
     if (!campaignOverlaps(campaign, from, to)) {

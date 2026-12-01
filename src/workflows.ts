@@ -1,6 +1,7 @@
 import type {
   Designer,
   MilestoneType,
+  Project,
   Workflow,
   WorkflowAssignee,
   WorkflowCreateProject,
@@ -178,6 +179,15 @@ export function cleanWorkflow(
     createdAt: w.createdAt,
   };
   return { ok: true, workflow };
+}
+
+// The projects a workflow created for this milestone that are still
+// going: what removing the milestone asks about. Finished, cancelled and
+// archived ones have nothing left to cancel.
+export function workflowProjectsFor(milestoneId: string, projects: Project[]): Project[] {
+  return projects.filter(
+    (p) => p.workflow?.milestoneId === milestoneId && !p.archived && p.status !== "cancelled" && p.status !== "completed",
+  );
 }
 
 export type WorkflowActivity = {
