@@ -842,6 +842,11 @@ export {
   linkedinVideoStart,
 } from "./linkedin";
 
+// ── Google Analytics ───────────────────────────────────────────────────
+// Each website's last 30 days for the Comms and Executive dashboards; see
+// googleAnalytics.ts.
+export { googleAnalyticsNightlySync, googleAnalyticsSyncNow } from "./googleAnalytics";
+
 // ── TwentyThree ────────────────────────────────────────────────────────
 // Creating a webinar’s registration page from its kit, or linking one that
 // already exists; see twentythree.ts.

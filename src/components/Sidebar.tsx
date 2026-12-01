@@ -10,6 +10,7 @@ import { NewMenu, type NewKind } from "./NewMenu";
 export type SidebarView =
   | "myDesk"
   | "executiveDashboard"
+  | "commsDashboard"
   | "executiveCalendar"
   | "bigRocks"
   | "board"
@@ -74,6 +75,13 @@ const VIEW_NAV: NavItem[] = [
   { view: "tools", label: "Tools", icon: "browser" },
 ];
 
+// Views that belong to one team, shown in a flyout beside that team's
+// board the same way: keyed by workspace id (SEED_WORKSPACES in
+// src/constants.ts).
+const TEAM_NAV: Record<string, NavItem[]> = {
+  comms: [{ view: "commsDashboard", label: "Comms Dashboard", icon: "message-chat", hint: "Social, LinkedIn, the websites and social listening" }],
+};
+
 function NavIcon({ name, size = 20 }: { name: IconName; size?: number }) {
   return (
     <span className="nav-icon" aria-hidden>
@@ -105,12 +113,81 @@ export function Sidebar({
   // The view whose flyout the keyboard has opened. Hover opens one through
   // CSS (:hover on the row keeps it open across the gap); this is for → and
   // focus, where there's nothing to hover.
-  const [flyout, setFlyout] = useState<SidebarView | null>(null);
+  // Keyed by the row: a view's name, or "team:<id>" for a team's board.
+  const [flyout, setFlyout] = useState<string | null>(null);
   // The row whose flyout was just used: clicking the row or one of its
   // children closes the flyout, even though the pointer is still over it
   // and focus is still inside. It comes back when the pointer returns to
   // the row or focus leaves it.
-  const [dismissed, setDismissed] = useState<SidebarView | null>(null);
+  const [dismissed, setDismissed] = useState<string | null>(null);
+
+  // What a row with a flyout needs on its <li>, its button and beside it.
+  // Shared by the views and by a team that has views of its own.
+  const flyoutLi = (key: string, has: boolean) => ({
+    className: `nav-li ${has ? "has-children" : ""} ${flyout === key ? "flyout-open" : ""} ${dismissed === key ? "flyout-dismissed" : ""}`,
+    onMouseEnter: () => {
+      if (dismissed === key) setDismissed(null);
+    },
+    // Leaving the row and its flyout altogether closes it.
+    onBlur: (e: React.FocusEvent<HTMLLIElement>) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+        setFlyout(null);
+        setDismissed(null);
+      }
+    },
+    onKeyDown: (e: React.KeyboardEvent<HTMLLIElement>) => {
+      if (e.key === "Escape" && flyout === key) setFlyout(null);
+    },
+  });
+  const openFlyoutOnArrow = (key: string) => (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key !== "ArrowRight") return;
+    e.preventDefault();
+    setFlyout(key);
+    setDismissed(null);
+    // The flyout is in the DOM already; it just needs a paint with the
+    // class on before it can take focus.
+    const row = e.currentTarget.parentElement;
+    window.requestAnimationFrame(() => row?.querySelector<HTMLButtonElement>(".nav-flyout button")?.focus());
+  };
+  const renderFlyout = (key: string, label: string, children: NavItem[]) => (
+    <ul className="new-menu-list new-menu-flyout flyout-right nav-flyout" role="menu" aria-label={`${label} views`}>
+      {children.map((c) => {
+        // Webinars is a tab of its parent's page, so it never shows as the
+        // open view itself.
+        const current = !c.webinars && view === c.view;
+        return (
+          <li key={c.label} role="none">
+            <button
+              type="button"
+              role="menuitem"
+              className={`new-menu-item ${current ? "active" : ""}`}
+              aria-current={current ? "page" : undefined}
+              onClick={() => {
+                setFlyout(null);
+                setDismissed(key);
+                if (c.webinars) onOpenWebinars();
+                else onSelectView(c.view);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowLeft") {
+                  e.preventDefault();
+                  setFlyout(null);
+                  e.currentTarget.closest(".nav-li")?.querySelector<HTMLButtonElement>(".designer-btn")?.focus();
+                }
+              }}
+            >
+              <span className="new-menu-label">
+                <Icon name={c.icon} size={14} className="nav-flyout-icon" />
+                {c.label}
+              </span>
+              {c.hint && <span className="new-menu-hint">{c.hint}</span>}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+
   return (
     <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
       <div className="sidebar-head">
@@ -152,22 +229,31 @@ export function Sidebar({
         {!collapsed && <div className="nav-section">Teams</div>}
         <ul className="designer-list">
           {workspaces.map((w) => {
-            const active = view === "board" && currentWorkspaceId === w.id;
+            const teamViews = TEAM_NAV[w.id];
+            const key = `team:${w.id}`;
+            const active = (view === "board" && currentWorkspaceId === w.id) || (teamViews?.some((c) => c.view === view) ?? false);
             const isDropTarget = dropOverWorkspaceId === w.id;
             // Dragging onto the workspace you're already viewing is a no-op,
             // so don't highlight or accept the drop there — keeps the gesture
             // honest.
             const canDrop = w.id !== currentWorkspaceId;
             return (
-              <li key={w.id}>
+              <li key={w.id} {...flyoutLi(key, !!teamViews)}>
                 <button
                   className={`designer-btn ${active ? "active" : ""} ${
                     isDropTarget && canDrop ? "drop-over" : ""
                   }`}
                   onClick={() => {
+                    if (teamViews) {
+                      setFlyout(null);
+                      setDismissed(key);
+                    }
                     onSelectWorkspace(w.id);
                     onSelectView("board");
                   }}
+                  aria-haspopup={teamViews ? "menu" : undefined}
+                  aria-expanded={teamViews ? flyout === key || undefined : undefined}
+                  onKeyDown={teamViews ? openFlyoutOnArrow(key) : undefined}
                   onDragOver={(e) => {
                     if (!canDrop) return;
                     e.preventDefault();
@@ -184,11 +270,13 @@ export function Sidebar({
                     const pid = readDraggedProjectId(e);
                     if (pid) onDropProjectOnWorkspace(pid, w.id);
                   }}
-                  title={w.name}
+                  title={teamViews ? `${w.name} · ${teamViews.map((c) => c.label).join(", ")} beside it` : w.name}
                 >
                   <NavIcon name={workspaceIcon(w)} />
                   {!collapsed && <span className="designer-name">{w.name}</span>}
+                  {teamViews && !collapsed && <Icon name="chevron-right" size={14} className="nav-caret" />}
                 </button>
+                {teamViews && renderFlyout(key, w.name, teamViews)}
               </li>
             );
           })}
@@ -199,23 +287,7 @@ export function Sidebar({
           {VIEW_NAV.map((item) => {
             const childOpen = item.children?.some((c) => !c.webinars && c.view === view) ?? false;
             return (
-              <li
-                key={item.view}
-                className={`nav-li ${item.children ? "has-children" : ""} ${flyout === item.view ? "flyout-open" : ""} ${dismissed === item.view ? "flyout-dismissed" : ""}`}
-                onMouseEnter={() => {
-                  if (dismissed === item.view) setDismissed(null);
-                }}
-                onBlur={(e) => {
-                  // Leaving the row and its flyout altogether closes it.
-                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                    setFlyout(null);
-                    setDismissed(null);
-                  }
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Escape" && flyout === item.view) setFlyout(null);
-                }}
-              >
+              <li key={item.view} {...flyoutLi(item.view, !!item.children)}>
                 <button
                   className={`designer-btn ${view === item.view || childOpen ? "active" : ""}`}
                   onClick={() => {
@@ -228,18 +300,7 @@ export function Sidebar({
                   title={item.children ? `${item.label} · ${item.children.map((c) => c.label).join(", ")} beside it` : item.label}
                   aria-haspopup={item.children ? "menu" : undefined}
                   aria-expanded={item.children ? flyout === item.view || undefined : undefined}
-                  onKeyDown={(e) => {
-                    if (item.children && e.key === "ArrowRight") {
-                      e.preventDefault();
-                      setFlyout(item.view);
-                      setDismissed(null);
-                      // The flyout is in the DOM already; it just needs a
-                      // paint with the class on before it can take focus.
-                      window.requestAnimationFrame(() =>
-                        e.currentTarget.parentElement?.querySelector<HTMLButtonElement>(".nav-flyout button")?.focus(),
-                      );
-                    }
-                  }}
+                  onKeyDown={item.children ? openFlyoutOnArrow(item.view) : undefined}
                 >
                   <NavIcon name={item.icon} />
                   {!collapsed && <span className="designer-name">{item.label}</span>}
@@ -247,44 +308,7 @@ export function Sidebar({
                     <Icon name="chevron-right" size={14} className="nav-caret" />
                   )}
                 </button>
-                {item.children && (
-                  <ul className="new-menu-list new-menu-flyout flyout-right nav-flyout" role="menu" aria-label={`${item.label} views`}>
-                    {item.children.map((c) => {
-                      // Webinars is a tab of its parent's page, so it never
-                      // shows as the open view itself.
-                      const current = !c.webinars && view === c.view;
-                      return (
-                      <li key={c.label} role="none">
-                        <button
-                          type="button"
-                          role="menuitem"
-                          className={`new-menu-item ${current ? "active" : ""}`}
-                          aria-current={current ? "page" : undefined}
-                          onClick={() => {
-                            setFlyout(null);
-                            setDismissed(item.view);
-                            if (c.webinars) onOpenWebinars();
-                            else onSelectView(c.view);
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === "ArrowLeft") {
-                              e.preventDefault();
-                              setFlyout(null);
-                              e.currentTarget.closest(".nav-li")?.querySelector<HTMLButtonElement>(".designer-btn")?.focus();
-                            }
-                          }}
-                        >
-                          <span className="new-menu-label">
-                            <Icon name={c.icon} size={14} className="nav-flyout-icon" />
-                            {c.label}
-                          </span>
-                          {c.hint && <span className="new-menu-hint">{c.hint}</span>}
-                        </button>
-                      </li>
-                      );
-                    })}
-                  </ul>
-                )}
+                {item.children && renderFlyout(item.view, item.label, item.children)}
               </li>
             );
           })}

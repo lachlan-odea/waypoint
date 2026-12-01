@@ -661,3 +661,77 @@
   background: rgba(255, 255, 255, 0.55);
   color: var(--wp-status-review-fg);
 }
+
+/* ── Comms Dashboard ─────────────────────────────────────────────────── */
+/* A row that describes something without opening it (a website's page). */
+.ex-row.web-row {
+  cursor: default;
+}
+.ex-row.web-row:hover {
+  background: transparent;
+}
+/* Channel and category names are longer than a project status. */
+.ex-status-rows.web-channels li,
+.ex-status-rows.cd-categories li {
+  grid-template-columns: minmax(110px, 170px) minmax(0, 1fr) 44px;
+  font-size: 13px;
+}
+.ex-status-rows.web-channels li > span:first-child,
+.ex-status-rows.cd-categories li > span:first-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ex-status-rows.cd-categories .ex-bar {
+  min-width: 0;
+}
+.cd .an-stats + .an-grid,
+.cd .li-ins-page > .an-grid + .an-panel {
+  margin-top: 0;
+}
+.cd .an-section > .an-stats {
+  margin-bottom: 14px;
+}
+/* Social listening, before Meltwater is connected: what will be here,
+   dashed so it can't be mistaken for a live number. */
+.cd-soon-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 12px 16px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  font-size: 13px;
+  color: var(--text);
+}
+.cd-soon-note svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--muted);
+}
+.an-stats.cd-soon .an-stat,
+.an-panel.cd-soon {
+  border-style: dashed;
+  border-color: var(--border-strong);
+}
+.an-stats.cd-soon .an-stat-value {
+  color: var(--muted);
+}
+.cd-listening .li-ins-page {
+  margin-bottom: 14px;
+}
+.cd-soon-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.cd-soon-body p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+/* Settings → Google Analytics: one website per row. */
+.li-add.ga-site {
+  margin-bottom: 8px;
+}

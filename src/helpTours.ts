@@ -16,7 +16,7 @@ const NEW: TourStep = {
 const NAV: TourStep = {
   target: ".sidebar-nav",
   title: "Get around from the sidebar",
-  body: "Teams are the boards; the views below them are the shared plans: Executive Dashboard (hover it for Big Rocks and its Calendar), Campaigns (hover it for Webinars), Events, the Social calendar, Analytics and the Archive. Drag a project card onto a team to move it there.",
+  body: "Teams are the boards (hover Comms for the Comms Dashboard); the views below them are the shared plans: Executive Dashboard (hover it for Big Rocks and its Calendar), Campaigns (hover it for Webinars), Events, the Social calendar, Analytics and the Archive. Drag a project card onto a team to move it there.",
 };
 
 const TOURS: Record<string, Tour> = {
@@ -49,9 +49,19 @@ const TOURS: Record<string, Tour> = {
     steps: [
       { target: ".ex-rocks", title: "Big Rocks", body: "First, what the work is for: the team's strategic priorities, each with the live projects, open campaigns, published posts and events serving it, and how much live work is on no rock at all. Opens the Big Rocks page." },
       { target: ".ex-stats", title: "The numbers", body: "Across every team and programme: live projects, overdue, due this week, awaiting review, live campaigns, webinars in flight, events in the next 30 days and posts this week. Tiles with a pointer open the page behind them." },
-      { target: ".ex-grid-4", title: "Programmes", body: "Live and launching campaigns with their next milestone, webinars by stage with each one's health, events with the year's spend, conversations, opportunities and follow-ups owed, and the Social calendar's month by status with what's going out this week. Every row opens the item." },
+      { target: ".ex-grid-4", title: "Programmes", body: "Live and launching campaigns with their next milestone, webinars by stage with each one's health, events with the year's spend, conversations, opportunities and follow-ups owed, and the Social calendar's month by status with what's going out this week. Every row opens the item. Below it, LinkedIn's last 30 days for each company page and each website's from Google Analytics; the Comms Dashboard has both in full." },
       { target: ".ex-teams", title: "Teams and projects", body: "One row per team: live work, overdue, due this week, in review, planning, on hold, done, and live projects per person. Click a team to open its board. Beside it, every project on the boards by status, with overdue, due, review, urgent and unassigned at a glance." },
       NEW,
+    ],
+  },
+  commsDashboard: {
+    title: "Comms Dashboard",
+    steps: [
+      { target: ".cd-stats", title: "The Social calendar's month", body: "How many posts are planned this month and where they've got to: published, scheduled, ready and draft, with the ones still missing a date or an asset in red. Below: what's going out in the next 7 days, and the month by channel and by category. Every row opens the post." },
+      { target: ".li-ins-page", title: "LinkedIn", body: "Each company page's last 30 days: followers, new followers, impressions, clicks, reactions, comments, reposts and engagement rate, impressions day by day, and the posts that did best. Read from LinkedIn overnight; organic only." },
+      { target: ".web-section", title: "Websites", body: "The CargoWise and WiseTech Global sites from Google Analytics: visitors, sessions and page views for the last 30 days with the change on the 30 before, sessions per day, where visits came from, and the top pages. A super user sets the properties up in Settings → Google Analytics." },
+      { target: ".cd-listening", title: "Social listening", body: "Where Meltwater's numbers will go once the account is set up: mentions, reach and sentiment, the sources and topics behind them, and share of voice. Nothing here is live yet." },
+      NAV,
     ],
   },
   executiveCalendar: {

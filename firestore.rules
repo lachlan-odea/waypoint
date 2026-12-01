@@ -479,6 +479,25 @@ service cloud.firestore {
       allow read: if isMember();
       allow write: if false;
     }
+    // Google Analytics (functions/src/googleAnalytics.ts): each website's
+    // last 30 days and when they were last read, written by the functions
+    // and read-only to members. Which properties to read is
+    // /settings/googleAnalytics, above.
+    match /googleAnalytics/{docId} {
+      allow read: if isMember();
+      allow write: if false;
+    }
+    // Social listening from Meltwater, for the Comms Dashboard. Nothing
+    // writes these yet; the rules are in place so the functions that will
+    // can publish on the same footing as LinkedIn: the API token closed to
+    // every client, the numbers read-only to members.
+    match /meltwaterPrivate/{docId} {
+      allow read, write: if false;
+    }
+    match /meltwater/{docId} {
+      allow read: if isMember();
+      allow write: if false;
+    }
     // Basecamp (functions/src/basecamp.ts), on the same footing as LinkedIn.
     // The connected account's token lives in /basecampPrivate and is only
     // ever touched by the functions. What they publish for the app (the
