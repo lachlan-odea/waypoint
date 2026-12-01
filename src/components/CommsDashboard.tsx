@@ -5,18 +5,16 @@ import { socialStatusMeta } from "../constants";
 import { socialPostTitle } from "../socialPosts";
 import { formatShort, shiftIso, todayIso } from "../dates";
 import { socialStatusTone } from "../statusTone";
-import { formatCount } from "../linkedin";
-import { useMeltwater, type MeltwaterSearch } from "../meltwater";
 import { Icon, type IconName, type IconTone } from "./Icon";
 import { StatusChip } from "./pages/ItemPage";
 import { LinkedInAnalyticsSection } from "./LinkedInInsights";
 import { WebsiteCommsSection } from "./WebsiteInsights";
 
 // The Comms Dashboard, opened from the Comms team's row in the sidebar:
-// how the team's communications are landing, on one page. The Social calendar's month, LinkedIn's last 30 days for each
-// company page, the CargoWise and WiseTech Global websites from Google
-// Analytics, and social listening from Meltwater (a placeholder until the
-// account is set up; see src/meltwater.ts).
+// how the team's communications are landing, on one page.
+// The Social calendar's month, LinkedIn's last 30 days for each company
+// page, and the CargoWise and WiseTech Global websites from Google
+// Analytics.
 
 type Props = {
   socialPosts: SocialPost[];
@@ -167,108 +165,7 @@ export function CommsDashboard({ socialPosts, isSuperUser, onOpenSocialPost, onO
 
       {/* ── Websites ──────────────────────────────────────────────────── */}
       <WebsiteCommsSection isSuperUser={isSuperUser} onOpenSettings={() => onOpenView("settings")} />
-
-      {/* ── Social listening ──────────────────────────────────────────── */}
-      <SocialListening />
     </div>
-  );
-}
-
-// ── Social listening (Meltwater) ─────────────────────────────────────────
-// A placeholder: the tiles and panels are where the numbers will go once
-// the Meltwater account exists and its function is written. Each panel
-// says what it will hold, so the layout can be agreed before then.
-
-const LISTENING_PANELS: { title: string; icon: IconName; body: string }[] = [
-  {
-    title: "Mentions over time",
-    icon: "graph-chart",
-    body: "How often CargoWise and WiseTech Global are mentioned each day across news, blogs and social, so a spike after a launch or an announcement is easy to see.",
-  },
-  {
-    title: "Sentiment",
-    icon: "pie-chart",
-    body: "The share of mentions that read as positive, neutral or negative, against the 30 days before.",
-  },
-  {
-    title: "Top sources",
-    icon: "globe-location-pin",
-    body: "The publications, sites and accounts talking about us most, with the reach of each.",
-  },
-  {
-    title: "Key phrases and topics",
-    icon: "message-chat",
-    body: "The words and themes that come up alongside the brands, and which are growing.",
-  },
-  {
-    title: "Share of voice",
-    icon: "target",
-    body: "Our mentions beside those of the competitors and topics we set up as saved searches in Meltwater.",
-  },
-  {
-    title: "Mentions worth reading",
-    icon: "bell-notification",
-    body: "The most-shared and highest-reach articles and posts from the last 30 days, each linking to the original.",
-  },
-];
-
-function SocialListening() {
-  const { status, searches } = useMeltwater();
-  const connected = status?.connected === true;
-  const pct = (s: MeltwaterSearch, key: "positive" | "negative") => {
-    const t = s.sentiment ? s.sentiment.positive + s.sentiment.neutral + s.sentiment.negative : 0;
-    return s.sentiment && t > 0 ? `${Math.round((s.sentiment[key] / t) * 100)}%` : "–";
-  };
-  // Until a search has been read there is one row of empty tiles.
-  const rows: (MeltwaterSearch | null)[] = searches.length > 0 ? searches : [null];
-
-  return (
-    <section className="an-section cd-listening">
-      <div className="an-section-head">
-        <div>
-          <div className="eyebrow">Meltwater · {connected ? "last 30 days" : "not connected yet"}</div>
-          <h2>Social listening</h2>
-        </div>
-        <p className="an-summary">What's being said about CargoWise and WiseTech Global beyond our own channels</p>
-      </div>
-
-      {!connected && (
-        <p className="cd-soon-note">
-          <Icon name="clock-circle" size={16} />
-          <span>
-            Coming once the Meltwater account is set up. The numbers will be read from Meltwater's API overnight, like LinkedIn's,
-            from the saved searches created there for each brand. Nothing below is live yet: it shows where each figure will go.
-          </span>
-        </p>
-      )}
-
-      {rows.map((s) => (
-        <div key={s?.id ?? "placeholder"} className="li-ins-page">
-          {s && searches.length > 1 && <h3 className="li-ins-pagename">{s.name}</h3>}
-          <div className={`an-stats ${s ? "" : "cd-soon"}`}>
-            <Tile label="Mentions" value={formatCount(s?.mentions)} icon="message-chat" tone="sky" />
-            <Tile label="Reach" value={formatCount(s?.reach)} icon="group-user-people" tone="violet" />
-            <Tile label="Positive" value={s ? pct(s, "positive") : "–"} icon="trending-up" tone="mint" />
-            <Tile label="Negative" value={s ? pct(s, "negative") : "–"} icon="bell-notification" tone="peach" />
-          </div>
-        </div>
-      ))}
-
-      <div className="an-grid ex-grid-3">
-        {LISTENING_PANELS.map((p) => (
-          <section key={p.title} className="an-panel cd-soon">
-            <div className="an-panel-head">
-              <h3>{p.title}</h3>
-              <span className="an-panel-aside">Coming soon</span>
-            </div>
-            <div className="an-panel-body cd-soon-body">
-              <Icon name={p.icon} size={18} container="tile" tone="pale" />
-              <p>{p.body}</p>
-            </div>
-          </section>
-        ))}
-      </div>
-    </section>
   );
 }
 
@@ -315,17 +212,5 @@ function Stat({ label, value, icon, tone, alert, onClick }: { label: string; val
         <span className="an-stat-value">{value.toLocaleString()}</span>
       </div>
     </Tag>
-  );
-}
-
-function Tile({ label, value, icon, tone }: { label: string; value: string; icon: IconName; tone: IconTone }) {
-  return (
-    <div className="an-stat">
-      <Icon name={icon} size={18} container="tile" tone={tone} />
-      <div className="an-stat-text">
-        <span className="an-stat-label">{label}</span>
-        <span className="an-stat-value">{value}</span>
-      </div>
-    </div>
   );
 }

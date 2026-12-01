@@ -1850,7 +1850,7 @@ export default function App() {
             type="button"
             className="btn btn-secondary"
             onClick={() => setView("commsDashboard")}
-            title="Social, LinkedIn, the websites and social listening"
+            title="Social, LinkedIn and the websites"
           >
             <Icon name="message-chat" size={14} /> Comms
           </button>
@@ -2132,7 +2132,7 @@ export default function App() {
                   : view === "executiveDashboard"
                       ? "Every team and programme on one page: what needs attention, the next fortnight, how teams are tracking and what moved"
                       : view === "commsDashboard"
-                        ? "How the team's communications are landing: the Social calendar, LinkedIn, the websites and social listening"
+                        ? "How the team's communications are landing: the Social calendar, LinkedIn and the websites"
                       : view === "executiveCalendar"
                         ? "Events, campaign launches and ends and webinar go-lives, with the team's leave over them"
                       : view === "bigRocks"
