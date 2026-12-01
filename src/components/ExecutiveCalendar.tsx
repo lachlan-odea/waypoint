@@ -83,6 +83,9 @@ type CampaignMark = {
   kind: "launch" | "end" | "live";
   label: string;
   title: string;
+  // The campaign is suspended: the date stays on the calendar, marked as
+  // off for now, so nobody plans around it.
+  suspended?: boolean;
 };
 
 function campaignMarks(campaigns: Campaign[]): CampaignMark[] {
@@ -91,6 +94,23 @@ function campaignMarks(campaigns: Campaign[]): CampaignMark[] {
     const kit = kitOf(c);
     if (kit && (kit.archived || kit.stage === "cancelled")) continue;
     const name = (kit ? kitName(c) : c.name) || "Untitled campaign";
+    if (c.suspended) {
+      // A suspended webinar has no go-live, so it sits on the one it had;
+      // a campaign keeps its launch and end. All are marked Suspended.
+      const was = kit ? c.suspended.goLive || kit.goLive : "";
+      const dates: [CampaignMark["kind"], string, string][] = kit
+        ? was
+          ? [["live", was, "was to go live"]]
+          : []
+        : [
+            ...(c.startDate ? [["launch", c.startDate, "launch"] as [CampaignMark["kind"], string, string]] : []),
+            ...(!c.evergreen && c.endDate && c.endDate !== c.startDate ? [["end", c.endDate, "end"] as [CampaignMark["kind"], string, string]] : []),
+          ];
+      for (const [kind, date, what] of dates) {
+        out.push({ key: `${c.id}:${kind}`, campaignId: c.id, date, kind, label: name, title: `Suspended (${what}): ${name}`, suspended: true });
+      }
+      continue;
+    }
     if (kit?.goLive) {
       // A webinar is its go-live; its campaign dates only frame the kit.
       out.push({ key: `${c.id}:live`, campaignId: c.id, date: kit.goLive, kind: "live", label: name, title: `Webinar goes live: ${name}` });
@@ -332,11 +352,11 @@ export function ExecutiveCalendar({
                     <button
                       key={m.key}
                       type="button"
-                      className={`exc-item mark ${m.kind}`}
+                      className={`exc-item mark ${m.kind}${m.suspended ? " suspended" : ""}`}
                       title={`${m.title} · ${formatLong(m.date)}`}
                       onClick={() => onOpenCampaign(m.campaignId)}
                     >
-                      <span className="exc-item-tag">{MARK_PREFIX[m.kind]}</span>
+                      <span className="exc-item-tag">{m.suspended ? "Suspended" : MARK_PREFIX[m.kind]}</span>
                       <span className="exc-item-label">{m.label}</span>
                     </button>
                   ))}

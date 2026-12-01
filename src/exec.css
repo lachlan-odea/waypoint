@@ -573,6 +573,14 @@
   color: var(--wp-status-planning-fg);
   font-weight: 600;
 }
+/* A suspended campaign's date: amber and dashed, so it reads as off for
+   now even where the tag is hidden on a narrow screen. */
+.exc-item.mark.suspended {
+  background: var(--wp-status-review-bg);
+  color: var(--wp-status-review-fg);
+  outline: 1px dashed currentColor;
+  outline-offset: -1px;
+}
 .exc-item.leave {
   background: var(--wtg-periwinkle);
   color: var(--wp-status-review-fg);
