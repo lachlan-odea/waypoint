@@ -432,6 +432,7 @@ export function KitManage({
       <button
         type="button"
         className="btn btn-secondary btn-sm"
+        title={api.kit.archived ? undefined : "Also removes the social posts of milestones not yet done, unless they've been published"}
         onClick={() => api.update((k) => ({ ...k, archived: !k.archived }), api.kit.archived ? "restored the webinar" : "archived the webinar")}
       >
         {api.kit.archived ? "Restore from archive" : "Archive webinar"}

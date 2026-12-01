@@ -1,4 +1,29 @@
-import type { SocialPost } from "./types";
+import type { Campaign, SocialPost } from "./types";
+
+// Archiving a project or a webinar takes its posts that haven't gone out yet
+// off the Social calendar: nobody is going to publish them now. A published
+// post stays (it's history, with statistics behind it), and so does an
+// evergreen one, which is library copy rather than part of this piece of
+// work. A post with a live link counts as published whatever its status says.
+function isOutstanding(post: SocialPost): boolean {
+  return post.status !== "published" && !post.postUrl && !post.evergreen;
+}
+
+// The posts filed under a project that archiving it removes.
+export function postsDroppedByProjectArchive(projectId: string, posts: SocialPost[]): string[] {
+  return posts.filter((p) => p.projectId === projectId && isOutstanding(p)).map((p) => p.id);
+}
+
+// The posts drafted by a campaign's milestones that archiving it removes. A
+// milestone already ticked done keeps its post, whatever state it is in.
+export function postsDroppedByCampaignArchive(campaign: Campaign, posts: SocialPost[]): string[] {
+  const byId = new Map(posts.map((p) => [p.id, p]));
+  return campaign.milestones
+    .filter((m) => !m.done && m.socialPostId)
+    .map((m) => byId.get(m.socialPostId!))
+    .filter((p): p is SocialPost => !!p && isOutstanding(p))
+    .map((p) => p.id);
+}
 
 // A post's headline. Most have a topic; the few that don't fall back to the
 // opening line of the copy rather than rendering an empty card. Lives here

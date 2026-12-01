@@ -96,6 +96,7 @@ import {
   subscribeWorkspace,
 } from "./firestore";
 import { duplicateCampaign as copyCampaign, isSocialMilestone, milestoneSocialPost, newMilestoneId } from "./campaigns";
+import { postsDroppedByCampaignArchive, postsDroppedByProjectArchive } from "./socialPosts";
 import { publishCampaignPage } from "./campaignExport";
 import { ACTIVITY_PAGE_FILE_NAME, activityPageData, downloadActivityPage, newShareToken, publishActivityPage } from "./activityExport";
 import { SharePointGuideModal } from "./components/SharePointGuideModal";
@@ -1231,8 +1232,14 @@ export default function App() {
   }
 
   function saveCampaign(campaign: Campaign, deletePostIds: string[] = []) {
-    deletePostIds.forEach((id) => firestoreDeleteSocialPost(id).catch(writeError));
     const before = campaigns.find((c) => c.id === campaign.id);
+    // Archiving a webinar removes the posts its open milestones drafted that
+    // haven't gone out. The milestones keep their post ids, so restoring the
+    // webinar doesn't redraft them; "Redraft post" does, one at a time.
+    if (campaign.webinar?.archived && !before?.webinar?.archived) {
+      deletePostIds = [...new Set([...deletePostIds, ...postsDroppedByCampaignArchive(campaign, socialPostsForUsage)])];
+    }
+    deletePostIds.forEach((id) => firestoreDeleteSocialPost(id).catch(writeError));
     const milestones = campaign.milestones.map((m) => {
       if (!m.socialPostId) {
         if (!isSocialMilestone(m, socialConfig.milestoneTypes)) return m;
@@ -1588,6 +1595,13 @@ export default function App() {
   function setProjectArchived(projectId: string, archived: boolean) {
     const project = findProject(projectId);
     if (!project) return;
+    // Archiving takes the project's unpublished posts off the Social
+    // calendar. Unarchiving doesn't bring them back.
+    if (archived && !project.archived) {
+      postsDroppedByProjectArchive(projectId, socialPostsForUsage).forEach((id) =>
+        firestoreDeleteSocialPost(id).catch(writeError),
+      );
+    }
     firestoreSetProject({ ...project, archived }).catch(writeError);
   }
 
