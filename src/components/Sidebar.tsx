@@ -79,7 +79,7 @@ const VIEW_NAV: NavItem[] = [
 // board the same way: keyed by workspace id (SEED_WORKSPACES in
 // src/constants.ts).
 const TEAM_NAV: Record<string, NavItem[]> = {
-  comms: [{ view: "commsDashboard", label: "Comms Dashboard", icon: "message-chat", hint: "Social, LinkedIn, the websites and social listening" }],
+  comms: [{ view: "commsDashboard", label: "Comms Dashboard", icon: "message-chat", hint: "Social, LinkedIn and the websites" }],
 };
 
 function NavIcon({ name, size = 20 }: { name: IconName; size?: number }) {
