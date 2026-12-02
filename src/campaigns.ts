@@ -70,7 +70,8 @@ export function campaignOverlaps(c: Campaign, from: string, to: string): boolean
 // webinar kit's rows, files and notes, and nothing shared with the
 // original — no social post links (a copy mustn't move the original's
 // posts), no SharePoint token or page. Written with setCampaign directly,
-// not saveCampaign, so social milestones don't spawn new draft posts.
+// not saveCampaign, so social milestones don't spawn new draft posts; and
+// marked `copiedFrom`, so its milestones don't set off workflows either.
 export function duplicateCampaign(c: Campaign, by?: string): Campaign {
   const now = new Date().toISOString();
   const id = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -88,6 +89,7 @@ export function duplicateCampaign(c: Campaign, by?: string): Campaign {
         return rest;
       })
       .sort((a, b) => a.date.localeCompare(b.date)),
+    copiedFrom: c.id,
     createdAt: now,
   };
   delete copy.suspended;

@@ -42,6 +42,8 @@ import type {
   NewsletterIssue,
   NewsletterShare,
   Tool,
+  Workflow,
+  WorkflowRun,
   Workspace,
   WorkspaceData,
 } from "./types";
@@ -63,6 +65,8 @@ const campaignsCol = () => collection(db, "campaigns");
 const eventsCol = () => collection(db, "events");
 const speakersCol = () => collection(db, "speakers");
 const bigRocksCol = () => collection(db, "bigRocks");
+const workflowsCol = () => collection(db, "workflows");
+const workflowRunsCol = () => collection(db, "workflowRuns");
 const toolsCol = () => collection(db, "tools");
 const newslettersCol = () => collection(db, "newsletters");
 
@@ -1260,6 +1264,48 @@ export async function saveBigRocks(
     });
   }
   await batch.commit();
+}
+
+// ── Workflows ──────────────────────────────────────────────────────────
+// The rules super users write in Settings (Workflow in types.ts). Everyone
+// may read them; the rules let only super users write. Nothing here runs
+// one: the engine is a Cloud Function (functions/src/workflowEngine.ts).
+
+export function subscribeWorkflows(
+  onChange: (workflows: Workflow[]) => void,
+  onError: (err: Error) => void,
+): () => void {
+  return onSnapshot(
+    workflowsCol(),
+    (snap) =>
+      onChange(
+        snap.docs
+          .map((d) => d.data() as Workflow)
+          .sort((a, b) => a.name.localeCompare(b.name) || a.createdAt.localeCompare(b.createdAt)),
+      ),
+    onError,
+  );
+}
+
+export async function setWorkflow(workflow: Workflow): Promise<void> {
+  await setDoc(doc(workflowsCol(), workflow.id), stamped(workflow));
+}
+
+export async function deleteWorkflow(id: string): Promise<void> {
+  await deleteDoc(doc(workflowsCol(), id));
+}
+
+// What the engine has done, newest first: for the run history in Settings.
+// Super users only, by the rules.
+export function subscribeWorkflowRuns(
+  onChange: (runs: WorkflowRun[]) => void,
+  onError: (err: Error) => void,
+): () => void {
+  return onSnapshot(
+    workflowRunsCol(),
+    (snap) => onChange(snap.docs.map((d) => d.data() as WorkflowRun).sort((a, b) => b.at.localeCompare(a.at))),
+    onError,
+  );
 }
 
 // ── The marketing activity page ────────────────────────────────────────

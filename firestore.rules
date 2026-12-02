@@ -234,6 +234,20 @@ service cloud.firestore {
     match /bigRocks/{rockId} {
       allow read, write: if isMember();
     }
+    // Workflows: rules that create projects when campaigns change, run by
+    // the runCampaignWorkflows function with the Admin SDK. A workflow acts
+    // for whoever saves a campaign, so who may write one is held here, not
+    // just in the Settings UI: super users only. Everyone reads them.
+    match /workflows/{workflowId} {
+      allow read: if isMember();
+      allow write: if isSuperUser();
+    }
+    // What the engine did, and what it couldn't. Written only by the
+    // function; read by super users for the run history.
+    match /workflowRuns/{runId} {
+      allow read: if isSuperUser();
+      allow write: if false;
+    }
     // The team's shared Tools (shortcuts shown as tiles on the Tools page).
     // Read and added to by every signed-in user — anyone on the team can
     // add a tool that's useful for everyone.

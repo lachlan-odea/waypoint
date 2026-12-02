@@ -608,7 +608,9 @@ export function ProjectDetailModal({
                   ? "From Outlook"
                   : project.source === "teams"
                     ? "From Teams"
-                    : "Manual"}
+                    : project.source === "workflow"
+                      ? "From a workflow"
+                      : "Manual"}
               </span>
             </div>
           </div>

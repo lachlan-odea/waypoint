@@ -189,9 +189,25 @@ export type Project = {
   comments: Comment[];
   createdAt: string;
   // "basecamp": brought in from a Basecamp project with Create in Waypoint
-  // on the Basecamp view (functions/src/basecamp.ts).
-  source?: "manual" | "outlook" | "teams" | "basecamp";
+  // on the Basecamp view (functions/src/basecamp.ts). "workflow": created
+  // by a workflow (functions/src/workflowEngine.ts); `workflow` says which.
+  source?: "manual" | "outlook" | "teams" | "basecamp" | "workflow";
+  // Set on a project a workflow created: the workflow, and the campaign
+  // milestone it was created for. The project's dates follow that
+  // milestone's, and removing the milestone offers to cancel the project.
+  workflow?: ProjectWorkflowLink;
+  // Why the project was cancelled, when whoever cancelled it said.
+  cancelReason?: string;
 } & UpdatedBy;
+
+export type ProjectWorkflowLink = {
+  workflowId: string;
+  // The workflow's name when it ran, so the project can still say where it
+  // came from after the workflow is renamed or deleted.
+  workflowName: string;
+  campaignId: string;
+  milestoneId: string;
+};
 
 export type Notification = {
   id: string;
@@ -506,8 +522,108 @@ export type Campaign = {
   // Set while the campaign is suspended: its open milestones and their
   // posts, held off every calendar until it is resumed.
   suspended?: CampaignSuspension;
+  // The campaign this one was duplicated from (duplicateCampaign in
+  // campaigns.ts). The workflow engine reads it: a copy arrives with
+  // milestones nobody added, so no workflow fires for them.
+  copiedFrom?: string;
   createdAt: string;
 } & UpdatedBy;
+
+// ── Workflows ────────────────────────────────────────────────────────────
+// A rule a super user writes in Settings: when something happens to a
+// campaign, do these things. Stored in /workflows, read by everyone,
+// written only by super users (firestore.rules holds that, not just the
+// UI). Run by a Cloud Function on every campaign save
+// (functions/src/workflowEngine.ts), never by the browser; keep these
+// shapes in step with functions/src/workflows.ts.
+
+// Who a workflow gives a project or a task to: a named person, whoever
+// owns the campaign, or whoever saved the campaign and so set it off.
+export type WorkflowAssignee =
+  | { kind: "designer"; id: string }
+  | { kind: "campaignOwner" }
+  | { kind: "triggeredBy" };
+
+// What sets a workflow off. One kind so far: a milestone of this type is
+// added to a campaign (or an existing milestone is changed to it). The id
+// is a MilestoneType's; the label is that type's name when the workflow was
+// saved, used only if the type has since been removed from the list.
+export type WorkflowTrigger = {
+  kind: "milestoneAdded";
+  milestoneTypeId: string;
+  milestoneTypeLabel: string;
+};
+
+// Narrows the trigger to some campaigns. An empty or missing list means
+// any; categories and brands are matched by name, as campaigns store them.
+export type WorkflowConditions = {
+  categories?: string[];
+  brands?: string[];
+  ownerIds?: string[];
+};
+
+export type WorkflowTask = {
+  id: string;
+  // May use the tokens in WORKFLOW_TOKENS (src/workflows.ts).
+  label: string;
+  assignee?: WorkflowAssignee;
+  // Days from the milestone's date: -14 is two weeks before it. Missing
+  // means the task has no due date.
+  dueOffsetDays?: number;
+};
+
+// Create a project on a team's board. Title, overview and client may use
+// the tokens in WORKFLOW_TOKENS. The project's due date and its tasks'
+// follow the milestone's date if that later moves.
+export type WorkflowCreateProject = {
+  kind: "createProject";
+  workspaceId: string;
+  title: string;
+  overview: string;
+  client: string;
+  // Empty means the campaign's brand.
+  brand: string;
+  priority: Priority;
+  contentTypes: string[];
+  // Days from the milestone's date; 0 is the day itself.
+  dueOffsetDays: number;
+  assignees: WorkflowAssignee[];
+  tasks: WorkflowTask[];
+  // Add the project to the campaign's contributing projects.
+  linkToCampaign: boolean;
+};
+
+export type WorkflowAction = WorkflowCreateProject;
+
+export type Workflow = {
+  id: string;
+  name: string;
+  // A workflow that's switched off never fires. Projects it already
+  // created still follow their milestones.
+  enabled: boolean;
+  trigger: WorkflowTrigger;
+  conditions?: WorkflowConditions;
+  actions: WorkflowAction[];
+  createdAt: string;
+} & UpdatedBy;
+
+// One firing of a workflow for one milestone, written by the engine at
+// /workflowRuns. A "done" run exists once per workflow and milestone and is
+// what stops a second firing; an "error" run says why one didn't happen.
+export type WorkflowRun = {
+  id: string;
+  workflowId: string;
+  workflowName: string;
+  campaignId: string;
+  milestoneId: string;
+  milestoneDate: string;
+  projectIds: string[];
+  status: "done" | "error";
+  error?: string;
+  // Designer id of whoever saved the campaign.
+  triggeredBy?: string;
+  at: string;
+};
 
 // A Big Rock: one of the few things the marketing team is working towards,
 // as the Head of Marketing defines them in Settings → Big Rocks. Campaigns
