@@ -200,6 +200,10 @@ export type Project = {
   cancelReason?: string;
 } & UpdatedBy;
 
+// A project to cancel when a campaign is saved, and why: chosen when the
+// milestone a workflow created it for was removed in the campaign's editor.
+export type ProjectCancellation = { projectId: string; reason: string };
+
 export type ProjectWorkflowLink = {
   workflowId: string;
   // The workflow's name when it ran, so the project can still say where it

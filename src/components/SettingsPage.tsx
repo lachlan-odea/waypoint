@@ -38,6 +38,7 @@ import {
 } from "../constants";
 import { LinkedInSettingsSection } from "./LinkedInSettingsSection";
 import { BasecampSettingsSection } from "./BasecampSettingsSection";
+import { WorkflowsSettingsSection } from "./WorkflowsSettingsSection";
 import { GoogleAnalyticsSettingsSection } from "./GoogleAnalyticsSettingsSection";
 
 // What adding someone from Manage users did, so the modal can say so: an
@@ -445,6 +446,8 @@ export function SettingsPage({
                 </button>
               </div>
             </section>
+
+            <WorkflowsSettingsSection designers={designers} workspaces={workspaces} socialConfig={socialConfig} />
 
             <LinkedInSettingsSection channels={[...SOCIAL_CHANNELS]} />
 
