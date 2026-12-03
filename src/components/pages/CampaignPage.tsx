@@ -6,6 +6,7 @@ import type {
   Designer,
   MilestoneType,
   Project,
+  ProjectCancellation,
   SocialCategory,
   SocialPost,
   Speaker,
@@ -88,7 +89,7 @@ type Props = {
   tab: string;
   onTab: (tab: string) => void;
   onBack: () => void;
-  onSave: (campaign: Campaign, deletePostIds?: string[]) => void;
+  onSave: (campaign: Campaign, deletePostIds?: string[], cancelProjects?: ProjectCancellation[]) => void;
   onDelete: () => void;
   // An exact copy of this campaign, opened straight away.
   onDuplicate: () => void;
@@ -327,11 +328,11 @@ function WebinarCampaignPage({
             onOpenProject={onOpenProject}
             onOpenSocialPost={onOpenSocialPost}
             onCancel={onBack}
-            onSave={(c, deletePostIds) => onSave({ ...c, webinar: campaign.webinar }, deletePostIds)}
+            onSave={(c, deletePostIds, cancelProjects) => onSave({ ...c, webinar: campaign.webinar }, deletePostIds, cancelProjects)}
             onDelete={onDelete}
           />
         ) : here === "milestones" ? (
-          <MilestonesTab campaign={campaign} milestoneTypes={milestoneTypes} socialPosts={socialPosts} onSave={onSave} onOpenSocialPost={onOpenSocialPost} />
+          <MilestonesTab campaign={campaign} milestoneTypes={milestoneTypes} socialPosts={socialPosts} projects={projects} onSave={onSave} onOpenSocialPost={onOpenSocialPost} />
         ) : here === "projects" ? (
           <ProjectsTab campaign={campaign} linkedProjects={linkedProjects} projects={projects} designers={designers} workspaces={workspaces} onOpenProject={onOpenProject} onSave={onSave} />
         ) : here === "files" ? (
@@ -548,11 +549,11 @@ function PlainCampaignPage({
           onOpenProject={onOpenProject}
           onOpenSocialPost={onOpenSocialPost}
           onCancel={onBack}
-          onSave={(c, deletePostIds) => onSave(c, deletePostIds)}
+          onSave={(c, deletePostIds, cancelProjects) => onSave(c, deletePostIds, cancelProjects)}
           onDelete={onDelete}
         />
       ) : tab === "milestones" ? (
-        <MilestonesTab campaign={campaign} milestoneTypes={milestoneTypes} socialPosts={socialPosts} onSave={onSave} onOpenSocialPost={onOpenSocialPost} />
+        <MilestonesTab campaign={campaign} milestoneTypes={milestoneTypes} socialPosts={socialPosts} projects={projects} onSave={onSave} onOpenSocialPost={onOpenSocialPost} />
       ) : tab === "projects" ? (
         <ProjectsTab campaign={campaign} linkedProjects={linkedProjects} projects={projects} designers={designers} workspaces={workspaces} onOpenProject={onOpenProject} onSave={onSave} />
       ) : (
@@ -730,12 +731,16 @@ function MilestonesTab({
   campaign,
   milestoneTypes,
   socialPosts,
+  projects,
   onSave,
   onOpenSocialPost,
 }: {
   campaign: Campaign;
   milestoneTypes: MilestoneType[];
   socialPosts: SocialPost[];
+  // Every project, for the question asked when a milestone a workflow
+  // created a project for is removed.
+  projects: Project[];
   onSave: Props["onSave"];
   onOpenSocialPost: (id: string) => void;
 }) {
@@ -745,16 +750,19 @@ function MilestonesTab({
   // uses. Changes are held here until Save, so Cancel drops them.
   const [draft, setDraft] = useState<CampaignMilestone[] | null>(null);
   const [deletePostIds, setDeletePostIds] = useState<string[]>([]);
+  const [cancelProjects, setCancelProjects] = useState<ProjectCancellation[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   function startEditing() {
     setDraft(campaign.milestones.map((m) => ({ ...m })));
     setDeletePostIds([]);
+    setCancelProjects([]);
     setError(null);
   }
   function cancel() {
     setDraft(null);
     setDeletePostIds([]);
+    setCancelProjects([]);
     setError(null);
   }
   function save() {
@@ -764,7 +772,7 @@ function MilestonesTab({
       setError(cleaned.error);
       return;
     }
-    onSave({ ...campaign, milestones: cleaned.milestones }, deletePostIds);
+    onSave({ ...campaign, milestones: cleaned.milestones }, deletePostIds, cancelProjects);
     cancel();
   }
   function toggle(id: string) {
@@ -808,6 +816,8 @@ function MilestonesTab({
               socialPosts={socialPosts}
               onOpenSocialPost={onOpenSocialPost}
               onDeletePost={(postId) => setDeletePostIds((cur) => [...cur, postId])}
+              projects={projects}
+              onCancelProject={(c) => setCancelProjects((cur) => [...cur, c])}
             />
             {error && <p className="login-error">{error}</p>}
           </SideCard>

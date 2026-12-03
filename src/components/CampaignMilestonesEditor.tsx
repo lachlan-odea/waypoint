@@ -1,9 +1,11 @@
 import { useState } from "react";
-import type { CampaignMilestone, MilestoneType, SocialPost } from "../types";
+import type { CampaignMilestone, MilestoneType, Project, ProjectCancellation, SocialPost } from "../types";
 import { isSocialMilestone, newMilestoneId, withoutSocialPost } from "../campaigns";
 import { shiftIso } from "../dates";
 import { MilestonePostLink } from "./MilestonePostLink";
 import { MilestonePostDeleteDialog } from "./MilestonePostDeleteDialog";
+import { MilestoneProjectDialog } from "./MilestoneProjectDialog";
+import { workflowProjectsFor } from "../workflows";
 
 type Props = {
   milestones: CampaignMilestone[];
@@ -23,9 +25,15 @@ type Props = {
   // well. The caller holds the ids until its save, so cancelling the editor
   // leaves the post alone.
   onDeletePost?: (postId: string) => void;
-  // Told when the "delete the post too?" prompt opens and closes, so a
-  // window around the editor can leave Escape to the prompt meanwhile.
+  // Told when a removal prompt opens and closes, so a window around the
+  // editor can leave Escape to the prompt meanwhile.
   onPrompting?: (open: boolean) => void;
+  // Every project, to find the ones a workflow created for a milestone:
+  // removing such a milestone asks first, and offers to cancel them.
+  projects?: Project[];
+  // Called when the person chooses to cancel a removed milestone's project
+  // as well. Like onDeletePost, the caller holds these until its save.
+  onCancelProject?: (cancellation: ProjectCancellation) => void;
 };
 
 // The list of milestone rows shared by the campaign editor (Details tab and
@@ -42,6 +50,8 @@ export function CampaignMilestonesEditor({
   onOpenSocialPost,
   onDeletePost,
   onPrompting,
+  projects,
+  onCancelProject,
 }: Props) {
   // A milestone with a social post, waiting on "delete the post too?".
   const [removing, setRemovingState] = useState<CampaignMilestone | null>(null);
@@ -49,6 +59,14 @@ export function CampaignMilestonesEditor({
     setRemovingState(m);
     onPrompting?.(!!m);
   }
+  // A milestone a workflow created a project for, waiting on "remove this
+  // milestone?". Asked before the post question when both apply.
+  const [asking, setAskingState] = useState<CampaignMilestone | null>(null);
+  function setAsking(m: CampaignMilestone | null) {
+    setAskingState(m);
+    onPrompting?.(!!m);
+  }
+  const askingProjects = asking ? workflowProjectsFor(asking.id, projects ?? []) : [];
 
   function patch(id: string, p: Partial<CampaignMilestone>) {
     onChange(milestones.map((m) => (m.id === id ? { ...m, ...p } : m)));
@@ -62,9 +80,19 @@ export function CampaignMilestonesEditor({
     onChange([...milestones, { id: newMilestoneId(), date, label: "", done: false }]);
   }
 
-  // A milestone whose post still exists asks about the post first. One
-  // whose post is already gone (or never existed) just goes.
+  // A milestone a workflow created a project for asks about the project
+  // first; one whose post still exists then asks about the post. One with
+  // neither just goes.
   function remove(id: string) {
+    const m = milestones.find((x) => x.id === id);
+    if (m && onCancelProject && workflowProjectsFor(m.id, projects ?? []).length > 0) {
+      setAsking(m);
+      return;
+    }
+    removeAfterProject(id);
+  }
+
+  function removeAfterProject(id: string) {
     const m = milestones.find((x) => x.id === id);
     const postId = m?.socialPostId;
     if (m && postId && socialPosts?.some((p) => p.id === postId)) {
@@ -72,6 +100,16 @@ export function CampaignMilestonesEditor({
       return;
     }
     drop(id);
+  }
+
+  function confirmProjectRemoval(cancelReason: string | null) {
+    if (!asking) return;
+    if (cancelReason !== null) {
+      askingProjects.forEach((p) => onCancelProject?.({ projectId: p.id, reason: cancelReason }));
+    }
+    const id = asking.id;
+    setAsking(null);
+    removeAfterProject(id);
   }
 
   function drop(id: string) {
@@ -190,6 +228,14 @@ export function CampaignMilestonesEditor({
           + Add milestone
         </button>
       </div>
+      {asking && askingProjects.length > 0 && (
+        <MilestoneProjectDialog
+          milestone={asking}
+          projects={askingProjects}
+          onRemove={confirmProjectRemoval}
+          onCancel={() => setAsking(null)}
+        />
+      )}
       {removing && removingPost && (
         <MilestonePostDeleteDialog
           milestone={removing}

@@ -420,6 +420,9 @@ export function ProjectPage({
               ? `Workflow${project.workflow?.workflowName ? `: ${project.workflow.workflowName}` : ""}`
               : "Manual",
     },
+    ...(project.status === "cancelled" && project.cancelReason
+      ? [{ label: "Cancelled because", value: project.cancelReason }]
+      : []),
   ];
 
   return (

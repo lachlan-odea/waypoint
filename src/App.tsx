@@ -14,6 +14,7 @@ import type {
   Speaker,
   Suggestion,
   Project,
+  ProjectCancellation,
   ProjectStatus,
   SocialConfig,
   SocialPost,
@@ -1233,7 +1234,19 @@ export default function App() {
     );
   }
 
-  function saveCampaign(campaign: Campaign, deletePostIds: string[] = [], restorePosts: SocialPost[] = []) {
+  function saveCampaign(
+    campaign: Campaign,
+    deletePostIds: string[] = [],
+    // Projects a workflow created for milestones this save removes, which
+    // the person chose to cancel, each with their reason.
+    cancelProjects: ProjectCancellation[] = [],
+    restorePosts: SocialPost[] = [],
+  ) {
+    cancelProjects.forEach(({ projectId, reason }) => {
+      const project = findProject(projectId);
+      if (!project || project.status === "cancelled") return;
+      firestoreSetProject({ ...project, status: "cancelled", cancelReason: reason }).catch(writeError);
+    });
     // Posts a resumed campaign was holding go back before the campaign that
     // points at them.
     restorePosts.forEach((post) => firestoreSetSocialPost(post).catch(writeError));
@@ -1282,7 +1295,7 @@ export default function App() {
     const c = campaigns.find((x) => x.id === id);
     if (!c?.suspended) return;
     const { campaign, restorePosts } = resume(c, dates, sessionDesignerId ?? undefined);
-    saveCampaign(campaign, [], restorePosts);
+    saveCampaign(campaign, [], [], restorePosts);
   }
 
   // Jump to the Social calendar with one post's editor open.

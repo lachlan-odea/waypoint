@@ -6,6 +6,7 @@ import type {
   Designer,
   MilestoneType,
   Project,
+  ProjectCancellation,
   SocialCategory,
   SocialPost,
   Workspace,
@@ -38,7 +39,9 @@ type Props = {
   onCancel: () => void;
   // deletePostIds: Social calendar posts to delete along with the
   // milestones that created them, as chosen when each was removed.
-  onSave: (campaign: Campaign, deletePostIds: string[]) => void;
+  // cancelProjects: projects a workflow created for removed milestones,
+  // to cancel with the reason given.
+  onSave: (campaign: Campaign, deletePostIds: string[], cancelProjects: ProjectCancellation[]) => void;
   onDelete?: () => void;
   // Jump to a linked project's window. Closes this editor first.
   onOpenProject?: (projectId: string) => void;
@@ -104,6 +107,8 @@ export function CampaignModal({
   // Posts to delete when the campaign is saved. Held until then so that
   // cancelling the editor leaves both the milestone and its post alone.
   const [deletePostIds, setDeletePostIds] = useState<string[]>([]);
+  // Projects to cancel when the campaign is saved, held the same way.
+  const [cancelProjects, setCancelProjects] = useState<ProjectCancellation[]>([]);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   // The milestone editor's "delete the post too?" prompt is open.
   const [prompting, setPrompting] = useState(false);
@@ -173,7 +178,7 @@ export function CampaignModal({
       suspended: initial.suspended,
       createdAt: initial.createdAt ?? new Date().toISOString(),
     };
-    onSave(campaign, deletePostIds);
+    onSave(campaign, deletePostIds, cancelProjects);
   }
 
   const linkedProjects = projectIds
@@ -405,6 +410,8 @@ export function CampaignModal({
               onOpenSocialPost={onOpenSocialPost}
               onDeletePost={(postId) => setDeletePostIds((cur) => [...cur, postId])}
               onPrompting={setPrompting}
+              projects={projects}
+              onCancelProject={(c) => setCancelProjects((cur) => [...cur, c])}
             />
           </div>
 
