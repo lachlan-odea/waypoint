@@ -29,7 +29,7 @@ if (!apiKey) {
 // Firebase web `apiKey` is a public project identifier, not a secret: anyone
 // can use it to create an account. Access is gated by Firestore security
 // rules, which only let in members (a signed-in user with a /designers
-// profile at their UID, which only a super user can create).
+// profile at their UID, which only an admin can create).
 export const firebaseConfig = {
   apiKey,
   authDomain: "wtg-waypoint.firebaseapp.com",

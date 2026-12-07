@@ -6,7 +6,7 @@ import { WaypointLogo } from "./brand/WaypointLogo";
 import "../login.css";
 
 // What someone added from Manage users sees the first time they sign in.
-// Their account was made for them on a starting password the super user
+// Their account was made for them on a starting password the admin
 // chose (functions/src/users.ts), which went to them by email, so it
 // isn't theirs and isn't private: Waypoint shows nothing else until
 // they've chosen their own.

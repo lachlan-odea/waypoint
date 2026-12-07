@@ -54,18 +54,24 @@ export type CreateUserResult = { account: boolean; emailed: boolean };
 
 type Props = {
   currentDesigner: Designer;
-  // Whether the current user is a super user. Gates the Manage users
-  // section (the only admin surface in Settings).
+  // Whether the current user is an admin. Gates the admin cards: users,
+  // access requests, the connected services, locations.
+  isAdmin: boolean;
+  // Whether they are a super user (admins included). Gates the three
+  // shared-setup cards — Types & tags, Workflows and Big Rocks — and with
+  // them the whole Shared setup group.
   isSuperUser: boolean;
   designers: Designer[];
-  // Designers currently marked as super users — used to render their state
-  // in the Super users section.
+  // Designers currently holding each role, for the chips in Manage users.
+  // `admins` includes the ADMIN_EMAILS bootstrap; `superUsers` is the flag
+  // alone, since an admin is shown as an admin.
+  admins: Designer[];
   superUsers: Designer[];
   // Designers currently marked as reviewers — used to render their state
   // in the Reviewers section.
   reviewers: Designer[];
   workspaces: Workspace[];
-  // Configured office locations. Everyone reads them; only super users can
+  // Configured office locations. Everyone reads them; only admins can
   // change them.
   hubs: Hub[];
   // Social calendar categories + company hashtags, and how many posts carry
@@ -78,15 +84,15 @@ type Props = {
   // batch save behind the editor. Super users edit them from here.
   bigRocks: BigRock[];
   bigRockUsage: Map<string, number>;
-  // Suggestions sent from this window (everyone) and reviewed here (super
-  // users). The list is empty for anyone who isn't a super user.
+  // Suggestions sent from this window (everyone) and reviewed here
+  // (admins). The list is empty for anyone who isn't an admin.
   suggestions: Suggestion[];
   onCreateSuggestion: (suggestion: Omit<Suggestion, "id">) => Promise<void>;
   onUpdateSuggestion: (id: string, patch: Partial<Omit<Suggestion, "id">>) => Promise<void>;
   onDeleteSuggestion: (id: string) => Promise<void>;
-  // Requests to join Waypoint. Deciding needs the stored super-user flag,
-  // which is what Firestore rules check (a bootstrap-email super user
-  // without it can't), so it's passed separately from isSuperUser.
+  // Requests to join Waypoint. Deciding needs the stored admin flag,
+  // which is what Firestore rules check (a bootstrap-email admin without
+  // it can't), so it's passed separately from isAdmin.
   canDecideAccess: boolean;
   accessRequests: AccessRequest[];
   onApproveAccessRequest: (request: AccessRequest, linkProfileId?: string) => Promise<void>;
@@ -102,9 +108,9 @@ type Props = {
     memberIds: string[],
   ) => Promise<void>;
   onUpdatePhotoUrl: (url: string) => Promise<void>;
-  onUpdateDesignerSuperUser: (
+  onUpdateDesignerRoles: (
     designerId: string,
-    isSuperUser: boolean,
+    roles: { isAdmin: boolean; isSuperUser: boolean },
   ) => Promise<void>;
   onRenameDesigner: (designerId: string, name: string) => Promise<void>;
   onUpdateDesignerReviewer: (
@@ -141,12 +147,16 @@ function friendlyError(err: unknown): string {
 
 // Settings is a full page (App's "settings" view) rather than a modal: it
 // grew past what a dialog holds comfortably. Personal settings come first,
-// then the super-user admin cards. The managers it launches (users, access
-// requests, types & tags…) are still modals over the page.
+// then the shared-setup cards. Which of those show depends on the role:
+// super users get Types & tags, Workflows and Big Rocks, admins get those
+// and the rest. The managers it launches (users, access requests, types &
+// tags…) are still modals over the page.
 export function SettingsPage({
   currentDesigner,
+  isAdmin,
   isSuperUser,
   designers,
+  admins,
   superUsers,
   reviewers,
   workspaces,
@@ -173,7 +183,7 @@ export function SettingsPage({
   onTextSizeChange,
   onUpdateWorkspaceMembers,
   onUpdatePhotoUrl,
-  onUpdateDesignerSuperUser,
+  onUpdateDesignerRoles,
   onRenameDesigner,
   onUpdateDesignerReviewer,
   onCreateDesigner,
@@ -238,6 +248,13 @@ export function SettingsPage({
             <p className="muted small">
               Signed in as <strong>{currentDesigner.name}</strong>
               {currentDesigner.email ? ` · ${currentDesigner.email}` : ""}
+            </p>
+            <p className="muted small">
+              {myHub
+                ? `Your location is ${myHub.name} (${myHub.timeZone}) — local time ${hubClock(myHub)}.`
+                : hubs.length > 0
+                  ? "You haven't been assigned a location yet, so teammates can't tell what time it is where you are. An admin can set one from Manage users."
+                  : "No locations have been set up yet."}
             </p>
           </section>
 
@@ -362,7 +379,7 @@ export function SettingsPage({
               to report? Send it to the people who build it. Your name and the
               version you're on go with it.
             </p>
-            {isSuperUser && (
+            {isAdmin && (
               <p className="muted small">
                 {suggestions.length === 0
                   ? "Nobody has sent a suggestion yet."
@@ -372,7 +389,7 @@ export function SettingsPage({
               </p>
             )}
             <div className="section-actions">
-              {isSuperUser && (
+              {isAdmin && (
                 <button
                   className="btn btn-secondary"
                   onClick={() => setReviewSuggestionsOpen(true)}
@@ -388,18 +405,24 @@ export function SettingsPage({
         </div>
       </section>
 
+      {/* Shared setup. Super users get the three lists everyone's pickers
+          and automations run on; admins get those and the rest. */}
       {isSuperUser && (
         <section className="settings-group-page" aria-labelledby="settings-admin">
-          <h2 id="settings-admin" className="settings-group-title">Workspace admin</h2>
+          <h2 id="settings-admin" className="settings-group-title">Shared setup</h2>
           <p className="muted small settings-group-sub">
-            Shared setup for everyone on Waypoint. Only super users see this.
+            {isAdmin
+              ? "Set-up shared by everyone on Waypoint. Only admins see all of this."
+              : "The shared lists everyone's pickers and workflows run on. Only super users and admins see this."}
           </p>
           <div className="settings-cards">
+            {isAdmin && (
             <section className="modal-section">
               <h3>Manage users</h3>
               <p className="muted small">
-                Set roles (Super user / Reviewer) and team membership for
-                every designer on the platform. Opens in a dedicated window.
+                Set roles (Admin / Super user / Reviewer) and team membership
+                for every designer on the platform. Opens in a dedicated
+                window.
               </p>
               <div className="section-actions">
                 <button
@@ -410,12 +433,14 @@ export function SettingsPage({
                 </button>
               </div>
             </section>
+            )}
 
+            {isAdmin && (
             <section className="modal-section">
               <h3>Access requests</h3>
               <p className="muted small">
                 {!canDecideAccess
-                  ? "Deciding requests needs the Super user flag on your own profile. Turn it on in Manage users."
+                  ? "Deciding requests needs the Admin flag on your own profile. Turn it on in Manage users."
                   : waitingRequests === 0
                     ? "Nobody is waiting to join Waypoint."
                     : `${waitingRequests} ${waitingRequests === 1 ? "person is" : "people are"} waiting to join Waypoint.`}
@@ -431,6 +456,7 @@ export function SettingsPage({
                 </div>
               )}
             </section>
+            )}
 
             <section className="modal-section">
               <h3>Types &amp; tags</h3>
@@ -462,11 +488,11 @@ export function SettingsPage({
 
             <WorkflowsSettingsSection designers={designers} workspaces={workspaces} socialConfig={socialConfig} />
 
-            <LinkedInSettingsSection channels={[...SOCIAL_CHANNELS]} />
+            {isAdmin && <LinkedInSettingsSection channels={[...SOCIAL_CHANNELS]} />}
 
-            <GoogleAnalyticsSettingsSection />
+            {isAdmin && <GoogleAnalyticsSettingsSection />}
 
-            <BasecampSettingsSection />
+            {isAdmin && <BasecampSettingsSection />}
 
             <section className="modal-section">
               <h3>Big Rocks</h3>
@@ -497,6 +523,7 @@ export function SettingsPage({
               </div>
             </section>
 
+            {isAdmin && (
             <section className="modal-section">
               <h3>Locations &amp; time zones</h3>
               <p className="muted small">
@@ -535,43 +562,7 @@ export function SettingsPage({
                 </button>
               </div>
             </section>
-
-            <section className="modal-section">
-              <h3>Public holidays</h3>
-              <p className="muted small">
-                Days off by country, or by location for a state holiday.
-                Everyone in a location a holiday covers shows as away that
-                day, on the Executive calendar and their team board. Opens
-                in a dedicated window.
-              </p>
-              {(() => {
-                const today = todayIso();
-                const next = publicHolidays
-                  .filter((h) => h.date >= today)
-                  .sort((a, b) => a.date.localeCompare(b.date))
-                  .slice(0, 4);
-                return next.length > 0 ? (
-                  <div className="hub-summary">
-                    {next.map((h) => (
-                      <span key={h.id} className="hub-summary-item" title={countryName(h.countryCode)}>
-                        <strong>{h.name}</strong> {h.countryCode} ·{" "}
-                        {new Date(`${h.date}T00:00:00`).toLocaleDateString(undefined, {
-                          day: "numeric",
-                          month: "short",
-                        })}
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="muted small">No upcoming public holidays have been added.</p>
-                );
-              })()}
-              <div className="section-actions">
-                <button className="primary" onClick={() => setManageHolidaysOpen(true)}>
-                  Manage public holidays →
-                </button>
-              </div>
-            </section>
+            )}
           </div>
         </section>
       )}
@@ -586,12 +577,13 @@ export function SettingsPage({
       {manageUsersOpen && (
         <ManageUsersModal
           designers={designers}
+          admins={admins}
           superUsers={superUsers}
           reviewers={reviewers}
           workspaces={workspaces}
           hubs={hubs}
           currentDesignerId={currentDesigner.id}
-          onUpdateDesignerSuperUser={onUpdateDesignerSuperUser}
+          onUpdateDesignerRoles={onUpdateDesignerRoles}
           onRenameDesigner={onRenameDesigner}
           onUpdateDesignerReviewer={onUpdateDesignerReviewer}
           onUpdateWorkspaceMembers={onUpdateWorkspaceMembers}
@@ -878,7 +870,7 @@ function slugifyHubId(name: string): string {
   );
 }
 
-// Super-user CRUD over the shared location list. One row per location with
+// Admin CRUD over the shared location list. One row per location with
 // its name, IANA zone and working hours editable in place, plus an add form.
 function ManageHubsModal({
   hubs,
@@ -1180,15 +1172,18 @@ function ProfilePhotoSection({
 
 type ManageUsersModalProps = {
   designers: Designer[];
+  admins: Designer[];
   superUsers: Designer[];
   reviewers: Designer[];
   workspaces: Workspace[];
   hubs: Hub[];
   currentDesignerId: string;
   onUpdateDesignerHub: (designerId: string, hubId: string) => Promise<void>;
-  onUpdateDesignerSuperUser: (
+  // Both flags go in every call, even when only one chip moved — see
+  // setDesignerRoles in src/firestore.ts for why.
+  onUpdateDesignerRoles: (
     designerId: string,
-    isSuperUser: boolean,
+    roles: { isAdmin: boolean; isSuperUser: boolean },
   ) => Promise<void>;
   onRenameDesigner: (designerId: string, name: string) => Promise<void>;
   onUpdateDesignerReviewer: (
@@ -1205,18 +1200,19 @@ type ManageUsersModalProps = {
 };
 
 // Dedicated sub-modal that opens on top of Settings. One row per designer,
-// with Role chips (Super user / Reviewer) stacked above the Teams chips
-// for every workspace. Replaces the trio of ManageSuperUsers /
+// with Role chips (Admin / Super user / Reviewer) stacked above the Teams
+// chips for every workspace. Replaces the trio of ManageSuperUsers /
 // ManageReviewers / ManageWorkspaces sections that used to live inline.
 function ManageUsersModal({
   designers,
+  admins,
   superUsers,
   reviewers,
   workspaces,
   hubs,
   currentDesignerId,
   onUpdateDesignerHub,
-  onUpdateDesignerSuperUser,
+  onUpdateDesignerRoles,
   onRenameDesigner,
   onUpdateDesignerReviewer,
   onUpdateWorkspaceMembers,
@@ -1241,7 +1237,7 @@ function ManageUsersModal({
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
-  // The starting password for the account, typed by the super user for
+  // The starting password for the account, typed by the admin for
   // this one person. Only asked for (and only sent) with an email.
   const [newPassword, setNewPassword] = useState("");
   // What the last add did, in a sentence: whether they got an account and
@@ -1261,6 +1257,10 @@ function ManageUsersModal({
       )
     : designers;
 
+  const adminIds = new Set(admins.map((d) => d.id));
+  // An admin is a super user too, but the chip isn't lit for them: Admin
+  // is the role they hold, and turning Super user off wouldn't take the
+  // access away. Demote them to Admin off / Super user on to get there.
   const superUserIds = new Set(superUsers.map((d) => d.id));
   const reviewerIds = new Set(reviewers.map((d) => d.id));
   const workspaceMembership = new Map(
@@ -1475,6 +1475,7 @@ function ManageUsersModal({
         )}
         {visibleDesigners.map((d) => {
           const isSelf = d.id === currentDesignerId;
+          const isAdminRow = adminIds.has(d.id);
           const isSuper = superUserIds.has(d.id);
           const isReviewerActive = reviewerIds.has(d.id);
           const isPlaceholder = d.id.startsWith("placeholder-");
@@ -1526,7 +1527,10 @@ function ManageUsersModal({
                       Hasn't signed in
                     </span>
                   )}
-                  {isSuper && <span className="manage-user-tag role">Super user</span>}
+                  {isAdminRow && <span className="manage-user-tag role">Admin</span>}
+                  {isSuper && !isAdminRow && (
+                    <span className="manage-user-tag role">Super user</span>
+                  )}
                   {isReviewerActive && (
                     <span className="manage-user-tag role">Reviewer</span>
                   )}
@@ -1545,7 +1549,7 @@ function ManageUsersModal({
                       {w.name}
                     </span>
                   ))}
-                  {!isSuper && !isReviewerActive && !hub && teams.length === 0 && (
+                  {!isAdminRow && !isSuper && !isReviewerActive && !hub && teams.length === 0 && (
                     <span className="muted small">No roles, location or teams</span>
                   )}
                 </span>
@@ -1563,21 +1567,50 @@ function ManageUsersModal({
               <div className="manage-user-chips">
                 <div className="manage-user-chip-group">
                   <span className="manage-user-chip-label">Role</span>
+                  {/* Admin and Super user are separate chips, and Admin is
+                      the larger of the two: granting it leaves the super
+                      user chip off, because an admin has that role anyway.
+                      Both flags are written on every click. */}
                   <button
                     type="button"
-                    className={`assignee-chip ${isSuper ? "active" : ""}`}
+                    className={`assignee-chip ${isAdminRow ? "active" : ""}`}
+                    onClick={() =>
+                      run(`admin:${d.id}`, () =>
+                        onUpdateDesignerRoles(d.id, {
+                          isAdmin: !isAdminRow,
+                          isSuperUser: isAdminRow ? isSuper : false,
+                        }),
+                      )
+                    }
+                    disabled={busyKey === `admin:${d.id}`}
+                    title={
+                      isSelf && isAdminRow
+                        ? "Remove admin status from yourself"
+                        : isAdminRow
+                          ? `Remove ${d.name} as an admin`
+                          : `Make ${d.name} an admin — users, access requests, the connected services and everything a super user can do`
+                    }
+                  >
+                    Admin
+                  </button>
+                  <button
+                    type="button"
+                    className={`assignee-chip ${isSuper && !isAdminRow ? "active" : ""}`}
                     onClick={() =>
                       run(`super:${d.id}`, () =>
-                        onUpdateDesignerSuperUser(d.id, !isSuper),
+                        onUpdateDesignerRoles(d.id, {
+                          isAdmin: false,
+                          isSuperUser: !(isSuper && !isAdminRow),
+                        }),
                       )
                     }
                     disabled={busyKey === `super:${d.id}`}
                     title={
-                      isSelf && isSuper
-                        ? "Remove super-user status from yourself"
+                      isAdminRow
+                        ? `${d.name} is an admin, so they already keep the shared setup. This makes them a super user instead.`
                         : isSuper
-                          ? `Remove ${d.name} as super user`
-                          : `Make ${d.name} a super user`
+                          ? `Remove ${d.name} as a super user`
+                          : `Make ${d.name} a super user — Types & tags, Workflows and Big Rocks`
                     }
                   >
                     Super user
@@ -1789,7 +1822,7 @@ function OutlookAddInSection() {
 }
 
 // Manage users → a user's editor: the name on their profile. It's what
-// shows on their avatar, in pickers and on their comments, so a super user
+// shows on their avatar, in pickers and on their comments, so an admin
 // can correct it without the person having to sign up again.
 function RenameUserField({
   name,

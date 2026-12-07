@@ -59,9 +59,10 @@ type Props = {
   // The team's Big Rocks, for the post's own rock tags.
   bigRocks: BigRock[];
   // The LinkedIn connection and the pages' statistics. Publishing straight
-  // to a page is offered to super users once a page admin has connected.
+  // to a page is offered to admins once someone who administers the
+  // LinkedIn page has connected it.
   linkedIn: LinkedInData;
-  isSuperUser: boolean;
+  isAdmin: boolean;
   onCancel: () => void;
   onSave: (post: SocialPost) => void;
   onDelete?: () => void;
@@ -103,7 +104,7 @@ export function SocialPostModal({
   workspaces,
   bigRocks,
   linkedIn,
-  isSuperUser,
+  isAdmin,
   onCancel,
   onSave,
   onDelete,
@@ -699,7 +700,7 @@ export function SocialPostModal({
                 . Edits here don't change the live post.
               </p>
             ) : null}
-            {alreadyLive && connected && isSuperUser && (
+            {alreadyLive && connected && isAdmin && (
               <div className="soc-publish-actions">
                 <button type="button" className="btn-mini" onClick={checkDeleted} disabled={releasing}>
                   {releasing ? "Checking LinkedIn…" : "Deleted it on LinkedIn? Publish again"}
@@ -719,7 +720,7 @@ export function SocialPostModal({
                 LinkedIn confirms the post is gone. It's back to Ready and can be published again.
               </p>
             )}
-            {alreadyLive ? null : connected && isSuperUser ? (
+            {alreadyLive ? null : connected && isAdmin ? (
               <div className="soc-direct">
                 <div className="soc-direct-file">
                   <input
@@ -872,14 +873,14 @@ export function SocialPostModal({
               </div>
             ) : connected ? (
               <p className="field-hint">
-                A super user can publish this straight to the {pageName || "LinkedIn"} page from
+                An admin can publish this straight to the {pageName || "LinkedIn"} page from
                 here. Otherwise post it by hand below.
               </p>
             ) : null}
 
             {!alreadyLive && (
-              <details className="soc-manual" open={!(connected && isSuperUser) || undefined}>
-                <summary>{connected && isSuperUser ? "Or post it by hand" : "Post it by hand"}</summary>
+              <details className="soc-manual" open={!(connected && isAdmin) || undefined}>
+                <summary>{connected && isAdmin ? "Or post it by hand" : "Post it by hand"}</summary>
                 <div className="soc-publish-actions">
                   <button
                     type="button"

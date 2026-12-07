@@ -1,5 +1,5 @@
 // The app's side of Google Analytics (functions/src/googleAnalytics.ts):
-// which GA4 properties to read, the call a super user can make to read
+// which GA4 properties to read, the call an admin can make to read
 // them now, and the documents the functions write for everyone to see.
 // The app never talks to Google itself.
 

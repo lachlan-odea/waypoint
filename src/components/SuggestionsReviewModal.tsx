@@ -21,7 +21,7 @@ function when(iso: string): string {
   return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
-// Super-user review of what people have sent from Settings → Suggest a
+// Admin review of what people have sent from Settings → Suggest a
 // feature: newest first, open ones by default, each with its status
 // changeable in place, a note on the decision, and a remove.
 export function SuggestionsReviewModal({ suggestions, onUpdate, onDelete, onClose }: Props) {

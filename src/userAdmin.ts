@@ -1,12 +1,12 @@
 // The app's side of adding someone to Waypoint outright
-// (functions/src/users.ts): one call a super user can make from Manage
+// (functions/src/users.ts): one call an admin can make from Manage
 // users, which creates the person's Firebase Auth account on the starting
-// password the super user typed, their /designers profile — so they're a
+// password the admin typed, their /designers profile — so they're a
 // member the moment it exists — and the email that tells them. The
 // password is passed straight through and kept nowhere in the app.
 //
 // It has to be a Cloud Function: the web SDK can only create an account
-// by signing in as it, which would sign the super user out.
+// by signing in as it, which would sign the admin out.
 
 import { getFunctions, httpsCallable, type FunctionsError } from "firebase/functions";
 import { firebaseApp } from "./firebase";
@@ -23,7 +23,7 @@ export type CreatedUser = {
 };
 
 // Throws with the function's own sentence (already-exists, a bad address,
-// not a super user), which the caller can show as it is.
+// not an admin), which the caller can show as it is.
 export async function createWaypointUser(
   name: string,
   email: string,

@@ -8,7 +8,7 @@
 // service account, so the set-up is to give that account the Viewer role
 // on each GA4 property (Admin → Property access management) and to switch
 // on the Google Analytics Data API for the Firebase project. Which
-// properties to read is /settings/googleAnalytics, edited by super users in
+// properties to read is /settings/googleAnalytics, edited by admins in
 // Settings → Google Analytics, which also shows the account's address once
 // a first read has been tried.
 //
@@ -21,7 +21,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import * as logger from "firebase-functions/logger";
 import { getFirestore } from "firebase-admin/firestore";
 import { GoogleAuth } from "google-auth-library";
-import { ALLOWED_ORIGINS, SUPER_USER_EMAILS } from "./linkedin";
+import { ALLOWED_ORIGINS, ADMIN_EMAILS, isAdminDoc } from "./linkedin";
 
 const REGION = "us-central1";
 const API = "https://analyticsdata.googleapis.com/v1beta";
@@ -62,16 +62,16 @@ const HIDDEN_PAGE_TITLES = ["Newsletter Subscription"];
 
 // ── Who may run it ─────────────────────────────────────────────────────
 
-async function requireSuperUser(req: CallableRequest<unknown>): Promise<void> {
+async function requireAdmin(req: CallableRequest<unknown>): Promise<void> {
   const auth = req.auth;
   if (!auth || auth.token.firebase?.sign_in_provider === "anonymous") {
     throw new HttpsError("unauthenticated", "Sign in to Waypoint first.");
   }
   const snap = await db().collection("designers").doc(auth.uid).get();
-  const designer = (snap.data() ?? {}) as { isSuperUser?: boolean };
+  const designer = (snap.data() ?? {}) as { isAdmin?: boolean; isSuperUser?: boolean };
   const email = String(auth.token.email ?? "").toLowerCase();
-  if (designer.isSuperUser !== true && !SUPER_USER_EMAILS.includes(email)) {
-    throw new HttpsError("permission-denied", "Only super users can read Google Analytics from Waypoint.");
+  if (!isAdminDoc(designer) && !ADMIN_EMAILS.includes(email)) {
+    throw new HttpsError("permission-denied", "Only admins can read Google Analytics from Waypoint.");
   }
 }
 
@@ -307,7 +307,7 @@ async function syncAll(): Promise<SyncSummary> {
 export const googleAnalyticsSyncNow = onCall(
   { region: REGION, cors: ALLOWED_ORIGINS, invoker: "public", timeoutSeconds: 120 },
   async (req) => {
-    await requireSuperUser(req);
+    await requireAdmin(req);
     const sites = await configuredSites();
     if (sites.length === 0) {
       // Still record the service account, so Settings can show which

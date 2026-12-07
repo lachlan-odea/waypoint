@@ -1,7 +1,7 @@
 import type { Suggestion, SuggestionKind, SuggestionStatus } from "./types";
 
 // Labels and helpers for the suggestions sent from Settings → Suggest a
-// feature, shared by the form, the super-user review list and Settings.
+// feature, shared by the form, the admin review list and Settings.
 // Keep SUGGESTION_KIND_LABELS in step with the copy in
 // functions/src/index.ts (notifySuggestion).
 export const SUGGESTION_KIND_LABELS: Record<SuggestionKind, string> = {

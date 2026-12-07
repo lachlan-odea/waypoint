@@ -18,7 +18,7 @@ type Props = {
   linkedIn: LinkedInData;
   // The calendar's posts, to name the one each LinkedIn post belongs to.
   posts: SocialPost[];
-  isSuperUser: boolean;
+  isAdmin: boolean;
   // The calendar's channel filter ("" for every channel) and search box.
   channelFilter: string;
   query: string;
@@ -59,7 +59,7 @@ function signed(n: number): string {
 export function LinkedInPerformance({
   linkedIn,
   posts,
-  isSuperUser,
+  isAdmin,
   channelFilter,
   query,
   onOpenPost,
@@ -133,9 +133,9 @@ export function LinkedInPerformance({
         <p className="muted">
           Once someone who administers the company page connects it, this tab shows the page's followers,
           its last 30 days and how every post has done.{" "}
-          {isSuperUser
+          {isAdmin
             ? "Connect it from Settings → LinkedIn."
-            : "A super user connects it from Settings → LinkedIn."}
+            : "An admin connects it from Settings → LinkedIn."}
         </p>
       </div>
     );
@@ -164,7 +164,7 @@ export function LinkedInPerformance({
           Organic results from LinkedIn for the last 12 months, refreshed every night.
           {status.lastSyncAt ? ` Last read ${when(status.lastSyncAt)}.` : " Not read yet."}
         </p>
-        {isSuperUser && (
+        {isAdmin && (
           <button type="button" className="btn-mini" onClick={syncNow} disabled={syncing}>
             {syncing ? "Reading LinkedIn…" : "Refresh now"}
           </button>
@@ -176,8 +176,8 @@ export function LinkedInPerformance({
       {orgIds.length === 0 && (
         <p className="muted">
           {channelFilter
-            ? `The ${channelFilter} channel isn't linked to a LinkedIn page. A super user links channels to pages in Settings → LinkedIn.`
-            : "No channel is linked to a LinkedIn page yet. A super user links them in Settings → LinkedIn."}
+            ? `The ${channelFilter} channel isn't linked to a LinkedIn page. An admin links channels to pages in Settings → LinkedIn.`
+            : "No channel is linked to a LinkedIn page yet. An admin links them in Settings → LinkedIn."}
         </p>
       )}
 
@@ -199,7 +199,7 @@ export function LinkedInPerformance({
             ) : !page ? (
               <p className="muted">
                 Nothing has been read for this page yet.{" "}
-                {isSuperUser ? "Use Refresh now, or wait for tonight's run." : "It fills in overnight."}
+                {isAdmin ? "Use Refresh now, or wait for tonight's run." : "It fills in overnight."}
               </p>
             ) : (
               <>

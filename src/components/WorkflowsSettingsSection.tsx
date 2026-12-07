@@ -9,7 +9,7 @@ type Props = {
   socialConfig: SocialConfig;
 };
 
-// The Workflows card in Settings → Workspace admin, and the editor it
+// The Workflows card in Settings → Shared setup, and the editor it
 // opens. Keeps its own subscription: nothing else in the app reads the
 // workflows, which are run by a Cloud Function, not here.
 export function WorkflowsSettingsSection({ designers, workspaces, socialConfig }: Props) {

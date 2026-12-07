@@ -35,14 +35,14 @@ export const BRANDS = [
   "No brand",
 ] as const;
 
-// Bootstrap super users. Anyone whose Firebase Auth email matches an entry
-// here is treated as a super user regardless of the `isSuperUser` flag on
-// their Designer doc — this guarantees there's always at least one person
-// who can grant the flag to others from the Settings UI. Designers can also
-// be promoted at runtime via the Super users section in Settings (writes
-// /designers/{uid}.isSuperUser to true). The reviewer pool and the
-// "Manage workspaces" admin section are both gated on super-user status.
-export const SUPER_USER_EMAILS = [
+// Bootstrap admins. Anyone whose Firebase Auth email matches an entry here
+// is treated as an admin regardless of the `isAdmin` flag on their Designer
+// doc — this guarantees there's always at least one person who can grant
+// the flag to others from the Settings UI. Designers are promoted at
+// runtime from Manage users in Settings (writes /designers/{uid}.isAdmin).
+// Firestore rules trust only the stored flag, so a bootstrap admin still
+// needs it set to see confidential projects or decide access requests.
+export const ADMIN_EMAILS = [
   "lachlan.odea@wisetechglobal.com",
 ] as const;
 
@@ -52,7 +52,7 @@ export const SUPER_USER_EMAILS = [
 export const ALLOWED_EMAIL_DOMAIN = "wisetechglobal.com";
 
 // How short a password Firebase will take. Manage users (the starting
-// password a super user gives a new account), the change-password screen
+// password an admin gives a new account), the change-password screen
 // and Settings all check it before asking Firebase; keep in step with
 // MIN_PASSWORD_LENGTH in functions/src/users.ts.
 export const MIN_PASSWORD_LENGTH = 6;
@@ -80,7 +80,7 @@ export const DEFAULT_WORKSPACE_ID = SEED_WORKSPACES[0].id;
 
 // The two offices we start with. Written into /hubs on first load the same
 // way SEED_WORKSPACES is, then managed from Settings → Locations & time
-// zones — super users can add, rename, retime or remove any of them, and the
+// zones — admins can add, rename, retime or remove any of them, and the
 // change lands in everyone's sidebar. This list only supplies the initial
 // pair, so editing a seeded hub in the UI sticks; it won't be reset on the
 // next boot.

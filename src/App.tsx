@@ -39,7 +39,7 @@ import {
   setDesignerPhotoUrl as firestoreSetDesignerPhotoUrl,
   setDesignerEmailAlerts as firestoreSetDesignerEmailAlerts,
   setDesignerReviewer as firestoreSetDesignerReviewer,
-  setDesignerSuperUser as firestoreSetDesignerSuperUser,
+  setDesignerRoles as firestoreSetDesignerRoles,
   renameDesigner as firestoreRenameDesigner,
   setNotification as firestoreSetNotification,
   setProject as firestoreSetProject,
@@ -178,8 +178,8 @@ import {
   resolveSocialConfig,
   DEFAULT_WORKSPACE_ID,
   LIVE_EVENT_REQUESTS_WORKSPACE_ID,
-  SUPER_USER_EMAILS,
 } from "./constants";
+import { isAdminDesigner, isAdminUser, isSuperUserOrAdmin } from "./roles";
 import "./App.css";
 import "./pages.css";
 import "./help.css";
@@ -256,7 +256,7 @@ export default function App() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
   // The assistant's shared gateway connection (/settings/assistant), set
-  // up once by a super user from the panel.
+  // up once by an admin from the panel.
   const [assistantConnection, setAssistantConnection] = useState<AssistantConnection | null>(null);
   useEffect(() => {
     if (!sessionDesignerId) return;
@@ -368,7 +368,7 @@ export default function App() {
 
   // Watch Firebase auth state, then membership. A signed-in account is only
   // let in once it has a Designer doc at its UID (what Firestore rules call
-  // a member, and only a super user can create one): then the session
+  // a member, and only an admin can create one): then the session
   // designer id is set to that UID. Anyone else signed in is held at the
   // access request screen (accessUser). Signed out sets both to null. The
   // Login screen calls signIn/signUp directly and the resulting auth change
@@ -1086,23 +1086,27 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [myNotifications, sessionDesignerId]);
 
-  // Super users are admins: they manage teams, manage super users and
-  // reviewers, and see the by-designer analytics chart. SUPER_USER_EMAILS
-  // is the bootstrap so there's always at least one admin able to grant
-  // the flag to others.
-  const isSuperUser = useMemo(() => {
-    if (currentDesigner?.isSuperUser) return true;
-    const email = currentDesigner?.email?.toLowerCase();
-    return !!email && (SUPER_USER_EMAILS as readonly string[]).includes(email);
-  }, [currentDesigner]);
+  // Admins run Waypoint: they manage teams, grant the roles, decide access
+  // requests and see the by-designer analytics chart. ADMIN_EMAILS is the
+  // bootstrap so there's always at least one admin able to grant the flag
+  // to others. See src/roles.ts for the three roles.
+  const isAdmin = useMemo(() => isAdminUser(currentDesigner), [currentDesigner]);
+
+  // Super users are general users trusted with the shared setup — Types &
+  // tags, Workflows and Big Rocks. Admins are super users too, so this is
+  // the gate on those three and nothing else.
+  const isSuperUser = useMemo(
+    () => isSuperUserOrAdmin(currentDesigner),
+    [currentDesigner],
+  );
 
   // Who sees every confidential project. Firestore rules trust only the
-  // stored isSuperUser flag (not the SUPER_USER_EMAILS bootstrap), so the
-  // app asks the same question or its listener would be refused.
-  const seesAllConfidential = !!currentDesigner?.isSuperUser;
+  // stored flag (not the ADMIN_EMAILS bootstrap), so the app asks the same
+  // question or its listener would be refused.
+  const seesAllConfidential = isAdminDesigner(currentDesigner);
 
   // The confidential projects this person may see. Re-subscribes when they
-  // become (or stop being) a super user, who sees every one.
+  // become (or stop being) an admin, who sees every one.
   useEffect(() => {
     if (!sessionDesignerId) return;
     const unsubscribe = subscribeConfidentialProjects(
@@ -1112,7 +1116,7 @@ export default function App() {
       // The other listener's projects stay; just say which one failed.
       (err, listener) => {
         console.warn(
-          `Couldn't load confidential projects (${listener === "all" ? "all of them, as a super user" : "the ones assigned to you"})`,
+          `Couldn't load confidential projects (${listener === "all" ? "all of them, as an admin" : "the ones assigned to you"})`,
           err,
         );
       },
@@ -1123,11 +1127,11 @@ export default function App() {
     };
   }, [sessionDesignerId, seesAllConfidential]);
 
-  // Feature suggestions and bug reports, for Settings. Only super users
-  // review them, so only they subscribe; everyone else just sends.
+  // Feature suggestions and bug reports, for Settings. Only admins review
+  // them, so only they subscribe; everyone else just sends.
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   useEffect(() => {
-    if (!sessionDesignerId || !isSuperUser) return;
+    if (!sessionDesignerId || !isAdmin) return;
     const unsubscribe = subscribeSuggestions(setSuggestions, (err) => {
       console.warn("Couldn't load suggestions", err);
     });
@@ -1135,10 +1139,10 @@ export default function App() {
       unsubscribe();
       setSuggestions([]);
     };
-  }, [sessionDesignerId, isSuperUser]);
+  }, [sessionDesignerId, isAdmin]);
 
-  // Requests to join Waypoint, decided by super users in Settings. Only
-  // super users may read them (firestore.rules), so only they subscribe.
+  // Requests to join Waypoint, decided by admins in Settings. Only admins
+  // may read them (firestore.rules), so only they subscribe.
   // Gated on the stored flag the rules trust, like seesAllConfidential.
   const [accessRequests, setAccessRequests] = useState<AccessRequest[]>([]);
   useEffect(() => {
@@ -1152,20 +1156,22 @@ export default function App() {
     };
   }, [sessionDesignerId, seesAllConfidential]);
 
-  const superUsers = useMemo(() => {
-    if (!workspace) return [];
-    const bootstrap = new Set(
-      (SUPER_USER_EMAILS as readonly string[]).map((e) => e.toLowerCase()),
-    );
-    return workspace.designers.filter(
-      (d) =>
-        d.isSuperUser || (d.email && bootstrap.has(d.email.toLowerCase())),
-    );
-  }, [workspace]);
+  // The two role lists Manage users renders its chips from. Admins
+  // include the ADMIN_EMAILS bootstrap, so a bootstrap admin's chip is on
+  // before anyone has granted it. Super users are listed on the flag
+  // alone: admins get the role anyway and are shown as admins.
+  const admins = useMemo(
+    () => (workspace ? workspace.designers.filter(isAdminUser) : []),
+    [workspace],
+  );
+  const superUsers = useMemo(
+    () => (workspace ? workspace.designers.filter((d) => d.isSuperUser === true) : []),
+    [workspace],
+  );
 
   // Reviewers are a separate, independent role. They populate the Reviewer
   // picker on every project. No bootstrap — admins toggle the flag from
-  // Settings. A reviewer doesn't have to be a super user (and vice versa).
+  // Settings. A reviewer doesn't have to be an admin (and vice versa).
   const reviewers = useMemo(() => {
     if (!workspace) return [];
     return workspace.designers.filter((d) => d.isReviewer);
@@ -1641,7 +1647,7 @@ export default function App() {
       if (!project?.confidential) return [n];
       const canSee =
         project.assigneeIds.includes(n.recipientId) ||
-        !!workspace?.designers.find((d) => d.id === n.recipientId)?.isSuperUser;
+        isAdminDesigner(workspace?.designers.find((d) => d.id === n.recipientId));
       return canSee ? [{ ...n, snippet: "Confidential project" }] : [];
     });
     safe.forEach((n) => firestoreSetNotification(n).catch(writeError));
@@ -1757,7 +1763,7 @@ export default function App() {
   }
 
   // Added from Manage users and signing in for the first time: their
-  // password is the starting one a super user set and emailed to them, so
+  // password is the starting one an admin set and emailed to them, so
   // nothing else opens until they've chosen their own. Clearing the flag
   // (ForcePasswordChange) lets the profile's snapshot drop them straight
   // into the app.
@@ -2014,7 +2020,7 @@ export default function App() {
               <ProjectPage
                 key={routedProject.id}
                 project={routedProject}
-                isSuperUser={seesAllConfidential}
+                isAdmin={seesAllConfidential}
                 designers={workspace.designers}
                 reviewers={reviewers}
                 workspaces={availableWorkspaces}
@@ -2221,8 +2227,10 @@ export default function App() {
         ) : view === "settings" ? (
           <SettingsPage
             currentDesigner={currentDesigner}
+            isAdmin={isAdmin}
             isSuperUser={isSuperUser}
             designers={workspace.designers}
+            admins={admins}
             superUsers={superUsers}
             reviewers={reviewers}
             workspaces={availableWorkspaces}
@@ -2259,7 +2267,7 @@ export default function App() {
             onUpdatePhotoUrl={(url) =>
               firestoreSetDesignerPhotoUrl(currentDesigner.id, url)
             }
-            onUpdateDesignerSuperUser={firestoreSetDesignerSuperUser}
+            onUpdateDesignerRoles={firestoreSetDesignerRoles}
             onRenameDesigner={async (designerId, name) => {
               const was = workspace.designers.find((d) => d.id === designerId)?.name;
               await firestoreRenameDesigner(designerId, name);
@@ -2445,7 +2453,7 @@ export default function App() {
         ) : view === "commsDashboard" ? (
           <CommsDashboard
             socialPosts={socialPostsForUsage}
-            isSuperUser={isSuperUser}
+            isAdmin={isAdmin}
             onOpenSocialPost={openSocialPost}
             onOpenView={setView}
           />
@@ -2479,7 +2487,7 @@ export default function App() {
             onCreateHandled={() => setNewPostRequest(0)}
             exportRequest={exportRequest}
             onExportHandled={() => setExportRequest(0)}
-            isSuperUser={isSuperUser}
+            isAdmin={isAdmin}
           />
         ) : view === "events" ? (
           <EventsView
@@ -2504,7 +2512,7 @@ export default function App() {
             projects={workspace.projects}
             workspaces={availableWorkspaces}
             currentWorkspaceId={currentWorkspaceId}
-            isSuperUser={isSuperUser}
+            isAdmin={isAdmin}
             onOpenProject={openProject}
             onOpenSettings={() => setView("settings")}
           />
@@ -2951,7 +2959,7 @@ export default function App() {
         }}
         onApplyAction={applyAssistantAction}
         connection={assistantConnection}
-        canConfigure={isSuperUser}
+        canConfigure={isAdmin}
         onSaveConnection={(c) => saveAssistantConnection(c, currentDesigner.id)}
         onRemoveConnection={removeAssistantConnection}
         onClose={() => setAssistantOpen(false)}

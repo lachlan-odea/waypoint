@@ -1,5 +1,5 @@
 // The app's side of the Basecamp connector (functions/src/basecamp.ts): the
-// calls a super user can make, and the documents the functions write for
+// calls an admin can make, and the documents the functions write for
 // everyone to read. Nothing here ever holds Basecamp's token; that stays in
 // /basecampPrivate, which the Firestore rules close to clients.
 
@@ -11,7 +11,7 @@ import { db, firebaseApp, firebaseConfig } from "./firebase";
 const REGION = "us-central1";
 const functions = getFunctions(firebaseApp, REGION);
 
-// The address Basecamp sends the super user back to after its consent
+// The address Basecamp sends the admin back to after its consent
 // screen. It has to be the redirect URI of the integration registered at
 // launchpad.37signals.com/integrations.
 export const BASECAMP_REDIRECT_URL = `https://${REGION}-${firebaseConfig.projectId}.cloudfunctions.net/basecampAuthCallback`;

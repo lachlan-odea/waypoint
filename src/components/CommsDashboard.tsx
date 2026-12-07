@@ -18,14 +18,14 @@ import { WebsiteCommsSection } from "./WebsiteInsights";
 
 type Props = {
   socialPosts: SocialPost[];
-  isSuperUser: boolean;
+  isAdmin: boolean;
   onOpenSocialPost: (id: string) => void;
   onOpenView: (view: SidebarView) => void;
 };
 
 const OPEN_STATUSES = ["draft", "pending", "scheduled"];
 
-export function CommsDashboard({ socialPosts, isSuperUser, onOpenSocialPost, onOpenView }: Props) {
+export function CommsDashboard({ socialPosts, isAdmin, onOpenSocialPost, onOpenView }: Props) {
   const today = todayIso();
   const in7 = shiftIso(today, 7);
   const month = today.slice(0, 7);
@@ -164,7 +164,7 @@ export function CommsDashboard({ socialPosts, isSuperUser, onOpenSocialPost, onO
       <LinkedInAnalyticsSection socialPosts={socialPosts} from={shiftIso(today, -30)} to={today} rangeLabel="in the last 30 days" />
 
       {/* ── Websites ──────────────────────────────────────────────────── */}
-      <WebsiteCommsSection isSuperUser={isSuperUser} onOpenSettings={() => onOpenView("settings")} />
+      <WebsiteCommsSection isAdmin={isAdmin} onOpenSettings={() => onOpenView("settings")} />
     </div>
   );
 }

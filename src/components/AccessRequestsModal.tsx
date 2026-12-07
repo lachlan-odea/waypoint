@@ -31,7 +31,7 @@ function isUnclaimedProfile(d: Designer): boolean {
   return d.id.startsWith("placeholder-") || d.id.startsWith("d-");
 }
 
-// Super-user review of who has asked to join Waypoint. Approving creates
+// Admin review of who has asked to join Waypoint. Approving creates
 // the person's profile (or hands them a placeholder's, with its projects,
 // teams and roles), which is what lets them in; declining keeps the
 // request so they see the answer; removing it lets them ask again.

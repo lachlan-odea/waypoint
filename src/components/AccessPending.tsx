@@ -9,7 +9,7 @@ import "../login.css";
 
 // What someone signed in without a Waypoint profile sees. Firestore lets
 // them read nothing but their own profile and access request, so this is
-// the whole app for them until a super user approves:
+// the whole app for them until an admin approves:
 //
 //   1. Verify the email address (the rules only take a request from a
 //      verified address, so nobody can ask as someone else).

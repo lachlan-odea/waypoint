@@ -94,7 +94,7 @@ export function ProjectCard({
         </span>
       </div>
       {project.confidential && (
-        <span className="card-confidential" title="Confidential: only its assignees and super users can see it">
+        <span className="card-confidential" title="Confidential: only its assignees and admins can see it">
           <Icon name="lock" size={11} /> Confidential
         </span>
       )}

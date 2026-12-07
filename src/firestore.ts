@@ -53,7 +53,7 @@ const designersCol = () => collection(db, "designers");
 const workspacesCol = () => collection(db, "workspaces");
 const projectsCol = () => collection(db, "projects");
 // Confidential projects live apart so Firestore rules can keep them from
-// everyone but their assignees and super users (see firestore.rules).
+// everyone but their assignees and admins (see firestore.rules).
 const confidentialProjectsCol = () => collection(db, "confidentialProjects");
 const projectCol = (p: Pick<Project, "confidential">) =>
   p.confidential ? confidentialProjectsCol() : projectsCol();
@@ -233,7 +233,7 @@ async function newDesignerProfile(id: string, name: string, email: string): Prom
 
 // Admin-created placeholder designer. Lives in /designers under a
 // "placeholder-…" id so the person shows up in pickers / team rosters
-// immediately. When the real person requests access, the super user who
+// immediately. When the real person requests access, the admin who
 // approves it links the request to this profile, and stageProfileClaim
 // re-keys the doc + every reference to their Firebase UID.
 export async function createPlaceholderDesigner(
@@ -275,7 +275,7 @@ export async function deleteDesigner(id: string): Promise<void> {
 // designer doc at their UID from the old one (name, colour, roles, hub, as
 // set up in advance), rewrites every project's assigneeIds and comment
 // likes, every team's member list and every notification that reference
-// the old ID, and deletes the old doc. Run by a super user, since only
+// the old ID, and deletes the old doc. Run by an admin, since only
 // they may create designer profiles; nothing is written until the caller
 // commits, so a failure leaves everything as it was.
 async function stageProfileClaim(
@@ -349,7 +349,7 @@ async function stageProfileClaim(
 }
 
 // ── Access requests ────────────────────────────────────────────────────
-// Someone without a profile asks to be let in; a super user decides. See
+// Someone without a profile asks to be let in; an admin decides. See
 // AccessRequest in types.ts and /accessRequests in firestore.rules.
 const accessRequestsCol = () => collection(db, "accessRequests");
 
@@ -381,7 +381,7 @@ export async function createAccessRequest(uid: string, name: string, email: stri
   await setDoc(doc(accessRequestsCol(), uid), data);
 }
 
-// Every request, for super users in Settings.
+// Every request, for admins in Settings.
 export function subscribeAccessRequests(
   onChange: (requests: AccessRequest[]) => void,
   onError: (err: Error) => void,
@@ -467,10 +467,10 @@ export async function deleteProject(p: Pick<Project, "id" | "confidential">): Pr
 }
 
 // The confidential projects this person may see. Two listeners, merged:
-// the ones they're assigned to (everyone has this one), and for a super user
+// the ones they're assigned to (everyone has this one), and for an admin
 // every one. Each query has to say what it asks for, because Firestore
 // refuses a listener that could return a document the rules wouldn't let
-// this person read. Kept separate so a failure of the super-user listener
+// this person read. Kept separate so a failure of the admin listener
 // can never hide someone's own projects; each failure is reported with the
 // listener's name.
 export function subscribeConfidentialProjects(
@@ -571,24 +571,29 @@ export async function clearMustChangePassword(): Promise<void> {
   await setDoc(doc(designersCol(), uid), { mustChangePassword: false }, { merge: true });
 }
 
-// Flip the super-user flag on a designer doc. Gated to existing super users
-// at the UI layer; the Firestore rules currently allow any signed-in user to
-// write to a designer doc, so this is trust-based and would need a stricter
-// rule if we ever opened the workspace to untrusted users.
-export async function setDesignerSuperUser(
+// Set someone's role on their designer doc. Admins only — the Firestore
+// rules hold that for both keys, since either one widens what the person
+// can reach.
+//
+// Both keys go in every time, even when only one chip moved. A profile
+// written before the 3.28.0 rename has no isAdmin key and its isSuperUser
+// still means admin (isAdminDesigner in src/roles.ts); writing both is
+// what retires that reading for this profile, so granting the new, lighter
+// super-user role can never be mistaken for granting admin.
+export async function setDesignerRoles(
   designerId: string,
-  isSuperUser: boolean,
+  roles: { isAdmin: boolean; isSuperUser: boolean },
 ): Promise<void> {
   await setDoc(
     doc(designersCol(), designerId),
-    { isSuperUser },
+    { isAdmin: roles.isAdmin, isSuperUser: roles.isSuperUser },
     { merge: true },
   );
 }
 
 // Change the name on someone's profile, and the initials on their avatar
-// with it. Offered to super users in Manage users; same trust model as
-// setDesignerSuperUser.
+// with it. Offered to admins in Manage users; same trust model as
+// setDesignerRoles.
 export async function renameDesigner(designerId: string, name: string): Promise<void> {
   const trimmed = name.trim().replace(/\s+/g, " ");
   if (!trimmed) throw new Error("A name is required.");
@@ -602,7 +607,7 @@ export async function renameDesigner(designerId: string, name: string): Promise<
 }
 
 // Flip the reviewer flag on a designer doc. Same trust model as
-// setDesignerSuperUser — gated by the UI, not Firestore rules.
+// setDesignerRoles — gated by the UI, not Firestore rules.
 export async function setDesignerReviewer(
   designerId: string,
   isReviewer: boolean,
@@ -682,8 +687,8 @@ export async function applyDeskItemChanges(
 
 // ── Locations & time zones ─────────────────────────────────────────────
 // Shared config, not per-user: a hub added here shows up in everybody's
-// sidebar. Writes are gated to super users at the UI layer, same trust model
-// as setDesignerSuperUser.
+// sidebar. Writes are gated to admins at the UI layer, same trust model
+// as setDesignerRoles.
 
 export async function setHub(hub: Hub): Promise<void> {
   await setDoc(doc(hubsCol(), hub.id), hub);
