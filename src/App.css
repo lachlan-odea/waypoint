@@ -11856,3 +11856,31 @@ a.ex-row {
   border-color: transparent;
   color: var(--wp-status-blocked-fg);
 }
+
+/* Settings → Your location: pick a shared location, or enter a city and country. */
+.my-location-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+.my-location-or {
+  margin: 12px 0 6px;
+}
+.my-location-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+.my-location-form .field {
+  margin: 0;
+  min-width: 0;
+}
+.my-location-form select,
+.my-location-form input {
+  width: 100%;
+  min-width: 0;
+}
+.manage-hub-main .manage-hub-country {
+  flex: 0 1 150px;
+}

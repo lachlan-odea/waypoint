@@ -29,6 +29,8 @@ import {
   timeZoneOffsetLabel,
 } from "../timezones";
 import { Icon } from "./Icon";
+import { MyLocationSection } from "./MyLocationSection";
+import { countryName, countryOptions, hubPlace } from "../countries";
 import {
   ALLOWED_EMAIL_DOMAIN,
   MIN_PASSWORD_LENGTH,
@@ -187,8 +189,6 @@ export function SettingsPage({
   const openSuggestions = suggestions.filter(isOpenSuggestion).length;
   const waitingRequests = accessRequests.filter((r) => r.status === "pending").length;
 
-  const myHub = hubs.find((h) => h.id === currentDesigner.hubId);
-
   async function savePassword() {
     setError(null);
     if (nextPassword.length < MIN_PASSWORD_LENGTH) {
@@ -226,14 +226,14 @@ export function SettingsPage({
               Signed in as <strong>{currentDesigner.name}</strong>
               {currentDesigner.email ? ` · ${currentDesigner.email}` : ""}
             </p>
-            <p className="muted small">
-              {myHub
-                ? `Your location is ${myHub.name} (${myHub.timeZone}) — local time ${hubClock(myHub)}.`
-                : hubs.length > 0
-                  ? "You haven't been assigned a location yet, so teammates can't tell what time it is where you are. A super user can set one from Manage users."
-                  : "No locations have been set up yet."}
-            </p>
           </section>
+
+          <MyLocationSection
+            currentDesigner={currentDesigner}
+            hubs={hubs}
+            onSaveHub={onSaveHub}
+            onUpdateDesignerHub={onUpdateDesignerHub}
+          />
 
           <ProfilePhotoSection
             currentDesigner={currentDesigner}
@@ -488,8 +488,10 @@ export function SettingsPage({
               <h3>Locations &amp; time zones</h3>
               <p className="muted small">
                 Locations are shared — adding one puts a live clock in every
-                teammate's sidebar. Assign people to a location from Manage
-                users. Opens in a dedicated window.
+                teammate's sidebar. Everyone sets their own under Your
+                location, as a city and country; here you can rename one,
+                give it its country, fix its time zone or remove it. Opens
+                in a dedicated window.
               </p>
               {hubs.length > 0 && (
                 <div className="hub-summary">
@@ -497,7 +499,7 @@ export function SettingsPage({
                       editable table below stays alphabetical — that one is
                       for finding a location, not reading the time. */}
                   {sortHubsByOffset(hubs).map((h) => (
-                    <span key={h.id} className="hub-summary-item">
+                    <span key={h.id} className="hub-summary-item" title={h.countryCode ? countryName(h.countryCode) : "No country set"}>
                       <strong>{h.name}</strong> {hubClock(h)}
                     </span>
                   ))}
@@ -645,7 +647,8 @@ function HubRow({
       setName(hub.name);
       return;
     }
-    if (trimmed !== hub.name) void onPatch({ name: trimmed });
+    // The name is the city: keep the two in step.
+    if (trimmed !== hub.name) void onPatch({ name: trimmed, city: trimmed });
   }
 
   function commitHours() {
@@ -684,6 +687,22 @@ function HubRow({
           disabled={busy}
           aria-label={`Name for ${hub.name}`}
         />
+        <select
+          className="manage-hub-country"
+          value={hub.countryCode ?? ""}
+          onChange={(e) =>
+            void onPatch({ countryCode: e.target.value, city: hub.city || hub.name })
+          }
+          disabled={busy}
+          aria-label={`Country for ${hub.name}`}
+        >
+          <option value="">Country…</option>
+          {countryOptions().map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.name}
+            </option>
+          ))}
+        </select>
         <select
           value={hub.timeZone}
           onChange={(e) => void onPatch({ timeZone: e.target.value })}
@@ -783,6 +802,7 @@ function ManageHubsModal({
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
+  const [newCountry, setNewCountry] = useState("");
   const [newZone, setNewZone] = useState(() => localTimeZone());
 
   // Enumerated once — the IANA list runs to ~400 entries and never changes
@@ -813,7 +833,7 @@ function ManageHubsModal({
       setError(`"${newZone}" isn't a time zone this browser recognises.`);
       return;
     }
-    const id = slugifyHubId(name);
+    const id = slugifyHubId(newCountry ? `${name} ${newCountry}` : name);
     if (hubs.some((h) => h.id === id)) {
       setError(`A location called "${name}" already exists.`);
       return;
@@ -822,6 +842,8 @@ function ManageHubsModal({
       onSaveHub({
         id,
         name,
+        city: name,
+        ...(newCountry ? { countryCode: newCountry } : {}),
         timeZone: newZone,
         workStartHour: DEFAULT_WORK_START_HOUR,
         workEndHour: DEFAULT_WORK_END_HOUR,
@@ -881,7 +903,7 @@ function ManageHubsModal({
                 <input
                   autoFocus
                   type="text"
-                  placeholder="Location name, e.g. London"
+                  placeholder="City, e.g. London"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   onKeyDown={(e) => {
@@ -890,6 +912,19 @@ function ManageHubsModal({
                   }}
                   disabled={busyKey === "create"}
                 />
+                <select
+                  value={newCountry}
+                  onChange={(e) => setNewCountry(e.target.value)}
+                  disabled={busyKey === "create"}
+                  aria-label="Country"
+                >
+                  <option value="">Country…</option>
+                  {countryOptions().map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
                 <select
                   value={newZone}
                   onChange={(e) => setNewZone(e.target.value)}
@@ -1486,7 +1521,7 @@ function ManageUsersModal({
                           title={
                             active
                               ? `Clear ${d.name}'s location`
-                              : `Put ${d.name} in ${h.name} (${h.timeZone})`
+                              : `Put ${d.name} in ${hubPlace(h)} (${h.timeZone})`
                           }
                         >
                           {h.name}
