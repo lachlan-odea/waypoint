@@ -70,6 +70,7 @@ export function HubClocks({ hubs, myHubId, collapsed }: Props) {
         // can't reconstruct from a truncated label into the tooltip.
         const tooltip = [
           hub.name,
+          isMine ? "your location" : "",
           hub.timeZone,
           gap,
           atWork ? "" : "outside working hours",
@@ -84,12 +85,13 @@ export function HubClocks({ hubs, myHubId, collapsed }: Props) {
             }`}
             title={tooltip}
           >
-            <span className="hub-clock-name">
-              {hub.name}
-              {isMine ? " · you" : ""}
-            </span>
+            <span className="hub-clock-name">{hub.name}</span>
             <span className="hub-clock-meta">
               <span className="hub-clock-time">{hubClock(hub, now)}</span>
+              {/* "you" sits under the time, where the other clocks say
+                  how far off they are, so it never costs the name room:
+                  "Sydney, AU · you" was cut to "Sydney, AU ·…". */}
+              {isMine && <span className="hub-clock-gap hub-clock-you">you</span>}
               {gap && <span className="hub-clock-gap">{gap}</span>}
             </span>
           </div>

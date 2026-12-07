@@ -11904,3 +11904,12 @@ a.ex-row {
   border-style: dashed;
   background: transparent;
 }
+
+/* Your own clock: "you" under the time, in the clock's accent. */
+.hub-clock-you {
+  color: var(--primary);
+  font-weight: 600;
+}
+.sidebar .hub-clock-gap.hub-clock-you {
+  color: var(--wtg-periwinkle);
+}
