@@ -25,7 +25,7 @@ type Props = {
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
-// Settings → Public holidays, for super users: the days off that apply
+// Settings → Public holidays, for admins: the days off that apply
 // where people are. A holiday is a date, a name and a country, optionally
 // narrowed to some of that country's locations (a state holiday). People
 // in a location it covers show as away that day, on the Executive

@@ -25,7 +25,7 @@ const keyOf = (h: LookupHoliday) => `${h.date}|${h.name.toLowerCase()}`;
 // Settings → Public holidays → Import: look a country's year up on
 // Calendarific and pick which holidays to add. Nationwide ones are ticked
 // to start with. A state or regional one names its states, which Waypoint
-// can't match to a location by itself, so the super user says which
+// can't match to a location by itself, so the admin says which
 // locations observe it; one with no location chosen isn't imported.
 export function HolidayImportPanel({ holidays, hubs, usedCountries, otherCountries, onAdd, onImported }: Props) {
   const thisYear = Number(todayIso().slice(0, 4));

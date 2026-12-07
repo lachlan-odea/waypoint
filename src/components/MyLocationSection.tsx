@@ -22,7 +22,7 @@ type Props = {
 // themselves: pick a location the team already has, or enter a city and
 // country. A new place becomes a shared location that the next person
 // there can pick; the same city entered twice lands on the one location.
-// It gets no sidebar clock unless a super user gives it one. The country is stored as an ISO code,
+// It gets no sidebar clock unless an admin gives it one. The country is stored as an ISO code,
 // which is what public holidays will be looked up by.
 export function MyLocationSection({ currentDesigner, hubs, onSaveHub, onUpdateDesignerHub }: Props) {
   const myHub = hubs.find((h) => h.id === currentDesigner.hubId);

@@ -123,7 +123,7 @@ type Props = {
   onDeleteHub: (hubId: string) => Promise<void>;
   onUpdateDesignerHub: (designerId: string, hubId: string) => Promise<void>;
   // Public holidays by country or location. Everyone's calendar reads
-  // them; super users add and remove them from here.
+  // them; admins add and remove them from here.
   publicHolidays: PublicHoliday[];
   onAddPublicHoliday: (draft: PublicHolidayDraft) => Promise<void>;
   onDeletePublicHoliday: (id: string) => Promise<void>;
@@ -248,13 +248,6 @@ export function SettingsPage({
             <p className="muted small">
               Signed in as <strong>{currentDesigner.name}</strong>
               {currentDesigner.email ? ` · ${currentDesigner.email}` : ""}
-            </p>
-            <p className="muted small">
-              {myHub
-                ? `Your location is ${myHub.name} (${myHub.timeZone}) — local time ${hubClock(myHub)}.`
-                : hubs.length > 0
-                  ? "You haven't been assigned a location yet, so teammates can't tell what time it is where you are. An admin can set one from Manage users."
-                  : "No locations have been set up yet."}
             </p>
           </section>
 
@@ -559,6 +552,45 @@ export function SettingsPage({
                   onClick={() => setManageHubsOpen(true)}
                 >
                   Manage locations →
+                </button>
+              </div>
+            </section>
+            )}
+
+            {isAdmin && (
+            <section className="modal-section">
+              <h3>Public holidays</h3>
+              <p className="muted small">
+                Days off by country, or by location for a state holiday.
+                Everyone in a location a holiday covers shows as away that
+                day, on the Executive calendar and their team board. Opens
+                in a dedicated window.
+              </p>
+              {(() => {
+                const today = todayIso();
+                const next = publicHolidays
+                  .filter((h) => h.date >= today)
+                  .sort((a, b) => a.date.localeCompare(b.date))
+                  .slice(0, 4);
+                return next.length > 0 ? (
+                  <div className="hub-summary">
+                    {next.map((h) => (
+                      <span key={h.id} className="hub-summary-item" title={countryName(h.countryCode)}>
+                        <strong>{h.name}</strong> {h.countryCode} ·{" "}
+                        {new Date(`${h.date}T00:00:00`).toLocaleDateString(undefined, {
+                          day: "numeric",
+                          month: "short",
+                        })}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="muted small">No upcoming public holidays have been added.</p>
+                );
+              })()}
+              <div className="section-actions">
+                <button className="primary" onClick={() => setManageHolidaysOpen(true)}>
+                  Manage public holidays →
                 </button>
               </div>
             </section>

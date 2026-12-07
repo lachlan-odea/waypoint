@@ -1467,7 +1467,7 @@ export async function deleteTeamLeave(id: string): Promise<void> {
 }
 
 // Public holidays, for the Executive calendar and the away markers on the
-// team boards. Written only by super users (Settings → Public holidays),
+// team boards. Written only by admins (Settings → Public holidays),
 // which the rules enforce.
 const publicHolidaysCol = () => collection(db, "publicHolidays");
 

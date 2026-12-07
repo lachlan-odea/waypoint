@@ -457,7 +457,7 @@ export function ExecutiveCalendar({
             : `${monthLabel(month)}: ${counts.events} event${counts.events === 1 ? "" : "s"}, ${counts.campaigns} campaign date${counts.campaigns === 1 ? "" : "s"}, ${counts.leave} stretch${counts.leave === 1 ? "" : "es"} of leave and ${counts.holidays} public holiday${counts.holidays === 1 ? "" : "s"}.`}
           {tbcEvents.length > 0 &&
             ` ${tbcEvents.length} event${tbcEvents.length === 1 ? " is" : "s are"} pencilled in for this month without dates: ${tbcEvents.map((e) => e.name).join(", ")}.`}
-          {" Click an event or campaign date to open it; leave from the Teams plan is changed in Teams. Hover a public holiday for where it is and who has the day off; super users manage them in Settings."}
+          {" Click an event or campaign date to open it; leave from the Teams plan is changed in Teams. Hover a public holiday for where it is and who has the day off; admins manage them in Settings."}
         </p>
       </div>
 

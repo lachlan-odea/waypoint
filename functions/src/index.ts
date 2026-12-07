@@ -732,7 +732,7 @@ export const notifySuggestion = onDocumentCreated(
 // ── Access requests ────────────────────────────────────────────────────
 // Someone asked to join Waypoint from the sign-in page (src/firestore.ts
 // createAccessRequest). Firestore rules have already checked the address
-// is verified and on the allowed domain. Super users decide in Settings →
+// is verified and on the allowed domain. Admins decide in Settings →
 // Access requests; approving creates the person's profile, which is what
 // lets them in.
 
