@@ -4,6 +4,7 @@ import { countryName, countryOptions } from "../countries";
 import { formatLong, todayIso } from "../dates";
 import { holidayPeople, holidayWhere } from "../publicHolidays";
 import { Icon } from "./Icon";
+import { HolidayImportPanel } from "./HolidayImportPanel";
 
 export type PublicHolidayDraft = {
   date: string;
@@ -46,6 +47,7 @@ export function ManagePublicHolidaysModal({ holidays, hubs, designers, onAdd, on
   const [hubIds, setHubIds] = useState<string[]>([]);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
 
   // Countries the team has a location in come first: they're the ones a
   // holiday can give anyone the day off in.
@@ -236,10 +238,24 @@ export function ManagePublicHolidaysModal({ holidays, hubs, designers, onAdd, on
           {duplicate && <p className="field-hint warn">That holiday is already in the list.</p>}
 
           <div className="section-actions holiday-add-actions">
+            <button type="button" className="btn btn-secondary" aria-expanded={importOpen} onClick={() => setImportOpen((open) => !open)}>
+              {importOpen ? "Close import" : "Import a country's year…"}
+            </button>
             <button className="primary" onClick={add} disabled={!valid || duplicate || busyKey === "add"}>
               {busyKey === "add" ? "Adding…" : "Add holiday"}
             </button>
           </div>
+
+          {importOpen && (
+            <HolidayImportPanel
+              holidays={holidays}
+              hubs={hubs}
+              usedCountries={usedCountries}
+              otherCountries={otherCountries}
+              onAdd={onAdd}
+              onImported={setYear}
+            />
+          )}
 
           <div className="holiday-list-head">
             <h3>

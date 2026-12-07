@@ -12019,3 +12019,77 @@ a.ex-row {
     flex-basis: 100%;
   }
 }
+
+/* Settings → Public holidays → Import: a country's year from Calendarific. */
+.holiday-import {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.holiday-import-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px auto;
+  gap: 10px;
+  align-items: end;
+}
+.holiday-import-bar .field {
+  margin: 0;
+  min-width: 0;
+}
+.holiday-import-bar select {
+  width: 100%;
+  min-width: 0;
+}
+.holiday-import-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px 0 6px;
+}
+.holiday-import-head h4 {
+  margin: 0;
+  font-size: 13px;
+}
+.holiday-import-row {
+  background: var(--surface);
+}
+.holiday-import-row label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1 1 auto;
+  min-width: 0;
+  cursor: pointer;
+}
+.holiday-import-row label input {
+  flex: 0 0 auto;
+  margin: 0;
+}
+.holiday-import-row label .holiday-row-date {
+  flex-basis: 170px;
+}
+.holiday-import-row.regional {
+  flex-wrap: wrap;
+}
+.holiday-import-hubs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1 1 100%;
+}
+.holiday-import-actions {
+  margin-top: 12px;
+}
+.holiday-import-credit {
+  margin: 12px 0 0;
+}
+@media (max-width: 720px) {
+  .holiday-import-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .holiday-import-row label {
+    flex-wrap: wrap;
+  }
+}

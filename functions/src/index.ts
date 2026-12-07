@@ -871,6 +871,10 @@ export {
 // Executive calendar by a Power Automate flow; see teamLeave.ts.
 export { syncTeamLeave } from "./teamLeave";
 
+// Looks a country's public holidays up on Calendarific for Settings →
+// Public holidays → Import; see publicHolidays.ts.
+export { publicHolidaysLookup } from "./publicHolidays";
+
 // ── Workflows ──────────────────────────────────────────────────────────
 // The rules super users write in Settings, run on every campaign save:
 // a milestone of a given type creates a project with its assignees and
