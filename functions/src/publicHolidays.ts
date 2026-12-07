@@ -5,7 +5,7 @@
 // Calendarific.
 //
 // Nothing is stored here. The function returns what Calendarific lists and
-// the super user picks which of them to add; the app then writes those to
+// the admin picks which of them to add; the app then writes those to
 // /publicHolidays itself, under the same rules as a holiday typed by hand.
 //
 // Set-up, once: `firebase functions:secrets:set CALENDARIFIC_API_KEY` with
@@ -16,7 +16,7 @@ import { HttpsError, onCall, type CallableRequest } from "firebase-functions/v2/
 import { defineSecret } from "firebase-functions/params";
 import * as logger from "firebase-functions/logger";
 import { getFirestore } from "firebase-admin/firestore";
-import { ALLOWED_ORIGINS, SUPER_USER_EMAILS } from "./linkedin";
+import { ALLOWED_ORIGINS, ADMIN_EMAILS, isAdminDoc } from "./linkedin";
 
 const REGION = "us-central1";
 const API = "https://calendarific.com/api/v2/holidays";
@@ -34,16 +34,16 @@ export type LookupHoliday = {
 
 type LookupResult = { countryCode: string; year: number; holidays: LookupHoliday[] };
 
-async function requireSuperUser(req: CallableRequest<unknown>): Promise<void> {
+async function requireAdmin(req: CallableRequest<unknown>): Promise<void> {
   const auth = req.auth;
   if (!auth || auth.token.firebase?.sign_in_provider === "anonymous") {
     throw new HttpsError("unauthenticated", "Sign in to Waypoint first.");
   }
   const snap = await getFirestore().collection("designers").doc(auth.uid).get();
-  const designer = (snap.data() ?? {}) as { isSuperUser?: boolean };
+  const designer = (snap.data() ?? {}) as { isAdmin?: boolean; isSuperUser?: boolean };
   const email = String(auth.token.email ?? "").toLowerCase();
-  if (designer.isSuperUser !== true && !SUPER_USER_EMAILS.includes(email)) {
-    throw new HttpsError("permission-denied", "Only super users can import public holidays.");
+  if (!isAdminDoc(designer) && !ADMIN_EMAILS.includes(email)) {
+    throw new HttpsError("permission-denied", "Only admins can import public holidays.");
   }
 }
 
@@ -111,7 +111,7 @@ export function holidaysFromResponse(body: unknown): LookupHoliday[] {
 export const publicHolidaysLookup = onCall(
   { region: REGION, cors: ALLOWED_ORIGINS, invoker: "public", secrets: [CALENDARIFIC_API_KEY], timeoutSeconds: 30 },
   async (req): Promise<LookupResult> => {
-    await requireSuperUser(req);
+    await requireAdmin(req);
     const data = (req.data ?? {}) as { countryCode?: unknown; year?: unknown };
     const countryCode = text(data.countryCode).toUpperCase();
     const year = Number(data.year);

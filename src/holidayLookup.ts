@@ -1,6 +1,6 @@
 // The app's side of the public holiday look-up
 // (functions/src/publicHolidays.ts): ask for a country's holidays in a
-// year, for a super user to pick from. The list comes from Calendarific;
+// year, for an admin to pick from. The list comes from Calendarific;
 // the app never talks to it directly, since the API key stays with the
 // function.
 

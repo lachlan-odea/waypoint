@@ -28,7 +28,7 @@ export type Hub = {
   // what public holidays are looked up by, so it's a code, not free text.
   city?: string;
   countryCode?: string;
-  // Whether this location has a clock in everyone's sidebar. Super users
+  // Whether this location has a clock in everyone's sidebar. Admins
   // choose, in Manage locations. Missing means yes, so the locations from
   // before the choice existed keep their clocks; a location someone adds
   // for themselves under Your location starts without one.
@@ -1150,7 +1150,7 @@ export type LiveEventBlackout = {
 export type PublicBlackout = Pick<LiveEventBlackout, "start" | "end" | "reason">;
 
 // A public holiday: a day off for the people whose location observes it.
-// Stored in /publicHolidays, managed by super users from Settings →
+// Stored in /publicHolidays, managed by admins from Settings →
 // Public holidays. It belongs to a country (ISO 3166-1 alpha-2, matched
 // against Hub.countryCode) and, for a state or regional holiday, to some
 // of that country's locations only. Who it applies to is worked out from

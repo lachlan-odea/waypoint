@@ -17,7 +17,7 @@ type Props = {
   collapsed: boolean;
 };
 
-// Live clocks for the locations super users have chosen to show (Manage
+// Live clocks for the locations admins have chosen to show (Manage
 // locations → In sidebar), so nobody pings Chicago at 3am or assumes Sydney
 // is still on yesterday's date. Your own location is still what the others
 // are measured against, whether or not it has a clock.

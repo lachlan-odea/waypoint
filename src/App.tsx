@@ -596,7 +596,7 @@ export default function App() {
     }
   }
   // Public holidays: the Executive calendar's peach layer, the away
-  // markers on the team boards, and the list super users manage in
+  // markers on the team boards, and the list admins manage in
   // Settings. A small collection, read wherever one of those is open.
   const [publicHolidays, setPublicHolidays] = useState<PublicHoliday[]>([]);
   const publicHolidaysNeeded = teamLeaveNeeded || view === "settings";
