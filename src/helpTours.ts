@@ -66,9 +66,9 @@ const TOURS: Record<string, Tour> = {
   executiveCalendar: {
     title: "Executive calendar",
     steps: [
-      { target: ".exc-away", title: "Who's away", body: "Everyone on leave today and anyone going in the next fortnight, with their dates. Shown only when someone is." },
-      { target: ".exc-layers", title: "Choose what to see", body: "Events, campaign dates and leave are layers: switch any off to thin the month out. The number on each is how many fall in the month you're on, and your choice is remembered." },
-      { target: ".exc-cal .ler-cal-grid", title: "The month", body: "Events run as a dark bar across their days. Campaign dates are marked Launch or Ends, and a webinar's go-live is marked Live. Leave is the periwinkle row with the person's name, on working days. Click an event or a campaign date to open it." },
+      { target: ".exc-away", title: "Who's away", body: "Everyone on leave today and anyone going in the next fortnight, with their dates, plus anyone off for a public holiday where they are and the holidays coming up. Shown only when there is something to show." },
+      { target: ".exc-layers", title: "Choose what to see", body: "Events, campaign dates, leave and public holidays are layers: switch any off to thin the month out. The number on each is how many fall in the month you're on, and your choice is remembered." },
+      { target: ".exc-cal .ler-cal-grid", title: "The month", body: "Events run as a dark bar across their days. Campaign dates are marked Launch or Ends, and a webinar's go-live is marked Live. Public holidays are the peach rows, tagged with the countries that observe them; hover one for where it is and who has the day off. Leave is the periwinkle row with the person's name, on working days. Click an event or a campaign date to open it." },
       { target: ".exc-cal .ler-cal-tools", title: "Adding leave", body: "Add leave here, or with the + on a day. Leave that came from the team's leave plan in Teams can't be edited here: change it in Teams and it follows." },
       NAV,
     ],

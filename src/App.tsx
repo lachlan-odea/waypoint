@@ -6,6 +6,7 @@ import type {
   Campaign,
   ActivityShare,
   LiveEventBlackout,
+  PublicHoliday,
   TeamLeave,
   LiveEventIntake,
   LiveEventRequest,
@@ -65,6 +66,9 @@ import {
   subscribeLiveEventRequests,
   subscribeLiveEventBlackouts,
   subscribeTeamLeave,
+  subscribePublicHolidays,
+  addPublicHoliday as firestoreAddPublicHoliday,
+  deletePublicHoliday as firestoreDeletePublicHoliday,
   saveTeamLeave as firestoreSaveTeamLeave,
   deleteTeamLeave as firestoreDeleteTeamLeave,
   setLiveEventIntake as firestoreSetLiveEventIntake,
@@ -127,6 +131,8 @@ import { Dashboard } from "./components/Dashboard";
 import { ExecutiveCalendar } from "./components/ExecutiveCalendar";
 import { CommsDashboard } from "./components/CommsDashboard";
 import { leaveStatus } from "./teamLeave";
+import { holidayDaysFor } from "./publicHolidays";
+import type { PublicHolidayDraft } from "./components/ManagePublicHolidaysModal";
 import type { TeamLeaveDraft } from "./components/TeamLeaveModal";
 import { BigRocksView } from "./components/BigRocksView";
 import { ManageBigRocksModal } from "./components/ManageBigRocksModal";
@@ -163,6 +169,7 @@ import { NewMajorEventModal } from "./components/major/NewMajorEventModal";
 import { Icon } from "./components/Icon";
 import { AccessPending } from "./components/AccessPending";
 import { ForcePasswordChange } from "./components/ForcePasswordChange";
+import { LocationPrompt } from "./components/LocationPrompt";
 import { createWaypointUser } from "./userAdmin";
 import { Avatar } from "./components/Avatar";
 import { readDraggedProjectId } from "./dnd";
@@ -588,6 +595,31 @@ export default function App() {
       if (oldToken) await firestoreDeleteLiveEventPublic(oldToken).catch(() => undefined);
     }
   }
+  // Public holidays: the Executive calendar's peach layer, the away
+  // markers on the team boards, and the list super users manage in
+  // Settings. A small collection, read wherever one of those is open.
+  const [publicHolidays, setPublicHolidays] = useState<PublicHoliday[]>([]);
+  const publicHolidaysNeeded = teamLeaveNeeded || view === "settings";
+  useEffect(() => {
+    if (!sessionDesignerId || !publicHolidaysNeeded) return;
+    return subscribePublicHolidays(setPublicHolidays, (err) => {
+      console.warn("Couldn't load public holidays", err);
+    });
+  }, [sessionDesignerId, publicHolidaysNeeded]);
+
+  async function addPublicHoliday(draft: PublicHolidayDraft) {
+    if (!currentDesigner) throw new Error("Sign in to change public holidays.");
+    await firestoreAddPublicHoliday({
+      date: draft.date,
+      name: draft.name,
+      countryCode: draft.countryCode,
+      ...(draft.hubIds.length > 0 ? { hubIds: draft.hubIds } : {}),
+      createdAt: new Date().toISOString(),
+      createdById: currentDesigner.id,
+      createdByName: currentDesigner.name,
+    });
+  }
+
   async function saveTeamLeave(draft: TeamLeaveDraft) {
     if (!currentDesigner) throw new Error("Sign in to change leave.");
     const existing = draft.id ? teamLeave.find((l) => l.id === draft.id) : undefined;
@@ -2153,7 +2185,7 @@ export default function App() {
                       : view === "commsDashboard"
                         ? "How the team's communications are landing: the Social calendar, LinkedIn and the websites"
                       : view === "executiveCalendar"
-                        ? "Events, campaign launches and ends and webinar go-lives, with the team's leave over them"
+                        ? "Events, campaign launches and ends and webinar go-lives, with the team's leave and public holidays over them"
                       : view === "bigRocks"
                         ? "What the team is working towards, and the projects, campaigns, webinars, posts and events serving each rock"
                       : view === "socialCalendar"
@@ -2274,6 +2306,9 @@ export default function App() {
             onSaveHub={firestoreSetHub}
             onDeleteHub={firestoreDeleteHub}
             onUpdateDesignerHub={firestoreSetDesignerHub}
+            publicHolidays={publicHolidays}
+            onAddPublicHoliday={addPublicHoliday}
+            onDeletePublicHoliday={firestoreDeletePublicHoliday}
           />
         ) : view === "tools" ? (
           <ToolsView
@@ -2428,6 +2463,8 @@ export default function App() {
             events={events}
             leave={teamLeave}
             leaveError={teamLeaveError}
+            holidays={publicHolidays}
+            hubs={workspace.hubs}
             designers={workspace.designers}
             onOpenCampaign={openCampaign}
             onOpenEvent={openEvent}
@@ -2619,7 +2656,12 @@ export default function App() {
               <div className="team-columns">
                 {teamColumnDesigners.map((d) => {
                   const mine = d.id === sessionDesignerId;
-                  const away = leaveStatus(teamLeave, d, todayIso());
+                  const away = leaveStatus(
+                    teamLeave,
+                    d,
+                    todayIso(),
+                    holidayDaysFor(publicHolidays, d, workspace.hubs),
+                  );
                   const projects = activeProjects
                     .filter((p) => p.assigneeIds.includes(d.id))
                     .sort(sortByPriorityThenDue);
@@ -2646,12 +2688,14 @@ export default function App() {
                               className={`team-col-leave ${away.state}`}
                               title={
                                 away.state === "away"
-                                  ? `${d.name} is on leave until ${formatLong(away.until)}, back ${formatLong(away.back)}`
+                                  ? away.reason === "holiday"
+                                    ? `${away.holiday || "Public holiday"} where ${d.name} is, back ${formatLong(away.back)}`
+                                    : `${d.name} is on leave until ${formatLong(away.until)}, back ${formatLong(away.back)}`
                                   : `${d.name} is on leave from ${formatLong(away.from)}${away.until !== away.from ? ` to ${formatLong(away.until)}` : ""}`
                               }
                             >
                               {away.state === "away"
-                                ? `On leave · back ${formatShort(away.back)}`
+                                ? `${away.reason === "holiday" ? "Public holiday" : "On leave"} · back ${formatShort(away.back)}`
                                 : `Leave from ${formatShort(away.from)}`}
                             </div>
                           )}
@@ -2872,6 +2916,17 @@ export default function App() {
         />
       )}
 
+      {/* Anyone without a location is asked for one on opening Waypoint.
+          Not on Settings, where the same card is already on the page. */}
+      {view !== "settings" && (
+        <LocationPrompt
+          key={currentDesigner.id}
+          currentDesigner={currentDesigner}
+          hubs={workspace.hubs}
+          onSaveHub={firestoreSetHub}
+          onUpdateDesignerHub={firestoreSetDesignerHub}
+        />
+      )}
       {manageRocksOpen && (
         <ManageBigRocksModal
           rocks={bigRocks}

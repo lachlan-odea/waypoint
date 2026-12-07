@@ -4,11 +4,14 @@ import type {
   BigRock,
   Designer,
   Hub,
+  PublicHoliday,
   SocialConfig,
   Suggestion,
   Workspace,
 } from "../types";
 import { AccessRequestsModal } from "./AccessRequestsModal";
+import { ManagePublicHolidaysModal, type PublicHolidayDraft } from "./ManagePublicHolidaysModal";
+import { todayIso } from "../dates";
 import { changePassword } from "../firebase";
 import { Avatar } from "./Avatar";
 import { ManageSocialModal } from "./ManageSocialModal";
@@ -24,11 +27,14 @@ import {
   isValidTimeZone,
   isWithinWorkHours,
   localTimeZone,
+  showsInSidebar,
   sortHubsByOffset,
   supportedTimeZones,
   timeZoneOffsetLabel,
 } from "../timezones";
 import { Icon } from "./Icon";
+import { MyLocationSection } from "./MyLocationSection";
+import { countryName, countryOptions, hubCity, hubName, hubPlace } from "../countries";
 import {
   ALLOWED_EMAIL_DOMAIN,
   MIN_PASSWORD_LENGTH,
@@ -116,6 +122,11 @@ type Props = {
   onSaveHub: (hub: Hub) => Promise<void>;
   onDeleteHub: (hubId: string) => Promise<void>;
   onUpdateDesignerHub: (designerId: string, hubId: string) => Promise<void>;
+  // Public holidays by country or location. Everyone's calendar reads
+  // them; super users add and remove them from here.
+  publicHolidays: PublicHoliday[];
+  onAddPublicHoliday: (draft: PublicHolidayDraft) => Promise<void>;
+  onDeletePublicHoliday: (id: string) => Promise<void>;
 };
 
 function friendlyError(err: unknown): string {
@@ -180,6 +191,9 @@ export function SettingsPage({
   onSaveHub,
   onDeleteHub,
   onUpdateDesignerHub,
+  publicHolidays,
+  onAddPublicHoliday,
+  onDeletePublicHoliday,
 }: Props) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [nextPassword, setNextPassword] = useState("");
@@ -189,6 +203,7 @@ export function SettingsPage({
   const [busy, setBusy] = useState(false);
   const [manageUsersOpen, setManageUsersOpen] = useState(false);
   const [manageHubsOpen, setManageHubsOpen] = useState(false);
+  const [manageHolidaysOpen, setManageHolidaysOpen] = useState(false);
   const [manageSocialOpen, setManageSocialOpen] = useState(false);
   const [manageRocksOpen, setManageRocksOpen] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -196,8 +211,6 @@ export function SettingsPage({
   const [accessRequestsOpen, setAccessRequestsOpen] = useState(false);
   const openSuggestions = suggestions.filter(isOpenSuggestion).length;
   const waitingRequests = accessRequests.filter((r) => r.status === "pending").length;
-
-  const myHub = hubs.find((h) => h.id === currentDesigner.hubId);
 
   async function savePassword() {
     setError(null);
@@ -244,6 +257,13 @@ export function SettingsPage({
                   : "No locations have been set up yet."}
             </p>
           </section>
+
+          <MyLocationSection
+            currentDesigner={currentDesigner}
+            hubs={hubs}
+            onSaveHub={onSaveHub}
+            onUpdateDesignerHub={onUpdateDesignerHub}
+          />
 
           <ProfilePhotoSection
             currentDesigner={currentDesigner}
@@ -507,20 +527,30 @@ export function SettingsPage({
             <section className="modal-section">
               <h3>Locations &amp; time zones</h3>
               <p className="muted small">
-                Locations are shared — adding one puts a live clock in every
-                teammate's sidebar. Assign people to a location from Manage
-                users. Opens in a dedicated window.
+                Locations are shared. Everyone sets their own under Your
+                location, as a city and country; here you choose which ones
+                have a live clock in every teammate's sidebar, and can rename
+                one, give it its country, fix its time zone or remove it.
+                Opens in a dedicated window.
               </p>
               {hubs.length > 0 && (
                 <div className="hub-summary">
                   {/* Same east-to-west order as the sidebar clocks. The
                       editable table below stays alphabetical — that one is
                       for finding a location, not reading the time. */}
-                  {sortHubsByOffset(hubs).map((h) => (
-                    <span key={h.id} className="hub-summary-item">
+                  {sortHubsByOffset(hubs.filter(showsInSidebar)).map((h) => (
+                    <span key={h.id} className="hub-summary-item" title={h.countryCode ? countryName(h.countryCode) : "No country set"}>
                       <strong>{h.name}</strong> {hubClock(h)}
                     </span>
                   ))}
+                  {hubs.some((h) => !showsInSidebar(h)) && (
+                    <span className="hub-summary-item hub-summary-more">
+                      {(() => {
+                        const n = hubs.filter((h) => !showsInSidebar(h)).length;
+                        return `${n} more not in the sidebar`;
+                      })()}
+                    </span>
+                  )}
                 </div>
               )}
               <div className="section-actions">
@@ -572,6 +602,17 @@ export function SettingsPage({
           onDecline={onDeclineAccessRequest}
           onDelete={onDeleteAccessRequest}
           onClose={() => setAccessRequestsOpen(false)}
+        />
+      )}
+
+      {manageHolidaysOpen && (
+        <ManagePublicHolidaysModal
+          holidays={publicHolidays}
+          hubs={hubs}
+          designers={designers}
+          onAdd={onAddPublicHoliday}
+          onDelete={onDeletePublicHoliday}
+          onClose={() => setManageHolidaysOpen(false)}
         />
       )}
 
@@ -667,7 +708,10 @@ function HubRow({
       setName(hub.name);
       return;
     }
-    if (trimmed !== hub.name) void onPatch({ name: trimmed });
+    // The name leads with the city ("Sydney, AU"): keep the two in step.
+    if (trimmed !== hub.name) {
+      void onPatch({ name: trimmed, city: hubCity({ name: trimmed }) });
+    }
   }
 
   function commitHours() {
@@ -707,6 +751,32 @@ function HubRow({
           aria-label={`Name for ${hub.name}`}
         />
         <select
+          className="manage-hub-country"
+          value={hub.countryCode ?? ""}
+          onChange={(e) => {
+            // Choosing the country names the location the way new ones
+            // are, "Sydney, AU"; a name someone has written themselves
+            // (anything but the city, with or without a code) is kept.
+            const code = e.target.value;
+            const city = hubCity(hub);
+            const standard =
+              hub.name === city ||
+              (hub.countryCode ? hub.name === hubName(city, hub.countryCode) : false);
+            const nextName = standard ? (code ? hubName(city, code) : city) : hub.name;
+            setName(nextName);
+            void onPatch({ countryCode: code, city, name: nextName });
+          }}
+          disabled={busy}
+          aria-label={`Country for ${hub.name}`}
+        >
+          <option value="">Country…</option>
+          {countryOptions().map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <select
           value={hub.timeZone}
           onChange={(e) => void onPatch({ timeZone: e.target.value })}
           disabled={busy}
@@ -745,6 +815,22 @@ function HubRow({
           aria-label={`Work end hour for ${hub.name}`}
         />
       </div>
+      <label
+        className="manage-hub-sidebar"
+        title={
+          showsInSidebar(hub)
+            ? `${hub.name} has a clock in everyone's sidebar`
+            : `${hub.name} has no clock in the sidebar`
+        }
+      >
+        <input
+          type="checkbox"
+          checked={showsInSidebar(hub)}
+          onChange={(e) => void onPatch({ showInSidebar: e.target.checked })}
+          disabled={busy}
+        />
+        In sidebar
+      </label>
       <div className="manage-hub-now">
         <span className={isWithinWorkHours(hub) ? "" : "manage-hub-offhours"}>
           {hubClock(hub)}
@@ -805,6 +891,7 @@ function ManageHubsModal({
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
+  const [newCountry, setNewCountry] = useState("");
   const [newZone, setNewZone] = useState(() => localTimeZone());
 
   // Enumerated once — the IANA list runs to ~400 entries and never changes
@@ -835,7 +922,7 @@ function ManageHubsModal({
       setError(`"${newZone}" isn't a time zone this browser recognises.`);
       return;
     }
-    const id = slugifyHubId(name);
+    const id = slugifyHubId(newCountry ? `${name} ${newCountry}` : name);
     if (hubs.some((h) => h.id === id)) {
       setError(`A location called "${name}" already exists.`);
       return;
@@ -843,7 +930,10 @@ function ManageHubsModal({
     await run("create", () =>
       onSaveHub({
         id,
-        name,
+        name: newCountry ? hubName(name, newCountry) : name,
+        city: name,
+        ...(newCountry ? { countryCode: newCountry } : {}),
+        showInSidebar: true,
         timeZone: newZone,
         workStartHour: DEFAULT_WORK_START_HOUR,
         workEndHour: DEFAULT_WORK_END_HOUR,
@@ -861,7 +951,7 @@ function ManageHubsModal({
           .join(", ")}). They'll become unassigned.`
       : "";
     const ok = window.confirm(
-      `Remove ${hub.name}? Its clock disappears from everyone's sidebar.${warning}`,
+      `Remove ${hub.name}?${showsInSidebar(hub) ? " Its clock disappears from everyone's sidebar." : ""}${warning}`,
     );
     if (!ok) return;
     void run(`delete:${hub.id}`, () => onDeleteHub(hub.id));
@@ -882,6 +972,9 @@ function ManageHubsModal({
             handled for you — Sydney and Chicago sit 15 to 17 hours apart
             depending on the month. Working hours only decide when a clock is
             greyed out as “outside working hours”; nothing is ever blocked.
+            Tick <strong>In sidebar</strong> on the locations that should have
+            a clock in everyone's sidebar; one someone adds for themselves
+            starts without.
           </p>
           <p className="muted small">
             Due dates stay plain calendar dates. The 20th is the 20th in every
@@ -903,7 +996,7 @@ function ManageHubsModal({
                 <input
                   autoFocus
                   type="text"
-                  placeholder="Location name, e.g. London"
+                  placeholder="City, e.g. London"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   onKeyDown={(e) => {
@@ -912,6 +1005,19 @@ function ManageHubsModal({
                   }}
                   disabled={busyKey === "create"}
                 />
+                <select
+                  value={newCountry}
+                  onChange={(e) => setNewCountry(e.target.value)}
+                  disabled={busyKey === "create"}
+                  aria-label="Country"
+                >
+                  <option value="">Country…</option>
+                  {countryOptions().map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
                 <select
                   value={newZone}
                   onChange={(e) => setNewZone(e.target.value)}
@@ -946,6 +1052,7 @@ function ManageHubsModal({
           {hubs.length === 0 ? (
             <p className="muted small">
               No locations yet. Add one to put a clock in everyone's sidebar.
+              People can also add their own under Your location.
             </p>
           ) : (
             <div className="manage-hubs">
@@ -1549,7 +1656,7 @@ function ManageUsersModal({
                           title={
                             active
                               ? `Clear ${d.name}'s location`
-                              : `Put ${d.name} in ${h.name} (${h.timeZone})`
+                              : `Put ${d.name} in ${hubPlace(h)} (${h.timeZone})`
                           }
                         >
                           {h.name}

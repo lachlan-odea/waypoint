@@ -478,6 +478,13 @@ service cloud.firestore {
         && request.resource.data.source == "manual";
       allow delete: if isMember() && resource.data.source == "manual";
     }
+    // Public holidays: days off by country (or by location), shown on the
+    // Executive calendar and used to mark people away on the team boards.
+    // Everyone reads them; only super users add or remove them.
+    match /publicHolidays/{holidayId} {
+      allow read: if isMember();
+      allow write: if isSuperUser();
+    }
     // What a copy of the request form reads back: the blackouts, kept
     // under the current intake token so only the form (which carries the
     // token) can find them. Waypoint rewrites it whenever the blackouts or

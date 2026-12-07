@@ -3547,7 +3547,7 @@ a.share-btn {
 }
 
 .manage-hub-name {
-  flex: 0 0 130px;
+  flex: 0 0 150px;
   font-weight: 600;
 }
 
@@ -11855,4 +11855,241 @@ a.ex-row {
   background: var(--wp-status-blocked-bg);
   border-color: transparent;
   color: var(--wp-status-blocked-fg);
+}
+
+/* Settings → Your location: pick a shared location, or enter a city and country. */
+.my-location-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+.my-location-or {
+  margin: 12px 0 6px;
+}
+.my-location-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+.my-location-form .field {
+  margin: 0;
+  min-width: 0;
+}
+.my-location-form select,
+.my-location-form input {
+  width: 100%;
+  min-width: 0;
+}
+.manage-hub-main .manage-hub-country {
+  flex: 0 1 150px;
+}
+
+/* Manage locations: whether a location has a sidebar clock. */
+.manage-hub-sidebar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.manage-hub-sidebar input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+.hub-summary-more {
+  border-style: dashed;
+  background: transparent;
+}
+
+/* Your own clock: "you" under the time, in the clock's accent. */
+.hub-clock-you {
+  color: var(--primary);
+  font-weight: 600;
+}
+.sidebar .hub-clock-gap.hub-clock-you {
+  color: var(--wtg-periwinkle);
+}
+
+/* The "Where are you based?" prompt: Settings' location card in a dialog. */
+.modal.location-prompt {
+  max-width: 620px;
+}
+.location-prompt .my-location {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+}
+.location-prompt .my-location > h3 {
+  display: none;
+}
+.location-prompt .modal-foot {
+  align-items: center;
+}
+.location-prompt-note {
+  margin-right: auto;
+}
+
+/* Settings → Public holidays (super users): add form and the year's list. */
+.holiday-add {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+.holiday-add .field {
+  margin: 0;
+  min-width: 0;
+}
+.holiday-add input,
+.holiday-add select {
+  width: 100%;
+  min-width: 0;
+}
+.holiday-add-where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+.holiday-add-actions {
+  margin-top: 10px;
+}
+.holiday-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 18px 0 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.holiday-list-head h3 {
+  margin: 0;
+}
+.holiday-list-head .team-cal-who {
+  margin: 0;
+}
+.holiday-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.holiday-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.holiday-row.past {
+  opacity: 0.6;
+}
+.holiday-row-date {
+  flex: 0 0 190px;
+  font-size: 12px;
+}
+.holiday-row-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 13px;
+}
+@media (max-width: 720px) {
+  .holiday-add {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .holiday-row {
+    flex-wrap: wrap;
+  }
+  .holiday-row-date {
+    flex-basis: 100%;
+  }
+}
+
+/* Settings → Public holidays → Import: a country's year from Calendarific. */
+.holiday-import {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.holiday-import-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px auto;
+  gap: 10px;
+  align-items: end;
+}
+.holiday-import-bar .field {
+  margin: 0;
+  min-width: 0;
+}
+.holiday-import-bar select {
+  width: 100%;
+  min-width: 0;
+}
+.holiday-import-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px 0 6px;
+}
+.holiday-import-head h4 {
+  margin: 0;
+  font-size: 13px;
+}
+.holiday-import-row {
+  background: var(--surface);
+}
+.holiday-import-row label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1 1 auto;
+  min-width: 0;
+  cursor: pointer;
+}
+.holiday-import-row label input {
+  flex: 0 0 auto;
+  margin: 0;
+}
+.holiday-import-row label .holiday-row-date {
+  flex-basis: 170px;
+}
+.holiday-import-row.regional {
+  flex-wrap: wrap;
+}
+.holiday-import-hubs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1 1 100%;
+}
+.holiday-import-actions {
+  margin-top: 12px;
+}
+.holiday-import-credit {
+  margin: 12px 0 0;
+}
+@media (max-width: 720px) {
+  .holiday-import-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .holiday-import-row label {
+    flex-wrap: wrap;
+  }
 }

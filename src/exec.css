@@ -704,3 +704,30 @@
 .li-add.ga-site {
   margin-bottom: 8px;
 }
+
+/* Public holidays on the Executive calendar: the peach layer. */
+.exc-key.k-holidays {
+  background: var(--wp-status-scheduled-bg);
+}
+.exc-item.holiday {
+  background: var(--wp-status-scheduled-bg);
+  color: var(--wp-status-scheduled-fg);
+  font-weight: 600;
+  cursor: default;
+}
+.exc-item.holiday:hover {
+  border-color: transparent;
+}
+.exc-away-pill.holiday {
+  cursor: default;
+  background: var(--wp-status-scheduled-bg);
+  border-color: transparent;
+  color: var(--wp-status-scheduled-fg);
+}
+.exc-away-pill.holiday .muted {
+  color: inherit;
+  opacity: 0.75;
+}
+.exc-away-pill.holiday:hover {
+  border-color: transparent;
+}

@@ -34,6 +34,7 @@ import type {
   Notification,
   Project,
   PublicBlackout,
+  PublicHoliday,
   SocialConfig,
   SocialPost,
   Speaker,
@@ -1463,6 +1464,34 @@ export async function saveTeamLeave(
 
 export async function deleteTeamLeave(id: string): Promise<void> {
   await deleteDoc(doc(teamLeaveCol(), id));
+}
+
+// Public holidays, for the Executive calendar and the away markers on the
+// team boards. Written only by super users (Settings → Public holidays),
+// which the rules enforce.
+const publicHolidaysCol = () => collection(db, "publicHolidays");
+
+export function subscribePublicHolidays(
+  onChange: (holidays: PublicHoliday[]) => void,
+  onError: (err: Error) => void,
+): () => void {
+  return onSnapshot(
+    publicHolidaysCol(),
+    (snap) =>
+      onChange(snap.docs.map((d) => ({ ...(d.data() as Omit<PublicHoliday, "id">), id: d.id }))),
+    onError,
+  );
+}
+
+export async function addPublicHoliday(holiday: Omit<PublicHoliday, "id">): Promise<string> {
+  const ref = doc(publicHolidaysCol());
+  const clean = Object.fromEntries(Object.entries(holiday).filter(([, v]) => v !== undefined));
+  await setDoc(ref, clean);
+  return ref.id;
+}
+
+export async function deletePublicHoliday(id: string): Promise<void> {
+  await deleteDoc(doc(publicHolidaysCol(), id));
 }
 
 // The copy of the blackouts the request form reads, under the current
