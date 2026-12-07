@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import type { Campaign, Designer, MarketingEvent, TeamLeave } from "../types";
+import type { Campaign, Designer, Hub, MarketingEvent, PublicHoliday, TeamLeave } from "../types";
+import { groupHolidays, groupPeople, groupWhere, type HolidayGroup } from "../publicHolidays";
+import { leaveOf } from "../teamLeave";
 import { formatLong, formatShort, shiftIso, todayIso } from "../dates";
 import { formatEventDates } from "../events";
 import { kitOf, kitName } from "../webinarKit";
@@ -14,6 +16,9 @@ type Props = {
   leave: TeamLeave[];
   // Set when the leave couldn't be read (the rule isn't deployed yet).
   leaveError: string;
+  // Public holidays, and the locations that decide who observes each.
+  holidays: PublicHoliday[];
+  hubs: Hub[];
   designers: Designer[];
   onOpenCampaign: (id: string) => void;
   onOpenEvent: (id: string) => void;
@@ -21,14 +26,15 @@ type Props = {
   onDeleteLeave: (id: string) => Promise<void>;
 };
 
-type Layer = "events" | "campaigns" | "leave";
+type Layer = "events" | "campaigns" | "leave" | "holidays";
 const LAYERS: { key: Layer; label: string }[] = [
   { key: "events", label: "Events" },
   { key: "campaigns", label: "Campaign dates" },
   { key: "leave", label: "Leave" },
+  { key: "holidays", label: "Public holidays" },
 ];
 const LAYERS_KEY = "waypoint.execCalendar.layers";
-const ALL_ON: Record<Layer, boolean> = { events: true, campaigns: true, leave: true };
+const ALL_ON: Record<Layer, boolean> = { events: true, campaigns: true, leave: true, holidays: true };
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -138,13 +144,16 @@ function leaveRange(l: TeamLeave): string {
 
 // The Executive calendar: one month of the dates leadership plans around
 // (events, campaign launches and ends, webinar go-lives)
-// with the team's leave laid over it, so a clash between a launch and the
-// people needed for it shows before it happens.
+// with the team's leave and the public holidays where people are laid
+// over it, so a clash between a launch and the people needed for it shows
+// before it happens.
 export function ExecutiveCalendar({
   campaigns,
   events,
   leave,
   leaveError,
+  holidays,
+  hubs,
   designers,
   onOpenCampaign,
   onOpenEvent,
@@ -196,6 +205,42 @@ export function ExecutiveCalendar({
   const horizon = shiftIso(today, 14);
   const awaySoon = sortedLeave.filter((l) => l.start > today && l.start <= horizon);
 
+  // Public holidays, one line per day and name however many countries
+  // share it, each with the people it gives the day off.
+  const holidayGroups = useMemo(
+    () =>
+      groupHolidays(holidays).map((g) => ({
+        group: g,
+        people: groupPeople(g, designers, hubs),
+        where: groupWhere(g, hubs),
+      })),
+    [holidays, designers, hubs],
+  );
+  const holidaysByDate = useMemo(() => {
+    const map = new Map<string, typeof holidayGroups>();
+    for (const h of holidayGroups) {
+      const list = map.get(h.group.date) ?? [];
+      list.push(h);
+      map.set(h.group.date, list);
+    }
+    return map;
+  }, [holidayGroups]);
+  // Off today for a public holiday, and not already on leave.
+  const holidayAwayNow = (holidaysByDate.get(today) ?? []).flatMap((h) =>
+    h.people
+      .filter((d) => !leaveOf(awayNow, d).length)
+      .map((d) => ({ designer: d, holiday: h.group.name })),
+  );
+  const holidaysSoon = holidayGroups.filter((h) => h.group.date > today && h.group.date <= horizon);
+
+  function holidayTitle(h: { group: HolidayGroup; people: Designer[]; where: string }): string {
+    const who =
+      h.people.length === 0
+        ? "nobody on the team is there"
+        : `${h.people.length} away: ${h.people.map((d) => d.name).join(", ")}`;
+    return `Public holiday: ${h.group.name} · ${h.where} · ${who}`;
+  }
+
   const monthStart = `${month}-01`;
   const monthEnd = `${month}-31`;
   const tbcEvents = events.filter((e) => e.status !== "cancelled" && !e.startDate && e.tbcMonth === month);
@@ -203,7 +248,10 @@ export function ExecutiveCalendar({
     events: liveEvents.filter((e) => e.startDate <= monthEnd && e.endDate >= monthStart).length,
     campaigns: marks.filter((m) => m.date.slice(0, 7) === month).length,
     leave: sortedLeave.filter((l) => l.start <= monthEnd && l.end >= monthStart).length,
+    holidays: holidayGroups.filter((h) => h.group.date.slice(0, 7) === month).length,
   };
+  const showLeaveStrip = layers.leave && (awayNow.length > 0 || awaySoon.length > 0);
+  const showHolidayStrip = layers.holidays && (holidayAwayNow.length > 0 || holidaysSoon.length > 0);
 
   function face(l: TeamLeave, size: number) {
     const d = l.designerId ? designerById.get(l.designerId) : undefined;
@@ -212,13 +260,22 @@ export function ExecutiveCalendar({
 
   return (
     <div className="exc">
-      {(awayNow.length > 0 || awaySoon.length > 0) && layers.leave && (
+      {(showLeaveStrip || showHolidayStrip) && (
         <div className="exc-away">
           <div className="exc-away-group">
             <span className="eyebrow">Away today</span>
-            {awayNow.length === 0 ? (
+            {(layers.leave ? awayNow.length : 0) + (layers.holidays ? holidayAwayNow.length : 0) === 0 && (
               <span className="muted small">Nobody</span>
-            ) : (
+            )}
+            {layers.holidays &&
+              holidayAwayNow.map(({ designer, holiday }) => (
+                <span key={`h-${designer.id}`} className="exc-away-pill holiday" title={`Public holiday: ${holiday}`}>
+                  <Avatar designer={designer} size={18} />
+                  <strong>{designer.name}</strong>
+                  <span className="muted">{holiday}</span>
+                </span>
+              ))}
+            {!layers.leave ? null : (
               awayNow.map((l) => (
                 <button key={l.id} type="button" className="exc-away-pill" onClick={() => setEditing({ leave: l, date: l.start })} title={l.note || undefined}>
                   {face(l, 18)}
@@ -228,10 +285,19 @@ export function ExecutiveCalendar({
               ))
             )}
           </div>
-          {awaySoon.length > 0 && (
+          {((layers.leave && awaySoon.length > 0) || (layers.holidays && holidaysSoon.length > 0)) && (
             <div className="exc-away-group">
               <span className="eyebrow">Next 14 days</span>
-              {awaySoon.map((l) => (
+              {layers.holidays &&
+                holidaysSoon.map((h) => (
+                  <span key={h.group.key} className="exc-away-pill holiday" title={holidayTitle(h)}>
+                    <strong>{h.group.name}</strong>
+                    <span className="muted">
+                      {h.group.countryCodes.join(", ")} · {formatShort(h.group.date)} · {h.people.length} away
+                    </span>
+                  </span>
+                ))}
+              {layers.leave && awaySoon.map((l) => (
                 <button key={l.id} type="button" className="exc-away-pill" onClick={() => setEditing({ leave: l, date: l.start })} title={l.note || undefined}>
                   {face(l, 18)}
                   <strong>{l.name}</strong>
@@ -308,7 +374,8 @@ export function ExecutiveCalendar({
               // Leave is drawn on working days only: a fortnight off
               // shouldn't paint the weekends inside it.
               const dayLeave = layers.leave && !weekend ? sortedLeave.filter((l) => l.start <= iso && iso <= l.end) : [];
-              const empty = dayEvents.length + dayMarks.length + dayLeave.length === 0;
+              const dayHolidays = layers.holidays ? (holidaysByDate.get(iso) ?? []) : [];
+              const empty = dayEvents.length + dayMarks.length + dayLeave.length + dayHolidays.length === 0;
               return (
                 <div
                   key={iso}
@@ -327,6 +394,12 @@ export function ExecutiveCalendar({
                       +
                     </button>
                   </div>
+                  {dayHolidays.map((h) => (
+                    <div key={h.group.key} className="exc-item holiday" title={holidayTitle(h)}>
+                      <span className="exc-item-tag">{h.group.countryCodes.join(" ")}</span>
+                      <span className="exc-item-label">{h.group.name}</span>
+                    </div>
+                  ))}
                   {dayEvents.map((e) => {
                     const starts = e.startDate === iso;
                     const ends = e.endDate === iso;
@@ -379,12 +452,12 @@ export function ExecutiveCalendar({
         </div>
 
         <p className="muted small ler-cal-foot">
-          {counts.events + counts.campaigns + counts.leave === 0
+          {counts.events + counts.campaigns + counts.leave + counts.holidays === 0
             ? `Nothing on the calendar for ${monthLabel(month)}.`
-            : `${monthLabel(month)}: ${counts.events} event${counts.events === 1 ? "" : "s"}, ${counts.campaigns} campaign date${counts.campaigns === 1 ? "" : "s"} and ${counts.leave} stretch${counts.leave === 1 ? "" : "es"} of leave.`}
+            : `${monthLabel(month)}: ${counts.events} event${counts.events === 1 ? "" : "s"}, ${counts.campaigns} campaign date${counts.campaigns === 1 ? "" : "s"}, ${counts.leave} stretch${counts.leave === 1 ? "" : "es"} of leave and ${counts.holidays} public holiday${counts.holidays === 1 ? "" : "s"}.`}
           {tbcEvents.length > 0 &&
             ` ${tbcEvents.length} event${tbcEvents.length === 1 ? " is" : "s are"} pencilled in for this month without dates: ${tbcEvents.map((e) => e.name).join(", ")}.`}
-          {" Click an event or campaign date to open it; leave from the Teams plan is changed in Teams."}
+          {" Click an event or campaign date to open it; leave from the Teams plan is changed in Teams. Hover a public holiday for where it is and who has the day off; super users manage them in Settings."}
         </p>
       </div>
 

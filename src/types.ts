@@ -1136,6 +1136,26 @@ export type LiveEventBlackout = {
 // without who set them.
 export type PublicBlackout = Pick<LiveEventBlackout, "start" | "end" | "reason">;
 
+// A public holiday: a day off for the people whose location observes it.
+// Stored in /publicHolidays, managed by super users from Settings →
+// Public holidays. It belongs to a country (ISO 3166-1 alpha-2, matched
+// against Hub.countryCode) and, for a state or regional holiday, to some
+// of that country's locations only. Who it applies to is worked out from
+// people's locations (src/publicHolidays.ts), never stored.
+export type PublicHoliday = {
+  id: string;
+  // YYYY-MM-DD.
+  date: string;
+  name: string;
+  countryCode: string;
+  // Hub ids the holiday is limited to. Missing or empty means every
+  // location in the country.
+  hubIds?: string[];
+  createdAt: string;
+  createdById?: string;
+  createdByName?: string;
+};
+
 // A stretch of leave for one person, drawn on the Executive calendar
 // beside campaign dates and events. Stored in /teamLeave. Two sources:
 // "manual" ones are added and edited in Waypoint; "planner" ones are
