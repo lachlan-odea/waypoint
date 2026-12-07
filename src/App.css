@@ -11933,3 +11933,89 @@ a.ex-row {
 .location-prompt-note {
   margin-right: auto;
 }
+
+/* Settings → Public holidays (super users): add form and the year's list. */
+.holiday-add {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+.holiday-add .field {
+  margin: 0;
+  min-width: 0;
+}
+.holiday-add input,
+.holiday-add select {
+  width: 100%;
+  min-width: 0;
+}
+.holiday-add-where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+.holiday-add-actions {
+  margin-top: 10px;
+}
+.holiday-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 18px 0 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.holiday-list-head h3 {
+  margin: 0;
+}
+.holiday-list-head .team-cal-who {
+  margin: 0;
+}
+.holiday-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.holiday-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.holiday-row.past {
+  opacity: 0.6;
+}
+.holiday-row-date {
+  flex: 0 0 190px;
+  font-size: 12px;
+}
+.holiday-row-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 13px;
+}
+@media (max-width: 720px) {
+  .holiday-add {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .holiday-row {
+    flex-wrap: wrap;
+  }
+  .holiday-row-date {
+    flex-basis: 100%;
+  }
+}

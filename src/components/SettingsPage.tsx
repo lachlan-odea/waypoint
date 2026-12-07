@@ -4,11 +4,14 @@ import type {
   BigRock,
   Designer,
   Hub,
+  PublicHoliday,
   SocialConfig,
   Suggestion,
   Workspace,
 } from "../types";
 import { AccessRequestsModal } from "./AccessRequestsModal";
+import { ManagePublicHolidaysModal, type PublicHolidayDraft } from "./ManagePublicHolidaysModal";
+import { todayIso } from "../dates";
 import { changePassword } from "../firebase";
 import { Avatar } from "./Avatar";
 import { ManageSocialModal } from "./ManageSocialModal";
@@ -113,6 +116,11 @@ type Props = {
   onSaveHub: (hub: Hub) => Promise<void>;
   onDeleteHub: (hubId: string) => Promise<void>;
   onUpdateDesignerHub: (designerId: string, hubId: string) => Promise<void>;
+  // Public holidays by country or location. Everyone's calendar reads
+  // them; super users add and remove them from here.
+  publicHolidays: PublicHoliday[];
+  onAddPublicHoliday: (draft: PublicHolidayDraft) => Promise<void>;
+  onDeletePublicHoliday: (id: string) => Promise<void>;
 };
 
 function friendlyError(err: unknown): string {
@@ -173,6 +181,9 @@ export function SettingsPage({
   onSaveHub,
   onDeleteHub,
   onUpdateDesignerHub,
+  publicHolidays,
+  onAddPublicHoliday,
+  onDeletePublicHoliday,
 }: Props) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [nextPassword, setNextPassword] = useState("");
@@ -182,6 +193,7 @@ export function SettingsPage({
   const [busy, setBusy] = useState(false);
   const [manageUsersOpen, setManageUsersOpen] = useState(false);
   const [manageHubsOpen, setManageHubsOpen] = useState(false);
+  const [manageHolidaysOpen, setManageHolidaysOpen] = useState(false);
   const [manageSocialOpen, setManageSocialOpen] = useState(false);
   const [manageRocksOpen, setManageRocksOpen] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -523,6 +535,43 @@ export function SettingsPage({
                 </button>
               </div>
             </section>
+
+            <section className="modal-section">
+              <h3>Public holidays</h3>
+              <p className="muted small">
+                Days off by country, or by location for a state holiday.
+                Everyone in a location a holiday covers shows as away that
+                day, on the Executive calendar and their team board. Opens
+                in a dedicated window.
+              </p>
+              {(() => {
+                const today = todayIso();
+                const next = publicHolidays
+                  .filter((h) => h.date >= today)
+                  .sort((a, b) => a.date.localeCompare(b.date))
+                  .slice(0, 4);
+                return next.length > 0 ? (
+                  <div className="hub-summary">
+                    {next.map((h) => (
+                      <span key={h.id} className="hub-summary-item" title={countryName(h.countryCode)}>
+                        <strong>{h.name}</strong> {h.countryCode} ·{" "}
+                        {new Date(`${h.date}T00:00:00`).toLocaleDateString(undefined, {
+                          day: "numeric",
+                          month: "short",
+                        })}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="muted small">No upcoming public holidays have been added.</p>
+                );
+              })()}
+              <div className="section-actions">
+                <button className="primary" onClick={() => setManageHolidaysOpen(true)}>
+                  Manage public holidays →
+                </button>
+              </div>
+            </section>
           </div>
         </section>
       )}
@@ -561,6 +610,17 @@ export function SettingsPage({
           onDecline={onDeclineAccessRequest}
           onDelete={onDeleteAccessRequest}
           onClose={() => setAccessRequestsOpen(false)}
+        />
+      )}
+
+      {manageHolidaysOpen && (
+        <ManagePublicHolidaysModal
+          holidays={publicHolidays}
+          hubs={hubs}
+          designers={designers}
+          onAdd={onAddPublicHoliday}
+          onDelete={onDeletePublicHoliday}
+          onClose={() => setManageHolidaysOpen(false)}
         />
       )}
 

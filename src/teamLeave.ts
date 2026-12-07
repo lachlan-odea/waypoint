@@ -2,12 +2,16 @@ import type { Designer, TeamLeave } from "./types";
 import { shiftIso } from "./dates";
 
 // Whether someone is away, for the places outside the Executive calendar
-// that show a person: the team board's columns.
+// that show a person: the team board's columns. Someone is away when they
+// are on leave, or when it is a public holiday where they are (a day in
+// `holidayDays`, from holidayDaysFor in publicHolidays.ts). Leave wins:
+// a holiday inside someone's leave is just part of the leave.
 
 export type LeaveStatus =
-  // Away today. `back` is their first working day after it.
-  | { state: "away"; until: string; back: string }
-  // Not away yet, but going within the week.
+  // Away today. `back` is their first working day after it. `reason` says
+  // which it is; `holiday` names the public holiday when that's the reason.
+  | { state: "away"; reason: "leave" | "holiday"; holiday?: string; until: string; back: string }
+  // Not away yet, but going on leave within the week.
   | { state: "soon"; from: string; until: string };
 
 function isWeekend(iso: string): boolean {
@@ -15,9 +19,10 @@ function isWeekend(iso: string): boolean {
   return day === 0 || day === 6;
 }
 
-function nextWorkingDay(iso: string): string {
+// The next day this person works: not a weekend, not one of their holidays.
+function nextWorkingDay(iso: string, holidayDays?: Map<string, string>): string {
   let d = shiftIso(iso, 1);
-  while (isWeekend(d)) d = shiftIso(d, 1);
+  while (isWeekend(d) || holidayDays?.has(d)) d = shiftIso(d, 1);
   return d;
 }
 
@@ -35,19 +40,25 @@ export function leaveStatus(
   leave: TeamLeave[],
   designer: Pick<Designer, "id" | "name">,
   today: string,
+  holidayDays?: Map<string, string>,
 ): LeaveStatus | null {
   const mine = leaveOf(leave, designer);
   const current = mine.filter((l) => l.start <= today && today <= l.end);
-  if (current.length > 0) {
+  const holiday = holidayDays?.get(today);
+  if (current.length > 0 || holiday !== undefined) {
     let until = current.reduce((max, l) => (l.end > max ? l.end : max), today);
-    // Leave booked back to back (or either side of a weekend) is one absence.
+    // Leave booked back to back, or either side of a weekend or a public
+    // holiday, is one absence: keep going while leave picks up again on
+    // the next day they'd otherwise be working.
     for (;;) {
-      const resume = nextWorkingDay(until);
+      const resume = nextWorkingDay(until, holidayDays);
       const next = mine.find((l) => l.start <= resume && l.end > until);
       if (!next) break;
       until = next.end;
     }
-    return { state: "away", until, back: nextWorkingDay(until) };
+    return current.length > 0
+      ? { state: "away", reason: "leave", until, back: nextWorkingDay(until, holidayDays) }
+      : { state: "away", reason: "holiday", holiday, until, back: nextWorkingDay(until, holidayDays) };
   }
   const horizon = shiftIso(today, 7);
   const upcoming = mine
