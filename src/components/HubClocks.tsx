@@ -5,6 +5,7 @@ import {
   hubClock,
   hubDayOffset,
   isWithinWorkHours,
+  showsInSidebar,
   sortHubsByOffset,
 } from "../timezones";
 
@@ -16,8 +17,10 @@ type Props = {
   collapsed: boolean;
 };
 
-// Live clocks for every configured location, so nobody pings Chicago at 3am
-// or assumes Sydney is still on yesterday's date.
+// Live clocks for the locations super users have chosen to show (Manage
+// locations → In sidebar), so nobody pings Chicago at 3am or assumes Sydney
+// is still on yesterday's date. Your own location is still what the others
+// are measured against, whether or not it has a clock.
 //
 // Re-renders on a 30-second tick rather than every second: the display only
 // shows minutes, so a faster interval would be wasted renders, and a slower
@@ -30,9 +33,9 @@ export function HubClocks({ hubs, myHubId, collapsed }: Props) {
     return () => window.clearInterval(timer);
   }, []);
 
-  if (hubs.length === 0) return null;
-
+  const shown = hubs.filter(showsInSidebar);
   const myHub = hubs.find((h) => h.id === myHubId);
+  if (shown.length === 0 && !(collapsed && myHub)) return null;
 
   // Collapsed rail has no room for the strip, so fold down to a single
   // marker for your own location with the full detail in the tooltip.
@@ -58,7 +61,7 @@ export function HubClocks({ hubs, myHubId, collapsed }: Props) {
   // saving boundaries, and it's a handful of items.
   return (
     <div className="hub-clocks">
-      {sortHubsByOffset(hubs, now).map((hub) => {
+      {sortHubsByOffset(shown, now).map((hub) => {
         const isMine = hub.id === myHubId;
         const atWork = isWithinWorkHours(hub, now);
         const offset = myHub && !isMine ? hubDayOffset(hub, myHub, now) : null;
@@ -67,6 +70,7 @@ export function HubClocks({ hubs, myHubId, collapsed }: Props) {
         // can't reconstruct from a truncated label into the tooltip.
         const tooltip = [
           hub.name,
+          isMine ? "your location" : "",
           hub.timeZone,
           gap,
           atWork ? "" : "outside working hours",
@@ -81,12 +85,13 @@ export function HubClocks({ hubs, myHubId, collapsed }: Props) {
             }`}
             title={tooltip}
           >
-            <span className="hub-clock-name">
-              {hub.name}
-              {isMine ? " · you" : ""}
-            </span>
+            <span className="hub-clock-name">{hub.name}</span>
             <span className="hub-clock-meta">
               <span className="hub-clock-time">{hubClock(hub, now)}</span>
+              {/* "you" sits under the time, where the other clocks say
+                  how far off they are, so it never costs the name room:
+                  "Sydney, AU · you" was cut to "Sydney, AU ·…". */}
+              {isMine && <span className="hub-clock-gap hub-clock-you">you</span>}
               {gap && <span className="hub-clock-gap">{gap}</span>}
             </span>
           </div>

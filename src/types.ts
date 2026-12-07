@@ -22,6 +22,17 @@ export type Hub = {
   // Display name, e.g. "Sydney". Free text — it doesn't have to match the
   // city in the zone id.
   name: string;
+  // The place itself, as City, Country. `city` is missing on locations
+  // made before it was asked for; `name` stands in for it. `countryCode`
+  // is ISO 3166-1 alpha-2 ("AU"), from the list in src/countries.ts: it is
+  // what public holidays are looked up by, so it's a code, not free text.
+  city?: string;
+  countryCode?: string;
+  // Whether this location has a clock in everyone's sidebar. Super users
+  // choose, in Manage locations. Missing means yes, so the locations from
+  // before the choice existed keep their clocks; a location someone adds
+  // for themselves under Your location starts without one.
+  showInSidebar?: boolean;
   // IANA time zone identifier, e.g. "Australia/Sydney".
   timeZone: string;
   // Local hours between which people here are considered contactable. Used

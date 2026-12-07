@@ -163,6 +163,7 @@ import { NewMajorEventModal } from "./components/major/NewMajorEventModal";
 import { Icon } from "./components/Icon";
 import { AccessPending } from "./components/AccessPending";
 import { ForcePasswordChange } from "./components/ForcePasswordChange";
+import { LocationPrompt } from "./components/LocationPrompt";
 import { createWaypointUser } from "./userAdmin";
 import { Avatar } from "./components/Avatar";
 import { readDraggedProjectId } from "./dnd";
@@ -2864,6 +2865,17 @@ export default function App() {
         />
       )}
 
+      {/* Anyone without a location is asked for one on opening Waypoint.
+          Not on Settings, where the same card is already on the page. */}
+      {view !== "settings" && (
+        <LocationPrompt
+          key={currentDesigner.id}
+          currentDesigner={currentDesigner}
+          hubs={workspace.hubs}
+          onSaveHub={firestoreSetHub}
+          onUpdateDesignerHub={firestoreSetDesignerHub}
+        />
+      )}
       {manageRocksOpen && (
         <ManageBigRocksModal
           rocks={bigRocks}
