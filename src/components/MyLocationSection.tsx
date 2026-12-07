@@ -20,9 +20,9 @@ type Props = {
 
 // Settings → Your account → Your location. Everyone sets where they are
 // themselves: pick a location the team already has, or enter a city and
-// country. A new place becomes a shared location (with its clock in the
-// sidebar) that the next person there can pick; the same city entered
-// twice lands on the one location. The country is stored as an ISO code,
+// country. A new place becomes a shared location that the next person
+// there can pick; the same city entered twice lands on the one location.
+// It gets no sidebar clock unless a super user gives it one. The country is stored as an ISO code,
 // which is what public holidays will be looked up by.
 export function MyLocationSection({ currentDesigner, hubs, onSaveHub, onUpdateDesignerHub }: Props) {
   const myHub = hubs.find((h) => h.id === currentDesigner.hubId);
@@ -93,6 +93,7 @@ export function MyLocationSection({ currentDesigner, hubs, onSaveHub, onUpdateDe
           name: hubName(cityClean, countryCode),
           city: cityClean,
           countryCode,
+          showInSidebar: false,
           timeZone,
           workStartHour: DEFAULT_WORK_START_HOUR,
           workEndHour: DEFAULT_WORK_END_HOUR,

@@ -24,6 +24,7 @@ import {
   isValidTimeZone,
   isWithinWorkHours,
   localTimeZone,
+  showsInSidebar,
   sortHubsByOffset,
   supportedTimeZones,
   timeZoneOffsetLabel,
@@ -487,22 +488,30 @@ export function SettingsPage({
             <section className="modal-section">
               <h3>Locations &amp; time zones</h3>
               <p className="muted small">
-                Locations are shared — adding one puts a live clock in every
-                teammate's sidebar. Everyone sets their own under Your
-                location, as a city and country; here you can rename one,
-                give it its country, fix its time zone or remove it. Opens
-                in a dedicated window.
+                Locations are shared. Everyone sets their own under Your
+                location, as a city and country; here you choose which ones
+                have a live clock in every teammate's sidebar, and can rename
+                one, give it its country, fix its time zone or remove it.
+                Opens in a dedicated window.
               </p>
               {hubs.length > 0 && (
                 <div className="hub-summary">
                   {/* Same east-to-west order as the sidebar clocks. The
                       editable table below stays alphabetical — that one is
                       for finding a location, not reading the time. */}
-                  {sortHubsByOffset(hubs).map((h) => (
+                  {sortHubsByOffset(hubs.filter(showsInSidebar)).map((h) => (
                     <span key={h.id} className="hub-summary-item" title={h.countryCode ? countryName(h.countryCode) : "No country set"}>
                       <strong>{h.name}</strong> {hubClock(h)}
                     </span>
                   ))}
+                  {hubs.some((h) => !showsInSidebar(h)) && (
+                    <span className="hub-summary-item hub-summary-more">
+                      {(() => {
+                        const n = hubs.filter((h) => !showsInSidebar(h)).length;
+                        return `${n} more not in the sidebar`;
+                      })()}
+                    </span>
+                  )}
                 </div>
               )}
               <div className="section-actions">
@@ -754,6 +763,22 @@ function HubRow({
           aria-label={`Work end hour for ${hub.name}`}
         />
       </div>
+      <label
+        className="manage-hub-sidebar"
+        title={
+          showsInSidebar(hub)
+            ? `${hub.name} has a clock in everyone's sidebar`
+            : `${hub.name} has no clock in the sidebar`
+        }
+      >
+        <input
+          type="checkbox"
+          checked={showsInSidebar(hub)}
+          onChange={(e) => void onPatch({ showInSidebar: e.target.checked })}
+          disabled={busy}
+        />
+        In sidebar
+      </label>
       <div className="manage-hub-now">
         <span className={isWithinWorkHours(hub) ? "" : "manage-hub-offhours"}>
           {hubClock(hub)}
@@ -856,6 +881,7 @@ function ManageHubsModal({
         name: newCountry ? hubName(name, newCountry) : name,
         city: name,
         ...(newCountry ? { countryCode: newCountry } : {}),
+        showInSidebar: true,
         timeZone: newZone,
         workStartHour: DEFAULT_WORK_START_HOUR,
         workEndHour: DEFAULT_WORK_END_HOUR,
@@ -873,7 +899,7 @@ function ManageHubsModal({
           .join(", ")}). They'll become unassigned.`
       : "";
     const ok = window.confirm(
-      `Remove ${hub.name}? Its clock disappears from everyone's sidebar.${warning}`,
+      `Remove ${hub.name}?${showsInSidebar(hub) ? " Its clock disappears from everyone's sidebar." : ""}${warning}`,
     );
     if (!ok) return;
     void run(`delete:${hub.id}`, () => onDeleteHub(hub.id));
@@ -894,6 +920,9 @@ function ManageHubsModal({
             handled for you — Sydney and Chicago sit 15 to 17 hours apart
             depending on the month. Working hours only decide when a clock is
             greyed out as “outside working hours”; nothing is ever blocked.
+            Tick <strong>In sidebar</strong> on the locations that should have
+            a clock in everyone's sidebar; one someone adds for themselves
+            starts without.
           </p>
           <p className="muted small">
             Due dates stay plain calendar dates. The 20th is the 20th in every
@@ -971,6 +1000,7 @@ function ManageHubsModal({
           {hubs.length === 0 ? (
             <p className="muted small">
               No locations yet. Add one to put a clock in everyone's sidebar.
+              People can also add their own under Your location.
             </p>
           ) : (
             <div className="manage-hubs">

@@ -11884,3 +11884,23 @@ a.ex-row {
 .manage-hub-main .manage-hub-country {
   flex: 0 1 150px;
 }
+
+/* Manage locations: whether a location has a sidebar clock. */
+.manage-hub-sidebar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.manage-hub-sidebar input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+.hub-summary-more {
+  border-style: dashed;
+  background: transparent;
+}

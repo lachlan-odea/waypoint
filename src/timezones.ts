@@ -55,6 +55,12 @@ export function supportedTimeZones(): string[] {
   return FALLBACK_TIME_ZONES;
 }
 
+// Does this location have a clock in the sidebar? (Hub.showInSidebar;
+// missing means yes.)
+export function showsInSidebar(hub: Pick<Hub, "showInSidebar">): boolean {
+  return hub.showInSidebar !== false;
+}
+
 // The browser's own zone, used to preselect something sensible when an admin
 // adds their first location.
 export function localTimeZone(): string {
