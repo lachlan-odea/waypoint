@@ -11913,3 +11913,23 @@ a.ex-row {
 .sidebar .hub-clock-gap.hub-clock-you {
   color: var(--wtg-periwinkle);
 }
+
+/* The "Where are you based?" prompt: Settings' location card in a dialog. */
+.modal.location-prompt {
+  max-width: 620px;
+}
+.location-prompt .my-location {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+}
+.location-prompt .my-location > h3 {
+  display: none;
+}
+.location-prompt .modal-foot {
+  align-items: center;
+}
+.location-prompt-note {
+  margin-right: auto;
+}
