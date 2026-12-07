@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { Designer, Hub } from "../types";
-import { countryOptions, findHub, hubIdFor, hubPlace } from "../countries";
+import { countryName, countryOptions, findHub, hubCity, hubIdFor, hubName, hubPlace } from "../countries";
 import {
   DEFAULT_WORK_END_HOUR,
   DEFAULT_WORK_START_HOUR,
@@ -70,9 +70,16 @@ export function MyLocationSection({ currentDesigner, hubs, onSaveHub, onUpdateDe
       let hubId: string;
       if (existing) {
         hubId = existing.id;
-        // A location from before countries were asked for: fill its in.
+        // A location from before countries were asked for: fill its in,
+        // and name it the way new ones are.
         if (!existing.countryCode) {
-          await onSaveHub({ ...existing, city: existing.city || cityClean, countryCode });
+          const existingCity = hubCity(existing);
+          await onSaveHub({
+            ...existing,
+            name: hubName(existingCity, countryCode),
+            city: existingCity,
+            countryCode,
+          });
         }
       } else {
         if (!isValidTimeZone(timeZone)) {
@@ -83,7 +90,7 @@ export function MyLocationSection({ currentDesigner, hubs, onSaveHub, onUpdateDe
         hubId = id;
         await onSaveHub({
           id,
-          name: cityClean,
+          name: hubName(cityClean, countryCode),
           city: cityClean,
           countryCode,
           timeZone,
@@ -119,7 +126,11 @@ export function MyLocationSection({ currentDesigner, hubs, onSaveHub, onUpdateDe
                 aria-pressed={active}
                 onClick={() => pick(h)}
                 disabled={busy}
-                title={active ? "Clear your location" : `Set your location to ${hubPlace(h)} (${h.timeZone})`}
+                title={
+                  active
+                    ? "Clear your location"
+                    : `Set your location to ${hubCity(h)}${h.countryCode ? `, ${countryName(h.countryCode)}` : ""} (${h.timeZone})`
+                }
               >
                 {hubPlace(h)}
               </button>
@@ -174,9 +185,14 @@ export function MyLocationSection({ currentDesigner, hubs, onSaveHub, onUpdateDe
           </label>
         )}
       </div>
+      {ready && !existing && (
+        <p className="muted small">
+          This adds {hubName(cityClean, countryCode)} as a location for the team.
+        </p>
+      )}
       {existing && (
         <p className="muted small">
-          The team already has {hubPlace({ ...existing, countryCode })} ({existing.timeZone}); you'll be added to it.
+          The team already has {hubName(hubCity(existing), countryCode)} ({existing.timeZone}); you'll be added to it.
         </p>
       )}
       {error && <p className="login-error">{error}</p>}

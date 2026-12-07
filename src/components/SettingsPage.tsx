@@ -30,7 +30,7 @@ import {
 } from "../timezones";
 import { Icon } from "./Icon";
 import { MyLocationSection } from "./MyLocationSection";
-import { countryName, countryOptions, hubPlace } from "../countries";
+import { countryName, countryOptions, hubCity, hubName, hubPlace } from "../countries";
 import {
   ALLOWED_EMAIL_DOMAIN,
   MIN_PASSWORD_LENGTH,
@@ -647,8 +647,10 @@ function HubRow({
       setName(hub.name);
       return;
     }
-    // The name is the city: keep the two in step.
-    if (trimmed !== hub.name) void onPatch({ name: trimmed, city: trimmed });
+    // The name leads with the city ("Sydney, AU"): keep the two in step.
+    if (trimmed !== hub.name) {
+      void onPatch({ name: trimmed, city: hubCity({ name: trimmed }) });
+    }
   }
 
   function commitHours() {
@@ -690,9 +692,19 @@ function HubRow({
         <select
           className="manage-hub-country"
           value={hub.countryCode ?? ""}
-          onChange={(e) =>
-            void onPatch({ countryCode: e.target.value, city: hub.city || hub.name })
-          }
+          onChange={(e) => {
+            // Choosing the country names the location the way new ones
+            // are, "Sydney, AU"; a name someone has written themselves
+            // (anything but the city, with or without a code) is kept.
+            const code = e.target.value;
+            const city = hubCity(hub);
+            const standard =
+              hub.name === city ||
+              (hub.countryCode ? hub.name === hubName(city, hub.countryCode) : false);
+            const nextName = standard ? (code ? hubName(city, code) : city) : hub.name;
+            setName(nextName);
+            void onPatch({ countryCode: code, city, name: nextName });
+          }}
           disabled={busy}
           aria-label={`Country for ${hub.name}`}
         >
@@ -841,7 +853,7 @@ function ManageHubsModal({
     await run("create", () =>
       onSaveHub({
         id,
-        name,
+        name: newCountry ? hubName(name, newCountry) : name,
         city: name,
         ...(newCountry ? { countryCode: newCountry } : {}),
         timeZone: newZone,

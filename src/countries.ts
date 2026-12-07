@@ -45,11 +45,22 @@ export function countryOptions(): { code: string; name: string }[] {
   return options;
 }
 
-// A location as "City, Country": "Sydney, Australia". Just the name for
-// one that has no country yet (those set up before countries were asked for).
+// What a location made from a city and country is called: the city and
+// the two-letter country code, "Sydney, AU". This is the name on its
+// sidebar clock and everywhere else the location is listed.
+export function hubName(city: string, countryCode: string): string {
+  return `${city.trim()}, ${countryCode.toUpperCase()}`;
+}
+
+// A location's city: the stored one, or its name without a ", AU" ending.
+export function hubCity(hub: Pick<Hub, "name" | "city">): string {
+  return hub.city?.trim() || hub.name.replace(/,\s*[A-Za-z]{2}$/, "").trim();
+}
+
+// A location as "City, CC": "Sydney, AU". Just the name for one that has
+// no country yet (those set up before countries were asked for).
 export function hubPlace(hub: Pick<Hub, "name" | "city" | "countryCode">): string {
-  const city = hub.city?.trim() || hub.name;
-  return hub.countryCode ? `${city}, ${countryName(hub.countryCode)}` : city;
+  return hub.countryCode ? hubName(hubCity(hub), hub.countryCode) : hub.name;
 }
 
 // Case and accents aside: "São Paulo" and "sao paulo" are one city.
@@ -76,7 +87,7 @@ export function hubIdFor(city: string, countryCode: string): string {
 export function findHub(hubs: Hub[], city: string, countryCode: string): Hub | undefined {
   const want = cityKey(city);
   return (
-    hubs.find((h) => h.countryCode === countryCode && cityKey(h.city || h.name) === want) ??
-    hubs.find((h) => !h.countryCode && cityKey(h.city || h.name) === want)
+    hubs.find((h) => h.countryCode === countryCode && cityKey(hubCity(h)) === want) ??
+    hubs.find((h) => !h.countryCode && cityKey(hubCity(h)) === want)
   );
 }
