@@ -43,7 +43,7 @@ const COPY: Record<
 
 // Settings → Suggest a feature. Anyone signed in can send an idea, an
 // improvement or a bug report; it's stored in /suggestions with who sent
-// it and the build they were on, and the super users are emailed
+// it and the build they were on, and the admins are emailed
 // (notifySuggestion in functions/src/index.ts).
 export function SuggestFeatureModal({ currentDesigner, onSubmit, onClose }: Props) {
   const [kind, setKind] = useState<SuggestionKind>("feature");

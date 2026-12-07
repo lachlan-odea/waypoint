@@ -22,9 +22,9 @@ type Props = {
   // Make a change the person has approved. Returns where the changed thing
   // can be opened, or why it couldn't be saved.
   onApplyAction: (action: AssistantAction) => { ok: true; link?: string } | { ok: false; error: string };
-  // The shared gateway connection, or null until a super user sets it up.
+  // The shared gateway connection, or null until an admin sets it up.
   connection: AssistantConnection | null;
-  // Super users set the connection up and change it; everyone else just asks.
+  // Admins set the connection up and change it; everyone else just asks.
   canConfigure: boolean;
   onSaveConnection: (c: AssistantConnection) => Promise<void>;
   onRemoveConnection: () => Promise<void>;
@@ -52,7 +52,7 @@ const PAGE_SUGGESTIONS: Record<string, string[]> = {
 // in what the app has loaded (assistantTools.ts). It can propose changes,
 // each shown as a card that does nothing until the person clicks Apply
 // (assistantActions.ts).
-// A super user connects it once to the company's LLM gateway, and that one
+// An admin connects it once to the company's LLM gateway, and that one
 // connection serves everyone (assistant.ts). The conversation lives here for as long as the
 // app is open, so closing the panel to look at a page and opening it again
 // picks up where it left off; it is not saved anywhere.
@@ -67,7 +67,7 @@ export function AssistantPanel({
   onRemoveConnection,
   onClose,
 }: Props) {
-  // The connection screen, for super users: shown until there is a
+  // The connection screen, for admins: shown until there is a
   // connection, and again from the settings button.
   const [connecting, setConnecting] = useState(false);
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
@@ -284,7 +284,7 @@ export function AssistantPanel({
           <div className="assistant-empty">
             <p className="assistant-hello">Lachy 2.0 isn't set up yet</p>
             <p className="muted small">
-              A super user needs to connect it once. After that it's ready for everyone, with nothing to
+              An admin needs to connect it once. After that it's ready for everyone, with nothing to
               enter.
             </p>
           </div>
@@ -457,7 +457,7 @@ function ProposalCard({
 }
 
 // ── Connecting to the gateway ──────────────────────────────────────────
-// For super users. Two steps in one form: the address and key are checked
+// For admins. Two steps in one form: the address and key are checked
 // by asking the gateway which models the key can use, then a model is
 // picked. Nothing is saved until then; saving shares it with everyone.
 

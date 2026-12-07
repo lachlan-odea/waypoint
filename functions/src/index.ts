@@ -5,6 +5,7 @@ import * as logger from "firebase-functions/logger";
 import { initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { MAIL_SECRETS, sendMail } from "./graphMail";
+import { isAdminDoc } from "./linkedin";
 import { joinWords, renderEmail, type EmailContent } from "./emailTemplate";
 import {
   campaignAdditions,
@@ -178,8 +179,12 @@ type DesignerDoc = {
   email?: string;
   // false when they've turned membership emails off; missing means on.
   emailAlerts?: boolean;
-  // Super users review the suggestions sent from Settings, so each new
-  // one is emailed to them (notifySuggestion).
+  // Admins review the suggestions sent from Settings and decide access
+  // requests, so each new one is emailed to them (notifySuggestion,
+  // notifyAccessRequest). isAdmin is missing on a profile last saved
+  // before the 3.28.0 rename, when the role lived in isSuperUser; both
+  // are read through isAdminDoc (./linkedin).
+  isAdmin?: boolean;
   isSuperUser?: boolean;
 };
 
@@ -636,7 +641,7 @@ export const notifyLiveEventRequest = onDocumentCreated(
 // ── Suggestions ────────────────────────────────────────────────────────
 // Settings → Suggest a feature writes a document to /suggestions
 // (src/components/SuggestFeatureModal.tsx). Each one is emailed to every
-// super user with email alerts on, except the sender, with the idea or bug
+// admin with email alerts on, except the sender, with the idea or bug
 // in the sender's words and the build they were on, so nothing sits unseen
 // until someone opens Settings.
 type SuggestionDoc = {
@@ -680,13 +685,13 @@ export const notifySuggestion = onDocumentCreated(
     const designers = await allDesigners();
     const recipients = [...designers.values()].filter(
       (d) =>
-        d.isSuperUser === true &&
+        isAdminDoc(d) &&
         !!d.email &&
         d.emailAlerts !== false &&
         d.id !== doc.submittedById,
     );
     if (recipients.length === 0) {
-      logger.info("Suggestion received but no super user to email", { suggestionId });
+      logger.info("Suggestion received but no admin to email", { suggestionId });
       return;
     }
 
@@ -739,8 +744,8 @@ type AccessRequestDoc = {
   decidedByName?: string;
 };
 
-// Tell the super users someone is waiting. Super users always get this,
-// even with membership emails off: nobody else can let the person in.
+// Tell the admins someone is waiting. Admins always get this, even with
+// membership emails off: nobody else can let the person in.
 export const notifyAccessRequest = onDocumentCreated(
   {
     document: "accessRequests/{uid}",
@@ -755,16 +760,16 @@ export const notifyAccessRequest = onDocumentCreated(
     const email = (doc.email ?? "").trim();
 
     const designers = await allDesigners();
-    const recipients = [...designers.values()].filter((d) => d.isSuperUser === true && !!d.email);
+    const recipients = [...designers.values()].filter((d) => isAdminDoc(d) && !!d.email);
     if (recipients.length === 0) {
-      logger.warn("Access request received but no super user to email", { uid });
+      logger.warn("Access request received but no admin to email", { uid });
       return;
     }
 
     const content: EmailContent = {
       kicker: "Access request",
       heading: `${name} wants to join Waypoint`,
-      intro: `${name} asked for access from the Waypoint sign-in page and has verified their email address. They can't see anything until a super user approves them in Settings → Access requests.`,
+      intro: `${name} asked for access from the Waypoint sign-in page and has verified their email address. They can't see anything until an admin approves them in Settings → Access requests.`,
       rows: [
         ["Name", name],
         ["Email", email],

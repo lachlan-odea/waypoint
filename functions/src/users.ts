@@ -1,20 +1,20 @@
 // Adding someone to Waypoint from Settings → Manage users, account and all.
 //
 // Until now the only way in was for the person to sign themselves up and
-// wait for a super user to approve the request. A super user can instead
+// wait for an admin to approve the request. An admin can instead
 // create the whole thing here: a Firebase Auth account on a starting
-// password the super user picks as they add the person, their /designers
+// password the admin picks as they add the person, their /designers
 // profile (which is what the rules call membership, so they're in the
 // moment it exists), and an email telling them they've been added and how
 // to sign in.
 //
-// The starting password is known to the super user and goes out by email,
+// The starting password is known to the admin and goes out by email,
 // so it's treated as single-use: the profile carries mustChangePassword,
 // and the app holds the person at a change-password screen until they've
 // chosen their own (src/components/ForcePasswordChange.tsx).
 //
 // Only the Admin SDK can make an account for somebody else — the web SDK
-// would sign the super user out as itself — which is why this is a
+// would sign the admin out as itself — which is why this is a
 // callable rather than something src/firestore.ts does directly.
 
 import { HttpsError, onCall, type CallableRequest } from "firebase-functions/v2/https";
@@ -23,7 +23,7 @@ import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import * as logger from "firebase-functions/logger";
 import { MAIL_SECRETS, sendMail } from "./graphMail";
 import { renderEmail, type EmailContent } from "./emailTemplate";
-import { ALLOWED_ORIGINS, SUPER_USER_EMAILS } from "./linkedin";
+import { ALLOWED_ORIGINS, ADMIN_EMAILS, isAdminDoc } from "./linkedin";
 
 const REGION = "us-central1";
 
@@ -34,7 +34,7 @@ const APP_URL = "https://lachlan-odea.github.io/waypoint/";
 // domain the rules hold /accessRequests to.
 const ALLOWED_EMAIL_DOMAIN = "wisetechglobal.com";
 
-// The starting password is typed by the super user for each person, so
+// The starting password is typed by the admin for each person, so
 // none is kept in this repo. These are the bounds on it: Firebase's own
 // minimum (keep in step with MIN_PASSWORD_LENGTH in src/constants.ts) and
 // a sane ceiling. It is never logged or stored by this function; it goes
@@ -59,20 +59,20 @@ type Caller = { uid: string; name: string };
 // Creating a profile is what grants access, so this is held to super
 // users exactly as the rules hold /designers: a signed-in (not anonymous)
 // account whose designer profile carries the flag, or a bootstrap email.
-async function requireSuperUser(req: CallableRequest<unknown>): Promise<Caller> {
+async function requireAdmin(req: CallableRequest<unknown>): Promise<Caller> {
   const auth = req.auth;
   if (!auth) throw new HttpsError("unauthenticated", "Sign in to Waypoint first.");
   if (auth.token.firebase?.sign_in_provider === "anonymous") {
     throw new HttpsError("permission-denied", "Sign in to Waypoint first.");
   }
   const snap = await db().collection("designers").doc(auth.uid).get();
-  const designer = (snap.data() ?? {}) as { name?: string; isSuperUser?: boolean };
+  const designer = (snap.data() ?? {}) as { name?: string; isAdmin?: boolean; isSuperUser?: boolean };
   const email = String(auth.token.email ?? "").toLowerCase();
-  const allowed = designer.isSuperUser === true || SUPER_USER_EMAILS.includes(email);
+  const allowed = isAdminDoc(designer) || ADMIN_EMAILS.includes(email);
   if (!allowed) {
-    throw new HttpsError("permission-denied", "Only super users can add people to Waypoint.");
+    throw new HttpsError("permission-denied", "Only admins can add people to Waypoint.");
   }
-  return { uid: auth.uid, name: (designer.name ?? "").trim() || email || "A super user" };
+  return { uid: auth.uid, name: (designer.name ?? "").trim() || email || "An admin" };
 }
 
 function initialsOf(name: string): string {
@@ -94,7 +94,7 @@ type CreateUserData = { name?: unknown; email?: unknown; password?: unknown };
 // Make the account, the profile and the welcome email. Everything the
 // caller passes is checked here: the callable is reachable by any
 // signed-in account, so nothing from the client is trusted beyond the
-// super-user check above.
+// admin check above.
 export const createWaypointUser = onCall(
   {
     region: REGION,
@@ -103,7 +103,7 @@ export const createWaypointUser = onCall(
     invoker: "public" as const,
   },
   async (req) => {
-    const caller = await requireSuperUser(req);
+    const caller = await requireAdmin(req);
     const data = (req.data ?? {}) as CreateUserData;
 
     const name = String(data.name ?? "").trim().replace(/\s+/g, " ");
@@ -155,7 +155,7 @@ export const createWaypointUser = onCall(
     try {
       const user = await getAuth().createUser({
         email,
-        // Created by a super user who knows the address, so there's
+        // Created by an admin who knows the address, so there's
         // nothing for the person to verify: they're a member already.
         emailVerified: true,
         password,

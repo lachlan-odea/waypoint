@@ -80,8 +80,8 @@ export function WebsiteDashboardSection({ onOpenComms }: DashboardProps) {
                   : status.lastSyncError
                     ? status.lastSyncError
                     : configured
-                      ? "The websites are set up but haven't been read yet. They fill in overnight, or a super user can read them now from Settings → Google Analytics."
-                      : "Google Analytics isn't set up yet. A super user adds each website's GA4 property ID in Settings → Google Analytics."}{" "}
+                      ? "The websites are set up but haven't been read yet. They fill in overnight, or an admin can read them now from Settings → Google Analytics."
+                      : "Google Analytics isn't set up yet. An admin adds each website's GA4 property ID in Settings → Google Analytics."}{" "}
               <button type="button" className="link-btn" onClick={onOpenComms}>
                 Open the Comms Dashboard
               </button>
@@ -156,13 +156,13 @@ function Mini({ label, value, change }: { label: string; value: string; change?:
 // ── Comms Dashboard ────────────────────────────────────────────────────
 
 type CommsProps = {
-  // Super users are pointed at Settings to set it up; everyone else is
+  // Admins are pointed at Settings to set it up; everyone else is
   // told who can.
-  isSuperUser: boolean;
+  isAdmin: boolean;
   onOpenSettings: () => void;
 };
 
-export function WebsiteCommsSection({ isSuperUser, onOpenSettings }: CommsProps) {
+export function WebsiteCommsSection({ isAdmin, onOpenSettings }: CommsProps) {
   const { status, sites, config, error } = useWebsiteAnalytics();
   const shown = sitesWithNumbers(sites);
   const configured = config.filter((c) => c.propertyId);
@@ -181,7 +181,7 @@ export function WebsiteCommsSection({ isSuperUser, onOpenSettings }: CommsProps)
         </p>
       </div>
 
-      {shown.length > 0 && status?.lastSyncError && isSuperUser && (
+      {shown.length > 0 && status?.lastSyncError && isAdmin && (
         <p className="field-hint warn">{status.lastSyncError}</p>
       )}
 
@@ -196,9 +196,9 @@ export function WebsiteCommsSection({ isSuperUser, onOpenSettings }: CommsProps)
                   : status.lastSyncError
                     ? status.lastSyncError
                     : configured.length > 0
-                      ? "The websites are set up but haven't been read yet. They fill in overnight, or a super user can read them now from Settings → Google Analytics."
-                      : "Google Analytics isn't set up yet. A super user adds each website's GA4 property ID in Settings → Google Analytics."}{" "}
-              {isSuperUser && !error && status !== null && (
+                      ? "The websites are set up but haven't been read yet. They fill in overnight, or an admin can read them now from Settings → Google Analytics."
+                      : "Google Analytics isn't set up yet. An admin adds each website's GA4 property ID in Settings → Google Analytics."}{" "}
+              {isAdmin && !error && status !== null && (
                 <button type="button" className="link-btn" onClick={onOpenSettings}>
                   Open Settings
                 </button>

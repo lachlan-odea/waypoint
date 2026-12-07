@@ -15,7 +15,7 @@ function day(iso: string | null | undefined): string {
   return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
-// Settings → Basecamp, for super users: connect the account Waypoint reads
+// Settings → Basecamp, for admins: connect the account Waypoint reads
 // the other team's projects from and creates switched-on projects in, and
 // pull from it by hand when the hourly sync isn't soon enough.
 export function BasecampSettingsSection() {

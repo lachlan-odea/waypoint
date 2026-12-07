@@ -10,7 +10,7 @@ export type Priority = "Urgent" | "High" | "Normal" | "Low";
 // off the board's live columns like completed work, in its own section.
 export type ProjectStatus = "planning" | "active" | "paused" | "completed" | "cancelled";
 
-// An office location and the time zone it keeps. Managed by super users in
+// An office location and the time zone it keeps. Managed by admins in
 // Settings → Locations & time zones, and shared by everyone: adding one puts
 // a clock in every teammate's sidebar.
 //
@@ -43,14 +43,27 @@ export type Designer = {
   // User-supplied headshot URL pasted from Settings. Empty / missing falls
   // back to the initials chip.
   photoUrl?: string;
-  // Super users are admins: they manage team membership, promote / demote
-  // other super users and reviewers, and view the by-designer analytics
-  // chart. SUPER_USER_EMAILS in src/constants.ts is the bootstrap so
-  // there's always at least one super user who can grant the flag.
+  // Admins run Waypoint: they manage team membership, decide access
+  // requests, promote / demote other admins, super users and reviewers,
+  // see every confidential project, connect LinkedIn / Google Analytics /
+  // Basecamp, and can do everything a super user can. ADMIN_EMAILS in
+  // src/constants.ts is the bootstrap so there's always at least one admin
+  // who can grant the flag.
+  //
+  // The role was called "super user" until 3.28.0, when that name moved to
+  // the lighter role below. A profile last saved before then has no
+  // isAdmin key and carries isSuperUser instead, so reads fall back to it:
+  // see isAdminDesigner in src/roles.ts. Every write of either flag sets
+  // both keys (setDesignerRoles in src/firestore.ts), which is what keeps
+  // "no isAdmin key" meaning "saved before the rename" and nothing else.
+  isAdmin?: boolean;
+  // Super users are general users trusted with the shared setup: Types &
+  // tags, Workflows and Big Rocks. Nothing else about Waypoint changes for
+  // them. Admins are super users too, without needing the flag.
   isSuperUser?: boolean;
   // Reviewers appear in the Reviewer picker on every project. Independent
-  // from isSuperUser — a designer can be one, both, or neither. Toggled
-  // from Settings by a super user.
+  // from the two flags above — a designer can be any combination of the
+  // three, or none. Toggled from Settings by an admin.
   isReviewer?: boolean;
   // Whether being added to a project, campaign, webinar or event, or a
   // review decision on one of their projects, emails this person
@@ -78,7 +91,7 @@ export type UpdatedBy = {
 // Marketing). Designers stay global; per-workspace membership is opt-in via
 // `memberIds` — an empty/missing list means the workspace is open to
 // everyone, populating it restricts visibility to listed users (plus
-// super-users, who always see every workspace).
+// admins, who always see every workspace).
 export type Workspace = {
   id: string;
   name: string;
@@ -149,7 +162,7 @@ export type Project = {
   dueDate: string;
   priority: Priority;
   assigneeIds: string[];
-  // Designer UIDs of super users who've been asked to review this project.
+  // Designer UIDs of the reviewers who've been asked to review this project.
   // Empty / missing means no review requested. Replaces the old boolean
   // `flaggedForReview` — a project is "flagged" iff reviewerIds is non-empty,
   // and each reviewer only sees projects where their own UID is in this list.
@@ -164,7 +177,7 @@ export type Project = {
   bigRockIds?: string[];
   status?: ProjectStatus;
   archived?: boolean;
-  // A Comms project only its assignees and super users may see. A
+  // A Comms project only its assignees and admins may see. A
   // confidential project is stored in /confidentialProjects instead of
   // /projects, where Firestore rules keep it from everyone else, so it never
   // reaches their browser at all. Always save through setProject /
@@ -1186,7 +1199,7 @@ export type ItineraryTravel = {
 
 // ── Suggestions ────────────────────────────────────────────────────────
 // Ideas and bug reports sent from Settings → Suggest a feature, stored in
-// /suggestions. Everyone can send one; super users review them from the
+// /suggestions. Everyone can send one; admins review them from the
 // same section (and are emailed as each arrives, functions/src/index.ts).
 export type SuggestionKind = "feature" | "improvement" | "bug";
 export type SuggestionStatus = "new" | "planned" | "done" | "declined";
@@ -1309,7 +1322,7 @@ export type Suggestion = {
   // a version.
   appVersion: string;
   status: SuggestionStatus;
-  // A super user's note on the decision. Kept with the suggestion.
+  // An admin's note on the decision. Kept with the suggestion.
   notes?: string;
   updatedAt?: string;
 };
@@ -1317,7 +1330,7 @@ export type Suggestion = {
 // Someone asking to be let into Waypoint, stored at /accessRequests/{uid}.
 // Written by the requester once their email is verified (Firestore rules
 // check the address against the token and the allowed domain), decided by
-// a super user in Settings → Access requests. Approving creates their
+// an admin in Settings → Access requests. Approving creates their
 // /designers profile, which is what actually grants access.
 export type AccessRequestStatus = "pending" | "approved" | "declined";
 
@@ -1328,7 +1341,7 @@ export type AccessRequest = {
   email: string;
   status: AccessRequestStatus;
   createdAt: string;
-  // Set when a super user decides.
+  // Set when an admin decides.
   decidedAt?: string;
   decidedById?: string;
   decidedByName?: string;

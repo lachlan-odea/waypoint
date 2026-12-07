@@ -28,7 +28,7 @@ function daysUntil(iso: string | null | undefined): number | null {
   return Math.floor((Date.parse(iso) - Date.now()) / 86_400_000);
 }
 
-// Settings → LinkedIn, for super users: connect the account Waypoint posts
+// Settings → LinkedIn, for admins: connect the account Waypoint posts
 // and reads statistics as, and say which page each channel goes to.
 export function LinkedInSettingsSection({ channels }: Props) {
   const { status, mappings, error } = useLinkedIn(false);
@@ -103,7 +103,7 @@ export function LinkedInSettingsSection({ channels }: Props) {
     <section className="modal-section li-settings">
       <h3>LinkedIn</h3>
       <p className="muted small">
-        Lets super users publish Social calendar posts straight to a company page, and brings each page's
+        Lets admins publish Social calendar posts straight to a company page, and brings each page's
         followers and post results back into the calendar's Performance tab every night.
       </p>
 

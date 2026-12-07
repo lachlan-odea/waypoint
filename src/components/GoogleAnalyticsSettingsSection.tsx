@@ -8,7 +8,7 @@ import {
   type WebsiteSiteConfig,
 } from "../googleAnalytics";
 
-// Settings → Google Analytics, for super users: which GA4 property each
+// Settings → Google Analytics, for admins: which GA4 property each
 // website's numbers come from, and reading them now rather than waiting
 // for tonight. There's no sign-in: the functions read as their own service
 // account, which needs the Viewer role on each property.

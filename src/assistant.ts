@@ -4,7 +4,7 @@
 // can't reach it, which is why this runs here and not in functions/.
 //
 // Everyone uses one shared connection: the gateway's address, one key and
-// the model, saved once by a super user from the panel into Firestore at
+// the model, saved once by an admin from the panel into Firestore at
 // /settings/assistant. They aren't in the repo, which is public. Like the
 // other settings documents, any signed-in account can read it; the key is
 // only usable from inside the company network. The model reads Waypoint
@@ -51,7 +51,7 @@ const MAX_HISTORY = 24;
 
 const connectionDoc = () => doc(collection(db, "settings"), "assistant");
 
-// The shared connection, or null until a super user has set it up.
+// The shared connection, or null until an admin has set it up.
 export function subscribeAssistantConnection(
   onChange: (connection: AssistantConnection | null) => void,
   onError: (err: Error) => void,
@@ -140,7 +140,7 @@ async function asAssistantError(err: unknown): Promise<AssistantError> {
   if (err instanceof AssistantError) return err;
   const Client = await sdk();
   if (err instanceof Client.AuthenticationError || err instanceof Client.PermissionDeniedError) {
-    return new AssistantError("auth", "The gateway didn't accept Lachy 2.0's key. A super user needs to check the connection.");
+    return new AssistantError("auth", "The gateway didn't accept Lachy 2.0's key. An admin needs to check the connection.");
   }
   if (err instanceof Client.NotFoundError) {
     return new AssistantError("auth", "The gateway doesn't know that model or address. Check the connection.");

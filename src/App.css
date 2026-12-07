@@ -6853,7 +6853,7 @@ a.button-link:hover {
 }
 
 /* Settings page (App's "settings" view). Two groups — Your account, then
-   Workspace admin for super users — each a run of cards that flow into up
+   Shared setup for super users and admins — each a run of cards that flow into up
    to three columns across the full width, down to one on a narrow screen. Columns rather than a
    grid so a tall card (Outlook add-in, LinkedIn) doesn't leave a hole
    beside a short one. */

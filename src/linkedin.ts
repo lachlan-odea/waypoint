@@ -1,5 +1,5 @@
 // The app's side of the LinkedIn integration (functions/src/linkedin.ts):
-// the calls a super user can make, and the documents the functions write
+// the calls an admin can make, and the documents the functions write
 // for everyone to read. Nothing here ever holds LinkedIn's token; that
 // stays in /linkedinPrivate, which the Firestore rules close to clients.
 

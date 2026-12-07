@@ -65,9 +65,9 @@ type Props = {
   onCreateHandled?: () => void;
   exportRequest?: number;
   onExportHandled?: () => void;
-  // Super users can publish a post straight to its LinkedIn page and
+  // Admins can publish a post straight to its LinkedIn page and
   // refresh the Performance tab on demand.
-  isSuperUser: boolean;
+  isAdmin: boolean;
 };
 
 type Editing =
@@ -182,7 +182,7 @@ export function SocialCalendar({
   onCreateHandled,
   exportRequest,
   onExportHandled,
-  isSuperUser,
+  isAdmin,
 }: Props) {
   // The LinkedIn connection, the pages' numbers and each post's results,
   // for the Performance tab and the post editor.
@@ -772,7 +772,7 @@ export function SocialCalendar({
         <LinkedInPerformance
           linkedIn={linkedIn}
           posts={all}
-          isSuperUser={isSuperUser}
+          isAdmin={isAdmin}
           channelFilter={channelFilter}
           query={query}
           onOpenPost={(id) => {
@@ -1039,7 +1039,7 @@ export function SocialCalendar({
           workspaces={workspaces}
           bigRocks={bigRocks}
           linkedIn={linkedIn}
-          isSuperUser={isSuperUser}
+          isAdmin={isAdmin}
           onCancel={() => setEditing(null)}
           onSave={savePost}
           onOpenProject={openProject}
@@ -1058,7 +1058,7 @@ export function SocialCalendar({
           workspaces={workspaces}
           bigRocks={bigRocks}
           linkedIn={linkedIn}
-          isSuperUser={isSuperUser}
+          isAdmin={isAdmin}
           onCancel={() => setEditing(null)}
           onSave={savePost}
           onDelete={() => removePost(editing.post.id)}

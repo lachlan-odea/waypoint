@@ -50,8 +50,8 @@ import { countdownFor } from "./countdown";
 
 type Props = {
   project: Project;
-  // Super users can see (and mark) any confidential project.
-  isSuperUser: boolean;
+  // Admins can see (and mark) any confidential project.
+  isAdmin: boolean;
   designers: Designer[];
   reviewers: Designer[];
   workspaces: Workspace[];
@@ -97,7 +97,7 @@ const CONFIDENTIAL_TEAM_ID = "comms";
 
 export function ProjectPage({
   project,
-  isSuperUser,
+  isAdmin,
   designers,
   reviewers,
   workspaces,
@@ -144,7 +144,7 @@ export function ProjectPage({
   const offerConfidential = confidential || project.workspaceId === CONFIDENTIAL_TEAM_ID;
   // Marking it needs you to be able to see it afterwards; Firestore refuses
   // otherwise, so say so before they try.
-  const canMarkConfidential = isSuperUser || project.assigneeIds.includes(currentDesignerId);
+  const canMarkConfidential = isAdmin || project.assigneeIds.includes(currentDesignerId);
   // Basecamp: offered once it's connected, and kept on show for a project
   // that's switched on or was ever sent, so its state is never hidden.
   const basecamp = useBasecampStatus().status;
@@ -441,7 +441,7 @@ export function ProjectPage({
           <div className="item-band-notice confidential" role="note">
             <Icon name="lock" size={16} />
             Confidential project
-            <small>Only its assignees and super users can see it</small>
+            <small>Only its assignees and admins can see it</small>
           </div>
         ) : undefined
       }
@@ -1077,7 +1077,7 @@ export function ProjectPage({
                                 />
                                 <span className="item-hint">
                                   {confidential
-                                    ? "Only its assignees and super users can see it"
+                                    ? "Only its assignees and admins can see it"
                                     : canMarkConfidential
                                       ? "Hide it from everyone not assigned"
                                       : "Assign yourself first to make it confidential"}

@@ -6,7 +6,7 @@ rules_version = '2';
 // Who gets in: anyone can create a Firebase Auth account with the public
 // web API key, so being signed in proves nothing. Access goes to members
 // only: a signed-in, non-anonymous account with a /designers profile at
-// its UID. Only a super user can create a profile, which they do by
+// its UID. Only an admin can create a profile, which they do by
 // approving an access request (/accessRequests below). Removing someone's
 // profile takes their access away. The token-gated public pages further
 // down (campaign, itinerary and activity pages, the live event form) are
@@ -18,27 +18,44 @@ service cloud.firestore {
         && request.auth.token.firebase.sign_in_provider != 'anonymous'
         && exists(/databases/$(database)/documents/designers/$(request.auth.uid));
     }
-    // A super user: the isSuperUser flag stored on their own designer doc.
-    // The app also treats SUPER_USER_EMAILS (src/constants.ts) as super
-    // users, but the rules only trust the stored flag, so a bootstrap admin
-    // must have it set (Settings → Super users) to see confidential projects
-    // or decide access requests.
-    function isSuperUser() {
-      return isMember()
-        && get(/databases/$(database)/documents/designers/$(request.auth.uid)).data.get("isSuperUser", false) == true;
+    // The signed-in person's own designer doc.
+    function me() {
+      return get(/databases/$(database)/documents/designers/$(request.auth.uid)).data;
     }
-    // Who may see a confidential project: its assignees and super users.
+    // An admin: the isAdmin flag stored on their own designer doc. The app
+    // also treats ADMIN_EMAILS (src/constants.ts) as admins, but the rules
+    // only trust the stored flag, so a bootstrap admin must have it set
+    // (Settings → Manage users) to see confidential projects or decide
+    // access requests.
+    //
+    // Until 3.28.0 this role was called "super user" and lived in
+    // isSuperUser, which now holds the lighter role below. A profile saved
+    // before the rename has no isAdmin key, so it falls back to isSuperUser
+    // and its admin keeps their access. Every write of either flag sets
+    // both keys (setDesignerRoles in src/firestore.ts), so a missing
+    // isAdmin can only mean "not saved since the rename" — granting the
+    // new super-user role never grants admin. Keep this in step with
+    // isAdminDesigner in src/roles.ts.
+    function isAdmin() {
+      return isMember() && me().get("isAdmin", me().get("isSuperUser", false)) == true;
+    }
+    // A super user: trusted with the shared setup (Types & tags, Workflows,
+    // Big Rocks) and nothing else. Admins have the role without the flag.
+    function isSuperUser() {
+      return isAdmin() || (isMember() && me().get("isSuperUser", false) == true);
+    }
+    // Who may see a confidential project: its assignees and admins.
     function canSeeConfidential(data) {
       return isMember()
-        && (request.auth.uid in data.assigneeIds || isSuperUser());
+        && (request.auth.uid in data.assigneeIds || isAdmin());
     }
 
     // Members read every profile; anyone signed in can read their own, so
     // the app can tell whether they're in yet. Creating or deleting a
-    // profile grants or removes access, so only super users do either
+    // profile grants or removes access, so only admins do either
     // (approving a request, adding a placeholder, removing a user). Super
-    // users can see every confidential project, so only a super user may
-    // grant or remove the flag; any member can still edit the rest of a
+    // can see every confidential project, so only an admin may grant or
+    // remove either role flag; any member can still edit the rest of a
     // profile (name, colour, photo, hub).
     //
     // A profile made by createWaypointUser (functions/src/users.ts) is
@@ -52,9 +69,9 @@ service cloud.firestore {
       allow get: if isMember()
         || (request.auth != null && request.auth.uid == designerId);
       allow list: if isMember();
-      allow create, delete: if isSuperUser();
+      allow create, delete: if isAdmin();
       allow update: if isMember()
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["isSuperUser"]) || isSuperUser());
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["isAdmin", "isSuperUser"]) || isAdmin());
     }
 
     // Requests to join Waypoint, one per account, at the account's UID. The
@@ -62,12 +79,12 @@ service cloud.firestore {
     // domain (keep in step with ALLOWED_EMAIL_DOMAIN in src/constants.ts),
     // naming the address on their token, as pending, with nothing else in
     // it. They can read their own to see the answer, and can't change it;
-    // super users read them all and approve (with the profile, in the same
+    // admins read them all and approve (with the profile, in the same
     // batch), decline or remove them. A declined request stays, so the
-    // person can't simply ask again until a super user removes it.
+    // person can't simply ask again until an admin removes it.
     match /accessRequests/{uid} {
-      allow get: if (request.auth != null && request.auth.uid == uid) || isSuperUser();
-      allow list, update, delete: if isSuperUser();
+      allow get: if (request.auth != null && request.auth.uid == uid) || isAdmin();
+      allow list, update, delete: if isAdmin();
       allow create: if request.auth != null
         && request.auth.uid == uid
         && request.auth.token.firebase.sign_in_provider == 'password'
@@ -94,8 +111,8 @@ service cloud.firestore {
         && request.resource.data.get("confidential", false) != true;
     }
     // Confidential Comms projects: readable and writable only by their
-    // assignees and super users. The app's listener asks for exactly that
-    // (array-contains on assigneeIds, or everything for a super user), which
+    // assignees and admins. The app's listener asks for exactly that
+    // (array-contains on assigneeIds, or everything for an admin), which
     // is why a query here can be allowed at all. Writes must keep the flag
     // and must leave the writer able to see the result, so nobody can mark a
     // project they're not on confidential.
@@ -110,8 +127,8 @@ service cloud.firestore {
       allow read, write: if isMember();
     }
     // Office locations / time zones. Shared config every signed-in user
-    // reads; writes are gated to super users by the Settings UI, the same
-    // trust model as the isSuperUser flag on a designer doc.
+    // reads; writes are gated to admins by the Settings UI, the same
+    // trust model as the role flags on a designer doc.
     match /hubs/{hubId} {
       allow read, write: if isMember();
     }
@@ -121,8 +138,8 @@ service cloud.firestore {
       allow read, write: if isMember();
     }
     // Social calendar configuration (categories, company hashtags). A single
-    // document, read by everyone; writes are gated to super users by the
-    // Settings UI, like hubs.
+    // document, read by everyone; writes are gated to super users and
+    // admins by the Settings UI, like hubs.
     match /socialConfig/{docId} {
       allow read, write: if isMember();
     }
@@ -229,21 +246,22 @@ service cloud.firestore {
       allow read, write: if isMember();
     }
     // The marketing team's Big Rocks (strategic priorities). Read by every
-    // signed-in user; written from Settings by super users, gated in the
-    // UI like the other shared configuration.
+    // signed-in user; written from Settings by super users and admins,
+    // gated in the UI like the other shared configuration.
     match /bigRocks/{rockId} {
       allow read, write: if isMember();
     }
     // Workflows: rules that create projects when campaigns change, run by
     // the runCampaignWorkflows function with the Admin SDK. A workflow acts
     // for whoever saves a campaign, so who may write one is held here, not
-    // just in the Settings UI: super users only. Everyone reads them.
+    // just in the Settings UI: super users and admins only. Everyone
+    // reads them.
     match /workflows/{workflowId} {
       allow read: if isMember();
       allow write: if isSuperUser();
     }
     // What the engine did, and what it couldn't. Written only by the
-    // function; read by super users for the run history.
+    // function; read by super users and admins for the run history.
     match /workflowRuns/{runId} {
       allow read: if isSuperUser();
       allow write: if false;
@@ -470,7 +488,7 @@ service cloud.firestore {
     }
     // Feature ideas and bug reports from Settings → Suggest a feature
     // (src/components/SuggestFeatureModal.tsx). Any signed-in user sends
-    // one; super users review, update and remove them, gated in the UI like
+    // one; admins review, update and remove them, gated in the UI like
     // the other shared configuration.
     match /suggestions/{suggestionId} {
       allow read, write: if isMember();

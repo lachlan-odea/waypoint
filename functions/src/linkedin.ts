@@ -16,7 +16,7 @@
 //   posts, fetches their statistics and the page's followers, and writes
 //   them to /linkedinPostStats and /linkedin, which the app reads.
 //
-// Only super users can call any of it. The app id and secret are the
+// Only admins can call any of it. The app id and secret are the
 // LINKEDIN_CLIENT_ID and LINKEDIN_CLIENT_SECRET secrets:
 // `firebase functions:secrets:set <NAME>`.
 
@@ -66,8 +66,18 @@ export const ALLOWED_ORIGINS = [
   /^http:\/\/127\.0\.0\.1(:\d+)?$/,
 ];
 
-// Keep in step with SUPER_USER_EMAILS in src/constants.ts.
-export const SUPER_USER_EMAILS = ["lachlan.odea@wisetechglobal.com"];
+// Keep in step with ADMIN_EMAILS in src/constants.ts.
+export const ADMIN_EMAILS = ["lachlan.odea@wisetechglobal.com"];
+
+// Whether a designer doc is an admin. Until 3.28.0 the role was called
+// "super user" and lived in isSuperUser, which now holds a lighter role
+// (the shared setup, which no function touches). A profile saved before
+// the rename has no isAdmin key, so it falls back to isSuperUser. Keep in
+// step with isAdminDesigner in src/roles.ts and isAdmin() in
+// firestore.rules.
+export function isAdminDoc(d: { isAdmin?: boolean; isSuperUser?: boolean }): boolean {
+  return d.isAdmin !== undefined ? d.isAdmin === true : d.isSuperUser === true;
+}
 
 // Keep in step with DEFAULT_LINKEDIN_PAGES in src/linkedin.ts: which page a
 // channel posts to until /settings/linkedin says otherwise.
@@ -164,22 +174,22 @@ function publicStatus(c: Connection): Record<string, unknown> {
 type Caller = { uid: string; name: string };
 
 // Everything here posts as, or reads the private numbers of, the company's
-// page, so it's held to super users: a signed-in (not anonymous) account
+// page, so it's held to admins: a signed-in (not anonymous) account
 // whose designer profile carries the flag, or a bootstrap email.
-async function requireSuperUser(req: CallableRequest<unknown>): Promise<Caller> {
+async function requireAdmin(req: CallableRequest<unknown>): Promise<Caller> {
   const auth = req.auth;
   if (!auth) throw new HttpsError("unauthenticated", "Sign in to Waypoint first.");
   if (auth.token.firebase?.sign_in_provider === "anonymous") {
     throw new HttpsError("permission-denied", "Sign in to Waypoint first.");
   }
   const snap = await db().collection("designers").doc(auth.uid).get();
-  const designer = (snap.data() ?? {}) as { name?: string; isSuperUser?: boolean };
+  const designer = (snap.data() ?? {}) as { name?: string; isAdmin?: boolean; isSuperUser?: boolean };
   const email = String(auth.token.email ?? "").toLowerCase();
-  const allowed = designer.isSuperUser === true || SUPER_USER_EMAILS.includes(email);
+  const allowed = isAdminDoc(designer) || ADMIN_EMAILS.includes(email);
   if (!allowed) {
-    throw new HttpsError("permission-denied", "Only super users can use LinkedIn from Waypoint.");
+    throw new HttpsError("permission-denied", "Only admins can use LinkedIn from Waypoint.");
   }
-  return { uid: auth.uid, name: (designer.name ?? "").trim() || email || "A super user" };
+  return { uid: auth.uid, name: (designer.name ?? "").trim() || email || "An admin" };
 }
 
 // ── Talking to LinkedIn ────────────────────────────────────────────────
@@ -388,9 +398,9 @@ const callable = {
 
 // Step one of connecting: hand the app the address of LinkedIn's consent
 // screen. The `state` it carries is remembered here for fifteen minutes, so
-// the callback only accepts a sign-in a super user actually started.
+// the callback only accepts a sign-in an admin actually started.
 export const linkedinConnect = onCall(callable, async (req) => {
-  const caller = await requireSuperUser(req);
+  const caller = await requireAdmin(req);
   const state = randomBytes(24).toString("hex");
   await db().doc(`linkedinPrivate/state-${state}`).set({
     uid: caller.uid,
@@ -550,7 +560,7 @@ export const linkedinAuthCallback = onRequest(
 );
 
 export const linkedinDisconnect = onCall(callable, async (req) => {
-  await requireSuperUser(req);
+  await requireAdmin(req);
   await connectionRef().delete();
   await statusRef().set(
     { connected: false, organizations: [], accessExpiresAt: null, refreshExpiresAt: null },
@@ -691,7 +701,7 @@ async function postingPage(channel: string): Promise<{ connection: Connection; o
   if (!mapping) {
     throw new HttpsError(
       "failed-precondition",
-      `The "${channel || "(no channel)"}" channel isn't linked to a LinkedIn page. A super user links channels to pages in Settings → LinkedIn.`,
+      `The "${channel || "(no channel)"}" channel isn't linked to a LinkedIn page. An admin links channels to pages in Settings → LinkedIn.`,
     );
   }
   const org = connection.organizations.find((o) => o.id === mapping.orgId);
@@ -747,7 +757,7 @@ async function loadVideoSession(id: string, uid: string): Promise<VideoSession> 
 }
 
 export const linkedinVideoStart = onCall(callable, async (req) => {
-  const caller = await requireSuperUser(req);
+  const caller = await requireAdmin(req);
   const data = (req.data ?? {}) as { channel?: unknown; fileSizeBytes?: unknown; fileName?: unknown };
   const size = Number(data.fileSizeBytes);
   if (!Number.isInteger(size) || size < MIN_VIDEO_BYTES) {
@@ -800,7 +810,7 @@ export const linkedinVideoStart = onCall(callable, async (req) => {
 });
 
 export const linkedinVideoPart = onCall({ ...callable, memory: "512MiB", timeoutSeconds: 120 }, async (req) => {
-  const caller = await requireSuperUser(req);
+  const caller = await requireAdmin(req);
   const data = (req.data ?? {}) as { sessionId?: unknown; index?: unknown; base64?: unknown };
   const session = await loadVideoSession(str(data.sessionId), caller.uid);
   const index = Number(data.index);
@@ -880,7 +890,7 @@ export const linkedinPublish = onCall(
   // Long enough to wait out LinkedIn processing a video before posting it.
   { ...callable, memory: "1GiB", timeoutSeconds: 540 },
   async (req) => {
-    const caller = await requireSuperUser(req);
+    const caller = await requireAdmin(req);
     const data = (req.data ?? {}) as PublishRequest;
 
     const postId = str(data.postId);
@@ -1055,7 +1065,7 @@ export const linkedinPublish = onCall(
 // While the post is still up, nothing changes, so this can't be used to
 // put the same post on the page twice.
 export const linkedinReleasePost = onCall(callable, async (req) => {
-  await requireSuperUser(req);
+  await requireAdmin(req);
   const postId = str((req.data as { postId?: unknown } | null)?.postId);
   if (!/^[A-Za-z0-9_-]{1,80}$/.test(postId)) throw new HttpsError("invalid-argument", "Missing the post.");
   const postRef = db().collection("socialPosts").doc(postId);
@@ -1462,7 +1472,7 @@ async function syncStatistics(): Promise<SyncSummary> {
 
 // "Sync now" in Settings and on the Performance tab.
 export const linkedinSyncNow = onCall({ ...callable, timeoutSeconds: 300 }, async (req) => {
-  await requireSuperUser(req);
+  await requireAdmin(req);
   try {
     return await syncStatistics();
   } catch (err) {

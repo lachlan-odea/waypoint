@@ -13,7 +13,7 @@ import "../login.css";
 // existing Firebase flows.
 //
 // "Request access" creates an account but lets nobody in: the person lands
-// on AccessPending to verify their email and wait for a super user. The
+// on AccessPending to verify their email and wait for an admin. The
 // domain check here is only a friendly early answer; Firestore rules hold
 // the real one.
 

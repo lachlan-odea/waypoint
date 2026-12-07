@@ -1,4 +1,4 @@
-// Workflows: rules a super user writes in Settings ("when a milestone of
+// Workflows: rules a super user or admin writes in Settings ("when a milestone of
 // type X is added to a campaign, create a project, assign it and give it
 // these tasks"). This file is the pure half: which milestones a campaign
 // save added, which workflows they match, the project a workflow builds and

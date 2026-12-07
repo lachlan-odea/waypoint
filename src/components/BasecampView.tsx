@@ -21,7 +21,7 @@ type Props = {
   // The boards a Basecamp project can be created on, and the one open now.
   workspaces: Workspace[];
   currentWorkspaceId: string;
-  isSuperUser: boolean;
+  isAdmin: boolean;
   onOpenProject: (projectId: string) => void;
   onOpenSettings: () => void;
 };
@@ -42,7 +42,7 @@ export function BasecampView({
   projects,
   workspaces,
   currentWorkspaceId,
-  isSuperUser,
+  isAdmin,
   onOpenProject,
   onOpenSettings,
 }: Props) {
@@ -98,7 +98,7 @@ export function BasecampView({
               } · refreshed every hour`
             : "Projects from the team's Basecamp account"}
         </span>
-        {connected && isSuperUser && (
+        {connected && isAdmin && (
           <button className="btn-mini bc-sync" onClick={() => void syncNow()} disabled={syncing}>
             {syncing ? "Reading Basecamp…" : "Sync now"}
           </button>
@@ -125,12 +125,12 @@ export function BasecampView({
             Basecamp isn't connected yet. Once it is, every project in the team's Basecamp account shows
             here, and Waypoint projects with Sync to Basecamp switched on are created there.
           </p>
-          {isSuperUser ? (
+          {isAdmin ? (
             <button className="primary" onClick={onOpenSettings}>
               Connect in Settings →
             </button>
           ) : (
-            <p className="muted small">A super user connects it from Settings.</p>
+            <p className="muted small">An admin connects it from Settings.</p>
           )}
         </div>
       ) : (
@@ -284,7 +284,7 @@ function CreateInWaypointModal({
               {result.hidden ? (
                 <p>
                   This Basecamp project is already in Waypoint as a confidential project, so nothing new was
-                  created. Only its assignees and super users can open it.
+                  created. Only its assignees and admins can open it.
                 </p>
               ) : result.alreadyThere ? (
                 <p>

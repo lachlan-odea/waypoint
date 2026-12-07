@@ -1,5 +1,5 @@
 // The workflow engine: one trigger on /campaigns that runs the rules in
-// /workflows (written by super users in Settings; see workflows.ts for
+// /workflows (written by super users and admins in Settings; see workflows.ts for
 // what a rule is). It runs here and not in the browser so that every way a
 // campaign gets saved is covered, by the rules as they stand now.
 //

@@ -3,7 +3,7 @@
 //
 // How it fits together:
 //
-// - A super user connects once from Settings → Basecamp (basecampConnect →
+// - An admin connects once from Settings → Basecamp (basecampConnect →
 //   Basecamp's consent screen → basecampAuthCallback). Basecamp has no
 //   service accounts that can create projects, so everything here acts as
 //   that person. Their token is kept in /basecampPrivate, which no client
@@ -53,9 +53,9 @@ import {
   textToHtml,
   type Desired,
 } from "./basecampText";
-// The origins the app is served from and the bootstrap super users are the
+// The origins the app is served from and the bootstrap admins are the
 // same for every integration, so they're kept in one place.
-import { ALLOWED_ORIGINS, SUPER_USER_EMAILS } from "./linkedin";
+import { ALLOWED_ORIGINS, ADMIN_EMAILS, isAdminDoc } from "./linkedin";
 
 const BASECAMP_CLIENT_ID = defineSecret("BASECAMP_CLIENT_ID");
 const BASECAMP_CLIENT_SECRET = defineSecret("BASECAMP_CLIENT_SECRET");
@@ -86,7 +86,7 @@ function db(): Firestore {
   return getFirestore();
 }
 
-// The address Basecamp sends the super user back to. It has to be the
+// The address Basecamp sends the admin back to. It has to be the
 // integration's redirect URI, to the character.
 function redirectUri(): string {
   const project = process.env.GCLOUD_PROJECT ?? process.env.GCP_PROJECT ?? "wtg-waypoint";
@@ -267,22 +267,22 @@ function publicStatus(c: Connection): Record<string, unknown> {
 type Caller = { uid: string; name: string };
 
 // Connecting decides whose Basecamp account Waypoint acts as, so it's held
-// to super users: a signed-in (not anonymous) account whose designer
+// to admins: a signed-in (not anonymous) account whose designer
 // profile carries the flag, or a bootstrap email.
-async function requireSuperUser(req: CallableRequest<unknown>): Promise<Caller> {
+async function requireAdmin(req: CallableRequest<unknown>): Promise<Caller> {
   const auth = req.auth;
   if (!auth) throw new HttpsError("unauthenticated", "Sign in to Waypoint first.");
   if (auth.token.firebase?.sign_in_provider === "anonymous") {
     throw new HttpsError("permission-denied", "Sign in to Waypoint first.");
   }
   const snap = await db().collection("designers").doc(auth.uid).get();
-  const designer = (snap.data() ?? {}) as { name?: string; isSuperUser?: boolean };
+  const designer = (snap.data() ?? {}) as { name?: string; isAdmin?: boolean; isSuperUser?: boolean };
   const email = String(auth.token.email ?? "").toLowerCase();
-  const allowed = designer.isSuperUser === true || SUPER_USER_EMAILS.includes(email);
+  const allowed = isAdminDoc(designer) || ADMIN_EMAILS.includes(email);
   if (!allowed) {
-    throw new HttpsError("permission-denied", "Only super users can manage the Basecamp connection.");
+    throw new HttpsError("permission-denied", "Only admins can manage the Basecamp connection.");
   }
-  return { uid: auth.uid, name: (designer.name ?? "").trim() || email || "A super user" };
+  return { uid: auth.uid, name: (designer.name ?? "").trim() || email || "An admin" };
 }
 
 // ── Talking to Basecamp ────────────────────────────────────────────────
@@ -317,7 +317,7 @@ async function tokenRequest(params: Record<string, string>): Promise<TokenRespon
 async function getConnection(): Promise<Connection> {
   const snap = await connectionRef().get();
   if (!snap.exists) {
-    throw new HttpsError("failed-precondition", "Basecamp isn't connected yet. A super user connects it from Settings → Basecamp.");
+    throw new HttpsError("failed-precondition", "Basecamp isn't connected yet. An admin connects it from Settings → Basecamp.");
   }
   let c = snap.data() as Connection;
   const now = Date.now();
@@ -393,9 +393,9 @@ const callable = {
 
 // Step one of connecting: hand the app the address of Basecamp's consent
 // screen. The `state` it carries is remembered here for fifteen minutes, so
-// the callback only accepts a sign-in a super user actually started.
+// the callback only accepts a sign-in an admin actually started.
 export const basecampConnect = onCall(callable, async (req) => {
-  const caller = await requireSuperUser(req);
+  const caller = await requireAdmin(req);
   const state = randomBytes(24).toString("hex");
   await db().doc(`basecampPrivate/state-${state}`).set({
     uid: caller.uid,
@@ -416,7 +416,7 @@ function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 }
 
-// The small page the super user lands on after Basecamp's consent screen.
+// The small page the admin lands on after Basecamp's consent screen.
 function resultPage(heading: string, lines: string[], ok: boolean): string {
   const body = lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("");
   return `<!doctype html>
@@ -468,7 +468,7 @@ async function loadIdentity(token: string): Promise<{ identityName: string; acco
   return { identityName, accounts };
 }
 
-// Step two: Basecamp sends the super user's browser here with a one-time
+// Step two: Basecamp sends the admin's browser here with a one-time
 // code, which is swapped for the token. Public by necessity (it's a browser
 // redirect), so it trusts nothing but a `state` it issued itself.
 export const basecampAuthCallback = onRequest(
@@ -583,7 +583,7 @@ export const basecampAuthCallback = onRequest(
 // Stops Waypoint using Basecamp. What has already been read, and the
 // projects already created there, stay where they are.
 export const basecampDisconnect = onCall(callable, async (req) => {
-  await requireSuperUser(req);
+  await requireAdmin(req);
   await connectionRef().delete();
   await statusRef().set({ connected: false }, { merge: true });
   return { ok: true };
@@ -1388,7 +1388,7 @@ export const basecampImportProject = onCall({ ...callable, timeoutSeconds: 300 }
 
 // "Sync now" in Settings → Basecamp and on the Basecamp view.
 export const basecampSyncNow = onCall({ ...callable, timeoutSeconds: 300 }, async (req) => {
-  await requireSuperUser(req);
+  await requireAdmin(req);
   try {
     return await syncProjects();
   } catch (err) {

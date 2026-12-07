@@ -176,7 +176,7 @@ export function ManageWorkflowsModal({
   useEffect(
     () =>
       subscribeWorkflowRuns(setRuns, (err) => {
-        // Reading runs needs the stored super-user flag; the editor works
+        // Reading runs needs the stored Super user or Admin flag; the editor works
         // without the history.
         console.warn("Couldn't load workflow history", err);
       }),
@@ -222,7 +222,7 @@ export function ManageWorkflowsModal({
       const denied = !!err && typeof err === "object" && "code" in err && (err as { code: string }).code === "permission-denied";
       setError(
         denied
-          ? "Changing workflows needs the Super user flag on your own profile. Turn it on in Manage users."
+          ? "Changing workflows needs the Super user or Admin flag on your own profile. An admin turns it on in Manage users."
           : err instanceof Error
             ? err.message
             : String(err),
