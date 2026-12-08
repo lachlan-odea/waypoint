@@ -36,6 +36,79 @@
   --snow: #FFFFFF;
 }
 
+/* ===== Christmas lights ================================================
+   Waypoint's own colours, with a string of bulbs across the top of the
+   window (SeasonalDecor). The wire is a mid grey that shows on the light
+   page, the dark page and the sidebar alike. */
+:root.theme-lights {
+  --lights-wire: #7C8AA0;
+}
+
+/* ===== New Year ========================================================
+   Midnight and gold: the field goes a shade deeper and gold stars fall.
+   Cobalt stays, so the buttons and links are as they always are. */
+:root.theme-newyear {
+  --wp-field: #0B1026;
+  --wtg-blue: #0B1026;
+}
+:root.theme-newyear.dark-mode {
+  --wp-field: #070A1A;
+}
+
+/* ===== Halloween =======================================================
+   Pumpkin for Cobalt and a deep purple for WiseTech Blue. */
+:root.theme-halloween {
+  --wtg-cobalt: #B84A00;
+  --wtg-blue: #2A1740;
+  --primary-hover: #933B00;
+  --cobalt-050: #FFEEDD;
+  --accent-wash: #FFEEDD;
+  --wp-field: #2A1740;
+  --focus-ring: 0 0 0 3px rgba(184, 74, 0, 0.3);
+  --wp-status-in-progress-bg: #FFEEDD;
+  --wp-status-in-progress-fg: #933B00;
+  --wp-status-planning-fg: #2A1740;
+  --wp-status-complete-bg: #2A1740;
+}
+:root.theme-halloween.dark-mode {
+  --wp-field: #1D102E;
+  --primary-hover: #D9620F;
+  --cobalt-050: rgba(255, 183, 124, 0.16);
+  --accent-wash: rgba(255, 183, 124, 0.16);
+  --link: #FFB77C;
+  --accent: #FFB77C;
+  --focus-ring: 0 0 0 3px rgba(255, 183, 124, 0.35);
+  --wp-status-in-progress-bg: rgba(255, 183, 124, 0.16);
+  --wp-status-in-progress-fg: #FFB77C;
+}
+
+/* ===== Valentine's Day =================================================
+   Raspberry for Cobalt and a deep wine for WiseTech Blue. */
+:root.theme-valentine {
+  --wtg-cobalt: #B4235A;
+  --wtg-blue: #5C1232;
+  --primary-hover: #8F1B47;
+  --cobalt-050: #FCE7EF;
+  --accent-wash: #FCE7EF;
+  --wp-field: #5C1232;
+  --focus-ring: 0 0 0 3px rgba(180, 35, 90, 0.3);
+  --wp-status-in-progress-bg: #FCE7EF;
+  --wp-status-in-progress-fg: #B4235A;
+  --wp-status-planning-fg: #5C1232;
+  --wp-status-complete-bg: #5C1232;
+}
+:root.theme-valentine.dark-mode {
+  --wp-field: #451026;
+  --primary-hover: #D2396F;
+  --cobalt-050: rgba(255, 177, 200, 0.16);
+  --accent-wash: rgba(255, 177, 200, 0.16);
+  --link: #FFB1C8;
+  --accent: #FFB1C8;
+  --focus-ring: 0 0 0 3px rgba(255, 177, 200, 0.35);
+  --wp-status-in-progress-bg: rgba(255, 177, 200, 0.16);
+  --wp-status-in-progress-fg: #FFB1C8;
+}
+
 /* The search result that says the theme went on or off. */
 .app-search-theme {
   display: flex;
@@ -96,14 +169,108 @@
     transform: translate3d(var(--drift, 0), calc(100vh + 64px), 0) rotate(240deg);
   }
 }
-/* The colours are the theme; the snow is the part that moves. */
+/* Hearts, bats and ghosts go the other way: up from the bottom. */
+.seasonal-snow.rise .seasonal-flake {
+  top: auto;
+  bottom: -32px;
+  animation-name: seasonal-rise;
+}
+@keyframes seasonal-rise {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(var(--drift, 0), calc(-100vh - 64px), 0);
+  }
+}
+
+/* The settings card's list of what to search for. */
+.seasonal-phrases {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.seasonal-phrases li {
+  margin-top: 2px;
+}
+
+/* Christmas lights. A row of swags of wire across the top of the window,
+   over the header and the sidebar, with a bulb hanging at the low point of
+   each. Five colours in turn, twinkling out of step with each other. */
+.seasonal-lights {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 45;
+  display: flex;
+  height: 34px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.seasonal-light {
+  position: relative;
+  flex: 0 0 54px;
+  height: 11px;
+  margin-top: -4px;
+  border-bottom: 1.5px solid var(--lights-wire);
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+}
+.seasonal-light i {
+  --bulb: #FF4D4D;
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 50%;
+  width: 8px;
+  height: 11px;
+  margin-left: -4px;
+  border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  background: var(--bulb);
+  box-shadow: 0 0 9px 2px var(--bulb);
+  animation: seasonal-twinkle 2.4s ease-in-out infinite alternate;
+}
+/* The bulb's socket. */
+.seasonal-light i::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--lights-wire);
+}
+.seasonal-light:nth-child(5n + 2) i { --bulb: #FFC83D; }
+.seasonal-light:nth-child(5n + 3) i { --bulb: #2FCB74; }
+.seasonal-light:nth-child(5n + 4) i { --bulb: #4DA3FF; }
+.seasonal-light:nth-child(5n) i { --bulb: #FF7AD9; }
+.seasonal-light:nth-child(3n + 2) i { animation-delay: -0.8s; }
+.seasonal-light:nth-child(3n) i { animation-delay: -1.6s; }
+.seasonal-light:nth-child(4n) i { animation-duration: 3.1s; }
+@keyframes seasonal-twinkle {
+  from {
+    opacity: 1;
+    box-shadow: 0 0 9px 2px var(--bulb);
+  }
+  to {
+    opacity: 0.45;
+    box-shadow: 0 0 2px 0 var(--bulb);
+  }
+}
+
+/* The colours are the theme; the drifting is the part that moves. The
+   lights stay up, lit and still. */
 @media (prefers-reduced-motion: reduce) {
   .seasonal-snow {
     display: none;
   }
+  .seasonal-light i {
+    animation: none;
+  }
 }
 @media print {
-  .seasonal-snow {
+  .seasonal-snow,
+  .seasonal-lights {
     display: none;
   }
 }

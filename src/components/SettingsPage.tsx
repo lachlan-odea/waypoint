@@ -623,12 +623,18 @@ export function SettingsPage({
                 <span>
                   Allow seasonal themes
                   <span className="soc-check-hint">
-                    {SEASONAL_THEMES.map((t) => `Searching “${t.phrase}” turns on the ${t.label} theme.`).join(" ")}{" "}
-                    While this is off the search does nothing, and anyone with
-                    a theme on sees the normal look.
+                    While this is off the searches below do nothing, and
+                    anyone with a theme on sees the normal look.
                   </span>
                 </span>
               </label>
+              <ul className="seasonal-phrases muted small">
+                {SEASONAL_THEMES.map((t) => (
+                  <li key={t.id}>
+                    {t.emoji} <strong>{t.phrase}</strong> · {t.label}
+                  </li>
+                ))}
+              </ul>
               {themesError && <p className="login-error">{themesError}</p>}
             </section>
             )}
