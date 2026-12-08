@@ -11,7 +11,7 @@
 import { collection, doc, onSnapshot, setDoc } from "firebase/firestore";
 import { db } from "./firebase";
 
-export type SeasonalThemeId = "christmas";
+export type SeasonalThemeId = "christmas" | "lights" | "newyear" | "halloween" | "valentine";
 
 export type SeasonalTheme = {
   id: SeasonalThemeId;
@@ -30,6 +30,35 @@ export const SEASONAL_THEMES: SeasonalTheme[] = [
     phrase: "Jingle Bells",
     className: "theme-christmas",
     emoji: "🎄",
+  },
+  // A string of coloured bulbs across the top; the colours stay Waypoint's.
+  {
+    id: "lights",
+    label: "Christmas lights",
+    phrase: "Deck the Halls",
+    className: "theme-lights",
+    emoji: "✨",
+  },
+  {
+    id: "newyear",
+    label: "New Year",
+    phrase: "Auld Lang Syne",
+    className: "theme-newyear",
+    emoji: "🎆",
+  },
+  {
+    id: "halloween",
+    label: "Halloween",
+    phrase: "Trick or Treat",
+    className: "theme-halloween",
+    emoji: "🎃",
+  },
+  {
+    id: "valentine",
+    label: "Valentine's Day",
+    phrase: "Be My Valentine",
+    className: "theme-valentine",
+    emoji: "💘",
   },
 ];
 
