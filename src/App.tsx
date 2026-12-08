@@ -111,6 +111,7 @@ import { publishItineraryPage } from "./itineraryExport";
 import { Sidebar, type SidebarView } from "./components/Sidebar";
 import { AppHeader } from "./components/AppHeader";
 import { ProjectCard } from "./components/ProjectCard";
+import { duplicateProject as copyProject, ProjectCardActionsContext, type ProjectCardActions } from "./projectCopy";
 import { NotificationsPanel } from "./components/NotificationsPanel";
 import { awaitingReviewFrom, pruneReviews } from "./review";
 import { AssistantPanel } from "./components/AssistantPanel";
@@ -1218,8 +1219,44 @@ export default function App() {
   function deleteProject(id: string) {
     const project = findProject(id);
     if (project) firestoreDeleteProject(project).catch(writeError);
-    closeItem();
+    // Deleted from its own page: leave the page. Deleted from a card's
+    // right-click menu, whatever is open (a board, a campaign) stays.
+    if (route?.kind === "project" && route.id === id) closeItem();
   }
+
+  // A copy of the project, opened straight away. See src/projectCopy.ts for
+  // what the copy leaves behind.
+  function duplicateProject(id: string) {
+    const project = findProject(id);
+    if (!project) {
+      setToast({ message: "That project isn't loaded yet. Try again in a moment." });
+      return;
+    }
+    const copy = copyProject(project, sessionDesignerId ?? undefined);
+    firestoreSetProject(copy)
+      .then(() => setToast({ message: `Created "${copy.title}". You're now looking at the copy.` }))
+      .catch((err) => {
+        writeError(err);
+        setToast({ message: `Couldn't save the copy: ${err instanceof Error ? err.message : String(err)}` });
+      });
+    openItem("project", copy.id);
+  }
+
+  // What a project card's right-click menu can do, on every card in the app.
+  const projectCardActions: ProjectCardActions = {
+    openTasks: (id) => openItem("project", id, "tasks"),
+    setColor: (id, color) =>
+      updateProject(id, (p) => {
+        const next = { ...p };
+        if (color) next.cardColor = color;
+        else delete next.cardColor;
+        return next;
+      }),
+    duplicate: duplicateProject,
+    setArchived: setProjectArchived,
+    remove: deleteProject,
+    notify: (message) => setToast({ message }),
+  };
 
   function createProject(project: Project) {
     firestoreSetProject(project).catch(writeError);
@@ -1945,6 +1982,7 @@ export default function App() {
 
   return (
     <ActivityPortalContext.Provider value={activityPortal}>
+    <ProjectCardActionsContext.Provider value={projectCardActions}>
     <div className={`app ${drawerOpen ? "nav-open" : ""}`}>
       <Sidebar
         currentDesigner={currentDesigner}
@@ -2044,6 +2082,7 @@ export default function App() {
                 onStatusChange={(s) => setProjectStatus(routedProject.id, s)}
                 onArchiveToggle={(archived) => setProjectArchived(routedProject.id, archived)}
                 onDelete={() => deleteProject(routedProject.id)}
+                onDuplicate={() => duplicateProject(routedProject.id)}
                 onNotify={addNotifications}
                 onMoveToWorkspace={(workspaceId) =>
                   moveProjectToWorkspace(routedProject.id, workspaceId)
@@ -3066,6 +3105,7 @@ export default function App() {
         </div>
       )}
     </div>
+    </ProjectCardActionsContext.Provider>
     </ActivityPortalContext.Provider>
   );
 }

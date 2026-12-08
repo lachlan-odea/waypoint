@@ -31,6 +31,9 @@ type Due = {
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const EVERYONE = "";
 const NOBODY = "__unassigned__";
+// Whether tasks are on the calendar: one per-browser preference for every
+// team's calendar. Off until someone turns it on.
+const TASKS_KEY = "waypoint.teamCalendar.showTasks";
 const PRIORITY_ORDER: Record<string, number> = { Urgent: 0, High: 1, Normal: 2, Low: 3 };
 
 function pad(n: number): string {
@@ -68,14 +71,29 @@ function dayOf(iso: string | undefined): string {
   return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : "";
 }
 
-// The Team section's calendar: a month of when the team's active projects,
-// and the open tasks on them, fall due. Filter it to one person; click
-// anything to open its project.
+// The Team section's calendar: a month of when the team's active projects
+// fall due, and, with Show tasks on, the open tasks on them. Filter it to
+// one person; click anything to open its project.
 export function TeamCalendar({ projects, team, designers, onOpenProject }: Props) {
   const today = todayIso();
   const thisMonth = today.slice(0, 7);
   const [month, setMonth] = useState(thisMonth);
   const [who, setWho] = useState(EVERYONE);
+  const [showTasks, setShowTasksState] = useState(() => {
+    try {
+      return localStorage.getItem(TASKS_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  function setShowTasks(next: boolean) {
+    setShowTasksState(next);
+    try {
+      localStorage.setItem(TASKS_KEY, next ? "1" : "0");
+    } catch {
+      // per-browser preference only
+    }
+  }
   const cells = useMemo(() => monthCells(month), [month]);
 
   const all = useMemo(() => {
@@ -94,6 +112,7 @@ export function TeamCalendar({ projects, team, designers, onOpenProject }: Props
           peopleIds: p.assigneeIds,
         });
       }
+      if (!showTasks) continue;
       for (const m of p.milestones) {
         const taskDate = dayOf(m.dueDate);
         if (m.done || !taskDate) continue;
@@ -110,7 +129,7 @@ export function TeamCalendar({ projects, team, designers, onOpenProject }: Props
       }
     }
     return list;
-  }, [projects]);
+  }, [projects, showTasks]);
 
   const shown = useMemo(
     () =>
@@ -195,7 +214,11 @@ export function TeamCalendar({ projects, team, designers, onOpenProject }: Props
         </div>
         <span className="ler-cal-legend muted small" aria-hidden>
           <span className="team-cal-key project" /> Project due
-          <span className="team-cal-key task" /> Task due
+          {showTasks && (
+            <>
+              <span className="team-cal-key task" /> Task due
+            </>
+          )}
           <span className="team-cal-key overdue" /> Overdue
         </span>
       </div>
@@ -231,6 +254,15 @@ export function TeamCalendar({ projects, team, designers, onOpenProject }: Props
             Unassigned
           </button>
         )}
+        <button
+          type="button"
+          className="team-cal-person team-cal-tasks-toggle"
+          aria-pressed={showTasks}
+          title={showTasks ? "Hide the open tasks on these projects" : "Also show the open tasks on these projects, on the days they fall due"}
+          onClick={() => setShowTasks(!showTasks)}
+        >
+          Show tasks
+        </button>
       </div>
 
       <div

@@ -3,13 +3,16 @@ import type { Campaign, Designer, Project, ProjectStatus, Workspace } from "../t
 import { PROJECT_STATUSES } from "../constants";
 import { projectStatusTone } from "../statusTone";
 import { readDraggedProjectId } from "../dnd";
+import { reorderIds } from "../dragReorder";
+import { GRID_SORTS, loadGridOrder, loadGridSort, saveGridOrder, saveGridSort, sortGrid, type GridSort } from "../myWorkSort";
 import { ProjectCard } from "./ProjectCard";
 import { MyWorkTable } from "./MyWorkTable";
 
 // My work: everything assigned to you across every team, on My Desk. A grid
 // of your active projects, a kanban of everything by status (drag a card
-// between columns to change its status), or a dense table. The layout
-// choice is a per-browser preference.
+// between columns to change its status), or a dense table. The grid can be
+// sorted, or dragged into an order of your own; the table sorts by its
+// column headers. The layout and the ordering are per-browser preferences.
 
 type MyWorkView = "grid" | "kanban" | "list";
 
@@ -77,6 +80,51 @@ export function MyWork({
     };
   }
 
+  // The grid's order: one of the sorts, or wherever the cards were dragged.
+  const [gridSort, setGridSortState] = useState<GridSort>(loadGridSort);
+  const [gridOrder, setGridOrder] = useState<string[]>(loadGridOrder);
+  function setGridSort(next: GridSort) {
+    setGridSortState(next);
+    saveGridSort(next);
+  }
+  const gridProjects = sortGrid(projects, gridSort, gridOrder);
+  // The card a dragged one is hovering over, and which side it would land.
+  const [gridDrop, setGridDrop] = useState<{ id: string; position: "before" | "after" } | null>(null);
+
+  // The grid reads left to right, so the half of the card under the pointer
+  // decides which side the dragged card lands.
+  function gridSide(e: React.DragEvent<HTMLElement>): "before" | "after" {
+    const rect = e.currentTarget.getBoundingClientRect();
+    return e.clientX < rect.left + rect.width / 2 ? "before" : "after";
+  }
+
+  // Dropping a card on another moves it there and switches to "My order",
+  // starting from whatever order was on screen.
+  function gridDropHandlers(id: string) {
+    return {
+      onDragOver: (e: React.DragEvent<HTMLElement>) => {
+        e.preventDefault();
+        e.stopPropagation();
+        e.dataTransfer.dropEffect = "move";
+        const position = gridSide(e);
+        setGridDrop((cur) => (cur?.id === id && cur.position === position ? cur : { id, position }));
+      },
+      onDragLeave: () => setGridDrop((cur) => (cur?.id === id ? null : cur)),
+      onDrop: (e: React.DragEvent<HTMLElement>) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setGridDrop(null);
+        const from = readDraggedProjectId(e);
+        const ids = gridProjects.map((p) => p.id);
+        if (!from || from === id || !ids.includes(from)) return;
+        const next = reorderIds(ids, from, id, gridSide(e));
+        setGridOrder(next);
+        saveGridOrder(next);
+        setGridSort("custom");
+      },
+    };
+  }
+
   // Every card says which team it belongs to: the desk spans all of them.
   const teamName = (p: Project) =>
     workspaces.find((w) => w.id === p.workspaceId)?.name ?? p.workspaceId;
@@ -97,13 +145,33 @@ export function MyWork({
               List
             </button>
           </div>
+          {view === "grid" && projects.length > 1 && (
+            <label className="mywork-sort">
+              <span>Sort</span>
+              <select value={gridSort} onChange={(e) => setGridSort(e.target.value as GridSort)}>
+                {GRID_SORTS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
         <span className="muted small">
           {view === "kanban"
             ? "Everything assigned to you, by status · drag a card between columns to change its status"
             : view === "list"
-              ? "Everything assigned to you, one line each · change a status in place, click a row to open it"
-              : "Your active projects across every team · high priority first"}
+              ? "Everything assigned to you, one line each · click a column heading to sort, change a status in place, click a row to open it"
+              : `Your active projects across every team · ${
+                  gridSort === "custom"
+                    ? "in your order"
+                    : gridSort === "due"
+                      ? "soonest due first"
+                      : gridSort === "title"
+                        ? "by name"
+                        : "high priority first"
+                } · drag a card to reorder`}
         </span>
       </div>
       {view === "kanban" ? (
@@ -155,15 +223,20 @@ export function MyWork({
         </p>
       ) : (
         <div className="workspace-grid">
-          {projects.map((p) => (
-            <ProjectCard
+          {gridProjects.map((p) => (
+            <div
               key={p.id}
-              project={p}
-              designers={designers}
-              campaigns={campaignsByProject.get(p.id)}
-              onClick={() => onOpen(p.id)}
-              teamBadge={teamName(p)}
-            />
+              className={`mywork-grid-item ${gridDrop?.id === p.id ? `drop-${gridDrop.position}` : ""}`}
+              {...gridDropHandlers(p.id)}
+            >
+              <ProjectCard
+                project={p}
+                designers={designers}
+                campaigns={campaignsByProject.get(p.id)}
+                onClick={() => onOpen(p.id)}
+                teamBadge={teamName(p)}
+              />
+            </div>
           ))}
         </div>
       )}
