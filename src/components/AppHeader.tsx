@@ -12,6 +12,7 @@ import { Avatar } from "./Avatar";
 import { Icon } from "./Icon";
 import { contentTypesSearchText } from "../contentTypes";
 import { normaliseUrl } from "../tools";
+import { seasonalThemeForSearch, type SeasonalThemeId } from "../seasonalThemes";
 
 type Props = {
   currentDesigner: Designer;
@@ -26,6 +27,11 @@ type Props = {
   onOpenProject: (id: string) => void;
   onOpenCampaign: (id: string) => void;
   onOpenEvent: (id: string) => void;
+  // Seasonal themes (src/seasonalThemes.ts): searching for a theme's phrase
+  // turns it on, and again turns it off, while an admin allows them.
+  themesEnabled: boolean;
+  activeTheme: SeasonalThemeId | null;
+  onThemeChange: (theme: SeasonalThemeId | null) => void;
   onOpenNotifications: () => void;
   onOpenAnalytics: () => void;
   onOpenSettings: () => void;
@@ -70,6 +76,9 @@ export function AppHeader({
   onOpenProject,
   onOpenCampaign,
   onOpenEvent,
+  themesEnabled,
+  activeTheme,
+  onThemeChange,
   onOpenNotifications,
   onOpenAnalytics,
   onOpenSettings,
@@ -207,6 +216,22 @@ export function AppHeader({
 
   const showResults = searchOpen && query.trim().length > 0;
 
+  // The seasonal theme the search spells out, if themes are allowed.
+  const themeHit = themesEnabled ? seasonalThemeForSearch(query) : null;
+
+  // Flip the theme at the moment the search becomes its phrase, not on
+  // every keystroke after, so typing on past it doesn't flip it back.
+  function onQueryChange(next: string) {
+    if (themesEnabled) {
+      const hit = seasonalThemeForSearch(next);
+      if (hit && hit.id !== seasonalThemeForSearch(query)?.id) {
+        onThemeChange(activeTheme === hit.id ? null : hit.id);
+      }
+    }
+    setQuery(next);
+    setSearchOpen(true);
+  }
+
   return (
     <header className="app-header">
       <button
@@ -226,10 +251,7 @@ export function AppHeader({
           className="app-search-input"
           placeholder="Search projects, campaigns, events and tools…"
           value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setSearchOpen(true);
-          }}
+          onChange={(e) => onQueryChange(e.target.value)}
           onFocus={() => {
             setSearchFocused(true);
             setSearchOpen(true);
@@ -247,10 +269,26 @@ export function AppHeader({
         )}
         {showResults && (
           <ul id={listId} className="app-search-results" role="listbox">
+            {themeHit && (
+              <li className="app-search-theme" role="status">
+                <span className="app-search-theme-emoji" aria-hidden>
+                  {themeHit.emoji}
+                </span>
+                <span>
+                  {themeHit.label} theme {activeTheme === themeHit.id ? "on" : "off"}
+                  <small>
+                    Search “{themeHit.phrase}” again to turn it{" "}
+                    {activeTheme === themeHit.id ? "off" : "back on"}.
+                  </small>
+                </span>
+              </li>
+            )}
             {results.length === 0 ? (
+              themeHit ? null : (
               <li className="app-search-empty" role="presentation">
                 No matches for “{query.trim()}”
               </li>
+              )
             ) : (
               results.map((r) => (
                 <li key={`${r.kind}-${r.id}`} role="none">

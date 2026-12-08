@@ -1,0 +1,109 @@
+/* Seasonal themes (src/seasonalThemes.ts). A theme is a class on <html>
+   that re-points the brand tokens App.css is written against, plus whatever
+   SeasonalDecor draws on top. Loaded after App.css so it wins where the
+   selectors tie with :root.dark-mode. */
+
+/* ===== Christmas =======================================================
+   Cobalt becomes berry red and WiseTech Blue becomes pine, which carries
+   the buttons, links, headings and the sidebar's field with it. Both keep
+   white text at better than 4.5:1. */
+:root.theme-christmas {
+  --wtg-cobalt: #B3261E;
+  --wtg-blue: #0F3D2E;
+  --primary-hover: #8E1B15;
+  --cobalt-050: #FBE9E7;
+  --accent-wash: #FBE9E7;
+  --wp-field: #0F3D2E;
+  --focus-ring: 0 0 0 3px rgba(179, 38, 30, 0.3);
+  --wp-status-in-progress-bg: #FBE9E7;
+  --wp-status-in-progress-fg: #B3261E;
+  --wp-status-planning-fg: #0F3D2E;
+  --wp-status-complete-bg: #0F3D2E;
+  --snow: #9DB7D6;
+}
+:root.theme-christmas.dark-mode {
+  --wp-field: #0B2E22;
+  --primary-hover: #D0453B;
+  --cobalt-050: rgba(255, 180, 171, 0.16);
+  --accent-wash: rgba(255, 180, 171, 0.16);
+  /* Violet is the highlight on slate; here it's a soft red that still
+     reads on the dark surfaces. */
+  --link: #FFB4AB;
+  --accent: #FFB4AB;
+  --focus-ring: 0 0 0 3px rgba(255, 180, 171, 0.35);
+  --wp-status-in-progress-bg: rgba(255, 180, 171, 0.16);
+  --wp-status-in-progress-fg: #FFB4AB;
+  --snow: #FFFFFF;
+}
+
+/* The search result that says the theme went on or off. */
+.app-search-theme {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--accent-wash);
+  color: var(--text);
+  font-size: 14px;
+}
+.app-search-theme small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.app-search-theme-emoji {
+  font-size: 20px;
+  line-height: 1;
+}
+
+/* Settings → Display, while a theme is on. */
+.seasonal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+/* Snow. Under the sticky header and every modal, over the page and the
+   sidebar, and never in the pointer's way. */
+.seasonal-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  overflow: hidden;
+  pointer-events: none;
+}
+.seasonal-flake {
+  position: absolute;
+  top: -32px;
+  color: var(--snow);
+  opacity: 0.75;
+  line-height: 1;
+  user-select: none;
+  animation-name: seasonal-snowfall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+@keyframes seasonal-snowfall {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(var(--drift, 0), calc(100vh + 64px), 0) rotate(240deg);
+  }
+}
+/* The colours are the theme; the snow is the part that moves. */
+@media (prefers-reduced-motion: reduce) {
+  .seasonal-snow {
+    display: none;
+  }
+}
+@media print {
+  .seasonal-snow {
+    display: none;
+  }
+}
