@@ -403,9 +403,9 @@ export function SocialPostModal({
   } else if (copyLength > LINKEDIN_MAX_COPY_CHARS) {
     publishBlocker = `LinkedIn takes ${LINKEDIN_MAX_COPY_CHARS.toLocaleString()} characters at most; this is ${copyLength.toLocaleString()}.`;
   } else if (!page) {
-    publishBlocker = `The "${channel.trim() || "(no channel)"}" channel isn't linked to a LinkedIn page yet. Link it in Settings → LinkedIn.`;
+    publishBlocker = `The "${channel.trim() || "(no channel)"}" channel isn't linked to a LinkedIn page yet. Link it in Settings → Integrations.`;
   } else if (!org) {
-    publishBlocker = `${memberName} has no role on that LinkedIn page, so someone who administers it needs to connect in Settings → LinkedIn.`;
+    publishBlocker = `${memberName} has no role on that LinkedIn page, so someone who administers it needs to connect in Settings → Integrations.`;
   } else if (!canPostAs(org)) {
     publishBlocker = `${memberName} isn't allowed to post as ${org.name}.`;
   }

@@ -80,8 +80,8 @@ export function WebsiteDashboardSection({ onOpenComms }: DashboardProps) {
                   : status.lastSyncError
                     ? status.lastSyncError
                     : configured
-                      ? "The websites are set up but haven't been read yet. They fill in overnight, or an admin can read them now from Settings → Google Analytics."
-                      : "Google Analytics isn't set up yet. An admin adds each website's GA4 property ID in Settings → Google Analytics."}{" "}
+                      ? "The websites are set up but haven't been read yet. They fill in overnight, or an admin can read them now from Settings → Integrations."
+                      : "Google Analytics isn't set up yet. An admin adds each website's GA4 property ID in Settings → Integrations."}{" "}
               <button type="button" className="link-btn" onClick={onOpenComms}>
                 Open the Comms Dashboard
               </button>
@@ -196,8 +196,8 @@ export function WebsiteCommsSection({ isAdmin, onOpenSettings }: CommsProps) {
                   : status.lastSyncError
                     ? status.lastSyncError
                     : configured.length > 0
-                      ? "The websites are set up but haven't been read yet. They fill in overnight, or an admin can read them now from Settings → Google Analytics."
-                      : "Google Analytics isn't set up yet. An admin adds each website's GA4 property ID in Settings → Google Analytics."}{" "}
+                      ? "The websites are set up but haven't been read yet. They fill in overnight, or an admin can read them now from Settings → Integrations."
+                      : "Google Analytics isn't set up yet. An admin adds each website's GA4 property ID in Settings → Integrations."}{" "}
               {isAdmin && !error && status !== null && (
                 <button type="button" className="link-btn" onClick={onOpenSettings}>
                   Open Settings

@@ -11905,6 +11905,45 @@ a.ex-row {
   background: transparent;
 }
 
+/* Settings → Team boards: the boards as chips, and the add form. */
+.team-board-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.team-board-chip strong {
+  margin-right: 0;
+}
+.team-board-add {
+  margin-top: 12px;
+}
+.team-icon-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.team-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--muted);
+  cursor: pointer;
+}
+.team-icon-btn:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.team-icon-btn.on {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
 /* Your own clock: "you" under the time, in the clock's accent. */
 .hub-clock-you {
   color: var(--primary);
@@ -12292,6 +12331,189 @@ a.ex-row {
    end of their row. */
 .team-cal-tasks-toggle {
   margin-left: auto;
+}
+
+/* Manage users → Import: what the picked file would change, row by row. */
+.user-import {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--primary);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.user-import > p {
+  margin: 0 0 8px;
+}
+.user-import-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 260px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+.user-import-rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.user-import-who {
+  flex: 0 1 240px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.user-import-what {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.manage-user-tag.user-import-account,
+.manage-user-tag.user-import-profile {
+  background: var(--wp-status-live-bg);
+  color: var(--wp-status-live-fg);
+  border-color: transparent;
+}
+.manage-user-tag.user-import-skip {
+  background: var(--wp-status-blocked-bg);
+  color: var(--wp-status-blocked-fg);
+  border-color: transparent;
+}
+
+/* Settings → Integrations: the card's status rows, and the window with
+   one tab per integration. */
+.int-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.int-row,
+.int-tab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.int-row:hover,
+.int-tab:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+}
+.int-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.int-row-text .muted {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.int-badge {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.int-badge.int-ok {
+  background: var(--wp-status-live-bg);
+  color: var(--wp-status-live-fg);
+}
+.int-badge.int-warn {
+  background: var(--wp-status-blocked-bg);
+  color: var(--wp-status-blocked-fg);
+}
+.int-badge.int-off,
+.int-badge.int-unknown {
+  background: var(--wp-status-draft-bg);
+  color: var(--wp-status-draft-fg);
+}
+.int-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+.int-dot.int-ok {
+  background: var(--wp-status-live-fg);
+}
+.int-dot.int-warn {
+  background: var(--wp-status-blocked-fg);
+}
+.modal.int-modal {
+  width: min(980px, 100%);
+  height: min(760px, calc(100vh - 48px));
+}
+.int-modal-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.int-tabs {
+  flex: 0 0 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 12px;
+  border-right: 1px solid var(--border);
+  overflow: auto;
+}
+.int-tab {
+  border-color: transparent;
+  background: transparent;
+}
+.int-tab.active {
+  border-color: var(--border);
+  background: var(--surface-2);
+}
+.int-panel {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 20px;
+}
+.int-panel[hidden] {
+  display: none;
+}
+@media (max-width: 720px) {
+  .int-modal-body {
+    flex-direction: column;
+  }
+  .int-tabs {
+    flex: 0 0 auto;
+    flex-direction: row;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .int-tab {
+    width: auto;
+    white-space: nowrap;
+  }
 }
 
 /* Settings → Sprout Social, and the Sprout block in the post editor. */

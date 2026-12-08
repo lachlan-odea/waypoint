@@ -237,8 +237,8 @@ export function LinkedInAnalyticsSection({ socialPosts, from, to, rangeLabel }: 
                 : linkedIn.status === null
                   ? "Loading LinkedIn…"
                   : connected
-                    ? "LinkedIn is connected but hasn't been read yet. It fills in overnight, or an admin can run it from Settings → LinkedIn."
-                    : "LinkedIn isn't connected. An admin who administers the page connects it from Settings → LinkedIn."}
+                    ? "LinkedIn is connected but hasn't been read yet. It fills in overnight, or an admin can run it from Settings → Integrations."
+                    : "LinkedIn isn't connected. An admin who administers the page connects it from Settings → Integrations."}
             </p>
           </div>
         </section>

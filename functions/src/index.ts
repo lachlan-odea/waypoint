@@ -57,7 +57,8 @@ const INGEST_SECRET = defineSecret("WAYPOINT_INGEST_SECRET");
 const ALLOWED_PRIORITIES = ["Urgent", "High", "Normal", "Low"] as const;
 type Priority = (typeof ALLOWED_PRIORITIES)[number];
 
-// Keep in step with SEED_WORKSPACES in src/constants.ts.
+// The seeded teams (SEED_WORKSPACES in src/constants.ts), accepted without
+// a lookup. Boards added from Settings are checked against /workspaces.
 const ALLOWED_WORKSPACE_IDS = ["design", "video", "marketing", "comms", "events"];
 const DEFAULT_WORKSPACE_ID = "design";
 
@@ -108,10 +109,15 @@ export const createProject = onRequest(
       return;
     }
 
-    const workspaceId =
-      body.workspaceId && ALLOWED_WORKSPACE_IDS.includes(body.workspaceId)
-        ? body.workspaceId
-        : DEFAULT_WORKSPACE_ID;
+    // A seeded team, or one an admin added from Settings → Team boards:
+    // those exist only in /workspaces, so look there.
+    const requested = typeof body.workspaceId === "string" ? body.workspaceId.trim() : "";
+    const knownWorkspace =
+      !!requested &&
+      !requested.includes("/") &&
+      (ALLOWED_WORKSPACE_IDS.includes(requested) ||
+        (await db.collection("workspaces").doc(requested).get()).exists);
+    const workspaceId = knownWorkspace ? requested : DEFAULT_WORKSPACE_ID;
 
     const priority: Priority = ALLOWED_PRIORITIES.includes(
       body.priority as Priority,

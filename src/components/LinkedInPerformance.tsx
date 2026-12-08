@@ -134,8 +134,8 @@ export function LinkedInPerformance({
           Once someone who administers the company page connects it, this tab shows the page's followers,
           its last 30 days and how every post has done.{" "}
           {isAdmin
-            ? "Connect it from Settings → LinkedIn."
-            : "An admin connects it from Settings → LinkedIn."}
+            ? "Connect it from Settings → Integrations."
+            : "An admin connects it from Settings → Integrations."}
         </p>
       </div>
     );
@@ -176,8 +176,8 @@ export function LinkedInPerformance({
       {orgIds.length === 0 && (
         <p className="muted">
           {channelFilter
-            ? `The ${channelFilter} channel isn't linked to a LinkedIn page. An admin links channels to pages in Settings → LinkedIn.`
-            : "No channel is linked to a LinkedIn page yet. An admin links them in Settings → LinkedIn."}
+            ? `The ${channelFilter} channel isn't linked to a LinkedIn page. An admin links channels to pages in Settings → Integrations.`
+            : "No channel is linked to a LinkedIn page yet. An admin links them in Settings → Integrations."}
         </p>
       )}
 
