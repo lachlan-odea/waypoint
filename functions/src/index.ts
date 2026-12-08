@@ -847,6 +847,11 @@ export {
   linkedinVideoStart,
 } from "./linkedin";
 
+// ── Sprout Social ──────────────────────────────────────────────────────
+// Sending calendar posts to Sprout as drafts and reading the linked
+// profiles' published posts back; see sprout.ts.
+export { sproutCreateDraft, sproutNightlySync, sproutSyncNow } from "./sprout";
+
 // ── Google Analytics ───────────────────────────────────────────────────
 // Each website's last 30 days for the Comms and Executive dashboards; see
 // googleAnalytics.ts.

@@ -265,11 +265,12 @@ export function brandForChannel(channel: string): string {
 // Brand channels a post can go out on. Suggestions, not a closed list: the
 // channel field accepts any text, and the calendar's filter pills are built
 // from whatever channels are actually in use plus these.
-export const SOCIAL_CHANNELS = ["CargoWise", "WiseTech"] as const;
+export const SOCIAL_CHANNELS = ["CargoWise", "WiseTech", "e2open"] as const;
 
 const SOCIAL_CHANNEL_COLORS: Record<string, string> = {
   cargowise: "#371ee1",
   wisetech: "#1d1765",
+  e2open: "#0a7f8c",
 };
 
 // Colour for a channel chip. Unknown channels fall back to a neutral grey

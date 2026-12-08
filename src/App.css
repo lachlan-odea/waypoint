@@ -12293,3 +12293,25 @@ a.ex-row {
 .team-cal-tasks-toggle {
   margin-left: auto;
 }
+
+/* Settings → Sprout Social, and the Sprout block in the post editor. */
+.sprout-profile-picks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+}
+.sprout-perf {
+  margin-top: 28px;
+}
+.soc-sprout h4 {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+.soc-sprout-time {
+  flex: 0 0 auto;
+  margin: 0;
+}
+.soc-sprout-time input {
+  width: auto;
+}

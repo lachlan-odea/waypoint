@@ -518,6 +518,21 @@ service cloud.firestore {
       allow read: if isMember();
       allow write: if false;
     }
+    // Sprout Social (functions/src/sprout.ts), on the same footing as
+    // LinkedIn. /sproutPrivate holds the functions' own locks. The account's
+    // profiles and each published post's results are read-only to members.
+    // Which profiles a channel goes to is /settings/sprout, above.
+    match /sproutPrivate/{docId} {
+      allow read, write: if false;
+    }
+    match /sprout/{docId} {
+      allow read: if isMember();
+      allow write: if false;
+    }
+    match /sproutPostStats/{statId} {
+      allow read: if isMember();
+      allow write: if false;
+    }
     // Google Analytics (functions/src/googleAnalytics.ts): each website's
     // last 30 days and when they were last read, written by the functions
     // and read-only to members. Which properties to read is

@@ -25,6 +25,8 @@ import { SocialPostCard } from "./SocialPostCard";
 import { SocialPostModal } from "./SocialPostModal";
 import { LinkedInPerformance } from "./LinkedInPerformance";
 import { useLinkedIn } from "../linkedin";
+import { SproutPerformance } from "./SproutPerformance";
+import { useSprout } from "../sprout";
 import { ExportCsvModal } from "./ExportCsvModal";
 import {
   csvFileName,
@@ -187,6 +189,7 @@ export function SocialCalendar({
   // The LinkedIn connection, the pages' numbers and each post's results,
   // for the Performance tab and the post editor.
   const linkedIn = useLinkedIn(true);
+  const sprout = useSprout(true);
   // null until the first snapshot lands, so the empty state can't flash
   // before the import has been read.
   const [posts, setPosts] = useState<SocialPost[] | null>(null);
@@ -769,17 +772,30 @@ export function SocialCalendar({
           </div>
         </div>
       ) : tab === "performance" ? (
-        <LinkedInPerformance
-          linkedIn={linkedIn}
-          posts={all}
-          isAdmin={isAdmin}
-          channelFilter={channelFilter}
-          query={query}
-          onOpenPost={(id) => {
-            const post = all.find((x) => x.id === id);
-            if (post) setEditing({ mode: "edit", post });
-          }}
-        />
+        <>
+          <LinkedInPerformance
+            linkedIn={linkedIn}
+            posts={all}
+            isAdmin={isAdmin}
+            channelFilter={channelFilter}
+            query={query}
+            onOpenPost={(id) => {
+              const post = all.find((x) => x.id === id);
+              if (post) setEditing({ mode: "edit", post });
+            }}
+          />
+          <SproutPerformance
+            sprout={sprout}
+            posts={all}
+            isAdmin={isAdmin}
+            channelFilter={channelFilter}
+            query={query}
+            onOpenPost={(id) => {
+              const post = all.find((x) => x.id === id);
+              if (post) setEditing({ mode: "edit", post });
+            }}
+          />
+        </>
       ) : tab === "library" ? (
         <>
           <p className="muted small soc-summary">
@@ -1039,6 +1055,7 @@ export function SocialCalendar({
           workspaces={workspaces}
           bigRocks={bigRocks}
           linkedIn={linkedIn}
+          sprout={sprout}
           isAdmin={isAdmin}
           onCancel={() => setEditing(null)}
           onSave={savePost}
@@ -1058,6 +1075,7 @@ export function SocialCalendar({
           workspaces={workspaces}
           bigRocks={bigRocks}
           linkedIn={linkedIn}
+          sprout={sprout}
           isAdmin={isAdmin}
           onCancel={() => setEditing(null)}
           onSave={savePost}

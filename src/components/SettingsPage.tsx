@@ -43,6 +43,7 @@ import {
   SOCIAL_CHANNELS,
 } from "../constants";
 import { LinkedInSettingsSection } from "./LinkedInSettingsSection";
+import { SproutSettingsSection } from "./SproutSettingsSection";
 import { BasecampSettingsSection } from "./BasecampSettingsSection";
 import { WorkflowsSettingsSection } from "./WorkflowsSettingsSection";
 import { GoogleAnalyticsSettingsSection } from "./GoogleAnalyticsSettingsSection";
@@ -523,6 +524,8 @@ export function SettingsPage({
             <WorkflowsSettingsSection designers={designers} workspaces={workspaces} socialConfig={socialConfig} />
 
             {isAdmin && <LinkedInSettingsSection channels={[...SOCIAL_CHANNELS]} />}
+
+            {isAdmin && <SproutSettingsSection channels={[...SOCIAL_CHANNELS]} />}
 
             {isAdmin && <GoogleAnalyticsSettingsSection />}
 

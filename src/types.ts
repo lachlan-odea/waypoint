@@ -442,6 +442,14 @@ export type SocialPost = {
   // published twice and tie it to its statistics.
   linkedinUrn?: string;
   linkedinOrgId?: string;
+  // Sprout Social (functions/src/sprout.ts), once the post has been sent
+  // there as a draft: Sprout's ids for the drafts (one per profile), a link
+  // to the first of them in Sprout, when it was sent and the time it was
+  // set to go out at, if any. Set by the functions, never typed.
+  sproutPostIds?: string[];
+  sproutUrl?: string;
+  sproutSentAt?: string;
+  sproutScheduledAt?: string | null;
   // ISO timestamp of when someone marked the post published in Waypoint.
   publishedAt?: string;
   createdAt: string;
