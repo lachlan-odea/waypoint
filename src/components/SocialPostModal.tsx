@@ -510,6 +510,9 @@ export function SocialPostModal({
             <h2 className="modal-title-static">
               {mode === "create" ? "New social post" : "Edit social post"}
             </h2>
+            {initial.source === "sprout" && (
+              <div className="modal-sub">Added from Sprout Social when it was published there</div>
+            )}
             {initial.source === "import" && (
               <div className="modal-sub">
                 Imported from the 2026 social media calendar spreadsheet
@@ -552,7 +555,7 @@ export function SocialPostModal({
                     {c}
                   </option>
                 ))}
-                <option value="__other__">Other…</option>
+                <option value="__other__">New channel…</option>
               </select>
               {channelIsCustom && (
                 <input

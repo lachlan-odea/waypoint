@@ -49,7 +49,6 @@ export type SproutPostStats = {
   kind: string;
   // The Social calendar post it was matched to, if any.
   postId: string | null;
-  publishingPostId?: string | null;
   text: string;
   publishedAt: string;
   url: string;
@@ -196,6 +195,8 @@ export type SproutSyncSummary = {
   profiles: number;
   posts: number;
   linked: number;
+  // Published posts put on the calendar because they weren't there yet.
+  added: number;
   warnings: string[];
 };
 
@@ -211,6 +212,7 @@ export function sproutSyncSentence(r: SproutSyncSummary): string {
     r.profiles === 0
       ? "Sprout answered. No channel is linked to a profile yet, so no posts were read."
       : `Read ${r.posts} post${r.posts === 1 ? "" : "s"} from ${r.profiles} profile${r.profiles === 1 ? "" : "s"}.`,
+    r.added > 0 ? `${r.added} added to the calendar as published posts.` : "",
     r.linked > 0 ? `${r.linked} newly matched to calendar posts.` : "",
     ...r.warnings,
   ]

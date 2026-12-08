@@ -9,7 +9,8 @@
 //   straight away, and a post can't be changed or deleted afterwards.
 // - It can't list what's on Sprout's calendar. Only a post created from
 //   here can be looked up, by its id, so posts planned in Sprout show up in
-//   Waypoint once they've been published, not before.
+//   Waypoint once they've been published, not before. The sync adds each
+//   published post that isn't on the calendar yet as a published entry.
 // - Published posts and their numbers come from the analytics endpoint,
 //   for every network Sprout has a profile on. There are no webhooks, so
 //   sproutNightlySync (and sproutSyncNow, on demand) asks.
@@ -279,7 +280,6 @@ type ApiPost = {
   created_time?: string;
   perma_link?: string;
   text?: string;
-  publishing_post_id?: number | string;
   metrics?: Record<string, number | null>;
 };
 
@@ -291,7 +291,7 @@ const BASE_FIELDS = ["guid", "customer_profile_id", "network", "post_type", "cre
 // again with less, so a renamed metric costs a column, not the whole sync.
 const REQUESTS: { fields: string[]; metrics: string[]; note: string | null }[] = [
   {
-    fields: [...BASE_FIELDS, "publishing_post_id"],
+    fields: BASE_FIELDS,
     metrics: [
       "lifetime.impressions",
       "lifetime.reactions",
@@ -393,12 +393,31 @@ function sameLink(a: string | undefined, b: string | undefined): boolean {
   return !!flat(a) && flat(a) === flat(b);
 }
 
-type SyncSummary = { profiles: number; posts: number; linked: number; warnings: string[] };
+type SyncSummary = { profiles: number; posts: number; linked: number; added: number; warnings: string[] };
+
+// The calendar day a post went out on. The calendar keeps plain dates, so
+// this takes the team's time zone, the same one the nightly runs keep.
+const calendarDay = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Australia/Sydney",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+// A calendar entry's topic from the post's own words: its first line, cut
+// at a word.
+function topicFrom(text: string, fallback: string): string {
+  const line = text.split(/\r?\n/).map((l) => l.trim()).find(Boolean) ?? "";
+  if (!line) return fallback;
+  if (line.length <= 80) return line;
+  const cut = line.slice(0, 80);
+  return `${cut.slice(0, cut.lastIndexOf(" ") > 40 ? cut.lastIndexOf(" ") : 80)}…`;
+}
 
 async function syncAll(): Promise<SyncSummary> {
   const settings = await loadSettings();
   const account = await loadAccount(settings);
-  const summary: SyncSummary = { profiles: 0, posts: 0, linked: 0, warnings: [] };
+  const summary: SyncSummary = { profiles: 0, posts: 0, linked: 0, added: 0, warnings: [] };
 
   // The profiles to read: every one a channel is linked to that the account
   // still has.
@@ -437,12 +456,14 @@ async function syncAll(): Promise<SyncSummary> {
     // Links made on earlier nights are kept, so a post that's since been
     // reworded on the calendar stays paired.
     const linkedBefore = new Map<string, string>();
+    // Posts already put on the calendar once. One whose entry has since
+    // been deleted there isn't added again.
+    const addedBefore = new Set<string>();
     for (const d of statsSnap.docs) {
-      const postId = (d.data() as { postId?: string | null }).postId;
-      if (postId && storedById.has(postId)) linkedBefore.set(d.id, postId);
+      const stat = d.data() as { postId?: string | null; addedToCalendar?: boolean };
+      if (stat.postId && storedById.has(stat.postId)) linkedBefore.set(d.id, stat.postId);
+      if (stat.addedToCalendar) addedBefore.add(d.id);
     }
-    const byDraft = new Map<string, string>();
-    for (const s of stored) for (const id of s.sproutPostIds ?? []) byDraft.set(id, s.id);
 
     // A calendar post goes to several profiles, so it can be paired with
     // one Sprout post on each, but not two on the same profile.
@@ -470,13 +491,14 @@ async function syncAll(): Promise<SyncSummary> {
       const docId = statsDocId(guid);
       const publishedAtMs = Date.parse(String(p.created_time ?? "")) || Date.now();
       const text = String(p.text ?? "");
-      const draftId = p.publishing_post_id ? String(p.publishing_post_id) : "";
+      const publishedAt = new Date(publishedAtMs).toISOString();
 
-      // Pair it with its calendar post: by the draft it was sent as, by a
-      // link made before, by a pasted live link, or failing those by its
-      // opening words and date.
-      let postId = (draftId && byDraft.get(draftId)) || linkedBefore.get(docId) || null;
-      const fromDraft = !!draftId && byDraft.get(draftId) === postId;
+      // Pair it with its calendar post: by a link made before, by a pasted
+      // live link, or failing those by its opening words and date. (Sprout
+      // doesn't say which draft a published post was, so a post sent from
+      // here is found the same way.)
+      let postId = linkedBefore.get(docId) ?? null;
+      let addedNow = false;
       if (!postId) {
         const channels = settings.channels.filter((m) => m.profileIds.includes(profileId)).map((m) => m.channel);
         const open = stored.filter(
@@ -485,20 +507,56 @@ async function syncAll(): Promise<SyncSummary> {
         postId =
           open.find((s) => sameLink(s.postUrl, p.perma_link))?.id ??
           matchByText(text, publishedAtMs, open);
-        if (postId) summary.linked++;
+        if (postId) {
+          summary.linked++;
+        } else if (channels.length > 0 && !addedBefore.has(docId)) {
+          // It was planned in Sprout, not here: put it on the calendar as
+          // a published post. The same post on the channel's next profile
+          // then pairs with this entry instead of making another.
+          postId = `sprout-${docId}`;
+          const date = calendarDay.format(publishedAtMs);
+          const entry: StoredPost = { id: postId, copy: text, date, channel: channels[0], status: "published" };
+          if (p.perma_link) entry.postUrl = p.perma_link;
+          stored.push(entry);
+          storedById.set(postId, entry);
+          addedNow = true;
+          summary.added++;
+          write(
+            writer.set(db().collection("socialPosts").doc(postId), {
+              id: postId,
+              month: date.slice(0, 7),
+              date,
+              channel: channels[0],
+              topic: topicFrom(text, `${known.get(profileId)?.name ?? "Sprout"} post`),
+              copy: text,
+              screenshot: "",
+              asset: "",
+              ctaLink: "",
+              status: "published",
+              notes: "",
+              owner: "",
+              evergreen: false,
+              ...(p.perma_link ? { postUrl: p.perma_link } : {}),
+              publishedAt,
+              createdAt: now,
+              source: "sprout",
+            }),
+          );
+        }
       }
-      if (postId) {
-        taken.add(pairKey(postId, profileId));
+      if (postId && !addedNow) {
         const match = storedById.get(postId);
         const update = calendarUpdates.get(postId) ?? {};
         if (match && !match.postUrl && !update.postUrl && p.perma_link) update.postUrl = p.perma_link;
         // A draft sent from here has now gone out, so the calendar says so.
-        if (fromDraft && match && match.status !== "published" && match.status !== "cancelled" && !update.status) {
+        const sentFromHere = (match?.sproutPostIds?.length ?? 0) > 0;
+        if (sentFromHere && match && match.status !== "published" && match.status !== "cancelled" && !update.status) {
           update.status = "published";
-          update.publishedAt = new Date(publishedAtMs).toISOString();
+          update.publishedAt = publishedAt;
         }
         if (Object.keys(update).length > 0) calendarUpdates.set(postId, update);
       }
+      if (postId) taken.add(pairKey(postId, profileId));
 
       const impressions = metric(p, "lifetime.impressions");
       const reactions = metric(p, "lifetime.reactions");
@@ -516,9 +574,9 @@ async function syncAll(): Promise<SyncSummary> {
             network: String(p.network ?? known.get(profileId)?.network ?? ""),
             kind: String(p.post_type ?? ""),
             postId,
-            publishingPostId: draftId || null,
+            ...(addedNow ? { addedToCalendar: true } : {}),
             text: text.slice(0, 300),
-            publishedAt: new Date(publishedAtMs).toISOString(),
+            publishedAt,
             url: String(p.perma_link ?? ""),
             impressions,
             reactions,
