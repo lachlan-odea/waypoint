@@ -188,6 +188,16 @@ import "./exec.css";
 import "./webinar.css";
 import "./analytics.css";
 import "./bigrocks.css";
+import "./seasonal.css";
+import { SeasonalDecor } from "./components/SeasonalDecor";
+import {
+  SEASONAL_THEMES,
+  loadSeasonalTheme,
+  saveThemesEnabled,
+  storeSeasonalTheme,
+  subscribeThemesEnabled,
+  type SeasonalThemeId,
+} from "./seasonalThemes";
 
 const PRIORITY_ORDER: Record<string, number> = {
   Urgent: 0,
@@ -359,6 +369,27 @@ export default function App() {
       document.documentElement.classList.remove("dark-mode");
     }
   }, [darkMode]);
+
+  // Seasonal themes (src/seasonalThemes.ts). The person's own pick is kept
+  // per browser; whether themes are allowed at all is the admin's switch in
+  // /settings/themes. A pick only shows while the switch is on, and is kept
+  // through it being off, so it comes back if themes are allowed again.
+  const [seasonalTheme, setSeasonalTheme] = useState<SeasonalThemeId | null>(loadSeasonalTheme);
+  const [themesEnabled, setThemesEnabled] = useState(false);
+  useEffect(() => {
+    if (!sessionDesignerId) return;
+    return subscribeThemesEnabled(setThemesEnabled, (err) => {
+      console.warn("Couldn't load the themes setting", err);
+    });
+  }, [sessionDesignerId]);
+  const activeTheme = themesEnabled && sessionDesignerId ? seasonalTheme : null;
+  useEffect(() => {
+    storeSeasonalTheme(seasonalTheme);
+  }, [seasonalTheme]);
+  useEffect(() => {
+    const root = document.documentElement;
+    for (const t of SEASONAL_THEMES) root.classList.toggle(t.className, t.id === activeTheme);
+  }, [activeTheme]);
 
   // Persist text size preference
   useEffect(() => {
@@ -2033,6 +2064,9 @@ export default function App() {
           onOpenProject={openProject}
           onOpenCampaign={openCampaign}
           onOpenEvent={openEvent}
+          themesEnabled={themesEnabled}
+          activeTheme={activeTheme}
+          onThemeChange={setSeasonalTheme}
           onOpenNotifications={() => {
             setNotificationsOpen(true);
             setNavOpen(false);
@@ -2302,6 +2336,10 @@ export default function App() {
             onDarkModeChange={setDarkMode}
             textSize={textSize}
             onTextSizeChange={setTextSize}
+            themesEnabled={themesEnabled}
+            onThemesEnabledChange={(enabled) => saveThemesEnabled(enabled, currentDesigner.name)}
+            activeTheme={activeTheme}
+            onThemeChange={setSeasonalTheme}
             onUpdateWorkspaceMembers={firestoreSetWorkspaceMembers}
             onUpdatePhotoUrl={(url) =>
               firestoreSetDesignerPhotoUrl(currentDesigner.id, url)
@@ -3086,6 +3124,8 @@ export default function App() {
       {tourOpen && tour && (
         <HelpTour key={tourKey} title={tour.title} steps={tour.steps} onClose={() => setTourOpen(false)} />
       )}
+
+      {activeTheme && <SeasonalDecor theme={activeTheme} />}
 
       {toast && (
         <div className="toast" role="status">

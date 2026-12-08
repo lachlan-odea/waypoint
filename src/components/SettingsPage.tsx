@@ -46,6 +46,7 @@ import { LinkedInSettingsSection } from "./LinkedInSettingsSection";
 import { BasecampSettingsSection } from "./BasecampSettingsSection";
 import { WorkflowsSettingsSection } from "./WorkflowsSettingsSection";
 import { GoogleAnalyticsSettingsSection } from "./GoogleAnalyticsSettingsSection";
+import { SEASONAL_THEMES, seasonalTheme, type SeasonalThemeId } from "../seasonalThemes";
 
 // What adding someone from Manage users did, so the modal can say so: an
 // account was made for them (and whether the welcome email went), or it
@@ -103,6 +104,13 @@ type Props = {
   onDarkModeChange: (enabled: boolean) => void;
   textSize: "small" | "default" | "large";
   onTextSizeChange: (size: "small" | "default" | "large") => void;
+  // Seasonal themes (src/seasonalThemes.ts). Admins allow them or not for
+  // everyone; the theme someone has on is their own, and shows under
+  // Display only while it's on, so the search phrase stays a surprise.
+  themesEnabled: boolean;
+  onThemesEnabledChange: (enabled: boolean) => Promise<void>;
+  activeTheme: SeasonalThemeId | null;
+  onThemeChange: (theme: SeasonalThemeId | null) => void;
   onUpdateWorkspaceMembers: (
     workspaceId: string,
     memberIds: string[],
@@ -181,6 +189,10 @@ export function SettingsPage({
   onDarkModeChange,
   textSize,
   onTextSizeChange,
+  themesEnabled,
+  onThemesEnabledChange,
+  activeTheme,
+  onThemeChange,
   onUpdateWorkspaceMembers,
   onUpdatePhotoUrl,
   onUpdateDesignerRoles,
@@ -211,6 +223,22 @@ export function SettingsPage({
   const [accessRequestsOpen, setAccessRequestsOpen] = useState(false);
   const openSuggestions = suggestions.filter(isOpenSuggestion).length;
   const waitingRequests = accessRequests.filter((r) => r.status === "pending").length;
+  const [themesBusy, setThemesBusy] = useState(false);
+  const [themesError, setThemesError] = useState<string | null>(null);
+  const activeThemeInfo = seasonalTheme(activeTheme);
+
+  async function saveThemesEnabled(enabled: boolean) {
+    setThemesError(null);
+    setThemesBusy(true);
+    try {
+      await onThemesEnabledChange(enabled);
+    } catch (err) {
+      console.error(err);
+      setThemesError(`Couldn't save: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setThemesBusy(false);
+    }
+  }
 
   async function savePassword() {
     setError(null);
@@ -310,6 +338,19 @@ export function SettingsPage({
                 </button>
               </div>
             </div>
+            {activeThemeInfo && (
+              <div className="preference-group">
+                <label className="preference-label">Seasonal theme</label>
+                <div className="seasonal-row">
+                  <span>
+                    {activeThemeInfo.emoji} {activeThemeInfo.label}
+                  </span>
+                  <button className="btn btn-secondary" onClick={() => onThemeChange(null)}>
+                    Turn off
+                  </button>
+                </div>
+              </div>
+            )}
           </section>
 
           <section className="modal-section">
@@ -554,6 +595,34 @@ export function SettingsPage({
                   Manage locations →
                 </button>
               </div>
+            </section>
+            )}
+
+            {isAdmin && (
+            <section className="modal-section">
+              <h3>Themes</h3>
+              <p className="muted small">
+                Seasonal themes are a bit of fun hidden in the search at the
+                top of every page. Each person turns one on for themselves,
+                and off again the same way or under Display.
+              </p>
+              <label className="soc-check">
+                <input
+                  type="checkbox"
+                  checked={themesEnabled}
+                  disabled={themesBusy}
+                  onChange={(e) => saveThemesEnabled(e.target.checked)}
+                />
+                <span>
+                  Allow seasonal themes
+                  <span className="soc-check-hint">
+                    {SEASONAL_THEMES.map((t) => `Searching “${t.phrase}” turns on the ${t.label} theme.`).join(" ")}{" "}
+                    While this is off the search does nothing, and anyone with
+                    a theme on sees the normal look.
+                  </span>
+                </span>
+              </label>
+              {themesError && <p className="login-error">{themesError}</p>}
             </section>
             )}
 
