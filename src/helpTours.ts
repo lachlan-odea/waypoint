@@ -59,7 +59,7 @@ const TOURS: Record<string, Tour> = {
     steps: [
       { target: ".cd-stats", title: "The Social calendar's month", body: "How many posts are planned this month and where they've got to: published, scheduled, ready and draft, with the ones still missing a date or an asset in red. Below: what's going out in the next 7 days, and the month by channel and by category. Every row opens the post." },
       { target: ".li-ins-page", title: "LinkedIn", body: "Each company page's last 30 days: followers, new followers, impressions, clicks, reactions, comments, reposts and engagement rate, impressions day by day, and the posts that did best. Read from LinkedIn overnight; organic only." },
-      { target: ".web-section", title: "Websites", body: "The CargoWise and WiseTech Global sites from Google Analytics: visitors, sessions and page views for the last 30 days with the change on the 30 before, sessions per day, where visits came from, and the top pages. An admin sets the properties up in Settings → Google Analytics." },
+      { target: ".web-section", title: "Websites", body: "The CargoWise and WiseTech Global sites from Google Analytics: visitors, sessions and page views for the last 30 days with the change on the 30 before, sessions per day, where visits came from, and the top pages. An admin sets the properties up in Settings → Integrations." },
       NAV,
     ],
   },

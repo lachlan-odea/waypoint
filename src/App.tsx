@@ -46,6 +46,7 @@ import {
   moveProject as firestoreMoveProject,
   subscribeConfidentialProjects,
   setWorkspaceMembers as firestoreSetWorkspaceMembers,
+  createWorkspace as firestoreCreateWorkspace,
   relabelSocialPostCategory as firestoreRelabelSocialPostCategory,
   setSocialConfig as firestoreSetSocialConfig,
   setCampaign as firestoreSetCampaign,
@@ -2341,6 +2342,7 @@ export default function App() {
             activeTheme={activeTheme}
             onThemeChange={setSeasonalTheme}
             onUpdateWorkspaceMembers={firestoreSetWorkspaceMembers}
+            onCreateWorkspace={(name, icon) => firestoreCreateWorkspace(name, icon).then(() => {})}
             onUpdatePhotoUrl={(url) =>
               firestoreSetDesignerPhotoUrl(currentDesigner.id, url)
             }
@@ -2373,11 +2375,11 @@ export default function App() {
             // who isn't on Waypoint yet.
             onCreateDesigner={async (name, email, password) => {
               if (!email) {
-                await firestoreCreatePlaceholderDesigner(name);
-                return { account: false, emailed: false };
+                const made = await firestoreCreatePlaceholderDesigner(name);
+                return { id: made.id, account: false, emailed: false };
               }
-              const { emailed } = await createWaypointUser(name, email, password ?? "");
-              return { account: true, emailed };
+              const { uid, emailed } = await createWaypointUser(name, email, password ?? "");
+              return { id: uid, account: true, emailed };
             }}
             onDeleteDesigner={firestoreDeleteDesigner}
             onSaveHub={firestoreSetHub}

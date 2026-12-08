@@ -453,7 +453,9 @@ export type SocialPost = {
   // ISO timestamp of when someone marked the post published in Waypoint.
   publishedAt?: string;
   createdAt: string;
-  source?: "import" | "manual";
+  // "sprout": added by the Sprout sync because the post was published from
+  // Sprout without being planned here.
+  source?: "import" | "manual" | "sprout";
 };
 
 // A dated moment inside a campaign — "EDM 1 sent", "Landing page live",

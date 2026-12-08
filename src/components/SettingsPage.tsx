@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   AccessRequest,
   BigRock,
@@ -32,7 +32,8 @@ import {
   supportedTimeZones,
   timeZoneOffsetLabel,
 } from "../timezones";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
+import { workspaceIcon } from "../workspaceIcon";
 import { MyLocationSection } from "./MyLocationSection";
 import { countryName, countryOptions, hubCity, hubName, hubPlace } from "../countries";
 import {
@@ -42,17 +43,19 @@ import {
   OUTLOOK_ADDIN_STORE_URL,
   SOCIAL_CHANNELS,
 } from "../constants";
-import { LinkedInSettingsSection } from "./LinkedInSettingsSection";
-import { SproutSettingsSection } from "./SproutSettingsSection";
-import { BasecampSettingsSection } from "./BasecampSettingsSection";
+import { IntegrationsSettingsSection } from "./IntegrationsSettingsSection";
+import { UserImportPanel } from "./UserImportPanel";
+import { usersCsv, type UserDirectory } from "../userImportExport";
+import { downloadCsv } from "../csvExport";
 import { WorkflowsSettingsSection } from "./WorkflowsSettingsSection";
-import { GoogleAnalyticsSettingsSection } from "./GoogleAnalyticsSettingsSection";
 import { SEASONAL_THEMES, seasonalTheme, type SeasonalThemeId } from "../seasonalThemes";
 
 // What adding someone from Manage users did, so the modal can say so: an
 // account was made for them (and whether the welcome email went), or it
 // was a profile with no account, for someone who isn't on Waypoint yet.
-export type CreateUserResult = { account: boolean; emailed: boolean };
+// `id` is the new profile's id, so an import can go on to give them roles
+// and teams.
+export type CreateUserResult = { id: string; account: boolean; emailed: boolean };
 
 type Props = {
   currentDesigner: Designer;
@@ -116,6 +119,8 @@ type Props = {
     workspaceId: string,
     memberIds: string[],
   ) => Promise<void>;
+  // Adds a team board (admins, from the Team boards card).
+  onCreateWorkspace: (name: string, icon: IconName) => Promise<void>;
   onUpdatePhotoUrl: (url: string) => Promise<void>;
   onUpdateDesignerRoles: (
     designerId: string,
@@ -195,6 +200,7 @@ export function SettingsPage({
   activeTheme,
   onThemeChange,
   onUpdateWorkspaceMembers,
+  onCreateWorkspace,
   onUpdatePhotoUrl,
   onUpdateDesignerRoles,
   onRenameDesigner,
@@ -471,6 +477,10 @@ export function SettingsPage({
             )}
 
             {isAdmin && (
+              <TeamBoardsSection workspaces={workspaces} onCreate={onCreateWorkspace} />
+            )}
+
+            {isAdmin && (
             <section className="modal-section">
               <h3>Access requests</h3>
               <p className="muted small">
@@ -523,13 +533,7 @@ export function SettingsPage({
 
             <WorkflowsSettingsSection designers={designers} workspaces={workspaces} socialConfig={socialConfig} />
 
-            {isAdmin && <LinkedInSettingsSection channels={[...SOCIAL_CHANNELS]} />}
-
-            {isAdmin && <SproutSettingsSection channels={[...SOCIAL_CHANNELS]} />}
-
-            {isAdmin && <GoogleAnalyticsSettingsSection />}
-
-            {isAdmin && <BasecampSettingsSection />}
+            {isAdmin && <IntegrationsSettingsSection channels={[...SOCIAL_CHANNELS]} />}
 
             <section className="modal-section">
               <h3>Big Rocks</h3>
@@ -766,6 +770,177 @@ export function SettingsPage({
         />
       )}
     </div>
+  );
+}
+
+// Icons offered for a new team board: the ones in the set that read as a
+// kind of work. The folder is the default, as it is for a board with none.
+const TEAM_ICON_CHOICES: IconName[] = [
+  "folder",
+  "edit",
+  "rocket",
+  "message-chat",
+  "ticket",
+  "clapperboard",
+  "video-camera",
+  "globe",
+  "browser",
+  "laptop-code",
+  "group-user-people",
+  "handshake",
+  "lightbulb",
+  "target",
+  "trophy",
+  "book",
+  "tag",
+  "store",
+  "box-package",
+  "truck",
+  "plane",
+  "calendar",
+  "graph-chart",
+  "dollar-sign",
+  "email",
+  "printer",
+  "leaf",
+  "heart",
+];
+
+const TEAM_NAME_MAX = 40;
+
+type TeamBoardsSectionProps = {
+  workspaces: Workspace[];
+  onCreate: (name: string, icon: IconName) => Promise<void>;
+};
+
+// Admin card listing the team boards, with an inline form to add one. A
+// new board shows up in everyone's sidebar straight away and starts open
+// to everyone; its members are chosen in Manage users like any other's.
+function TeamBoardsSection({ workspaces, onCreate }: TeamBoardsSectionProps) {
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState("");
+  const [icon, setIcon] = useState<IconName>("folder");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+
+  function cancel() {
+    setAdding(false);
+    setName("");
+    setIcon("folder");
+    setError(null);
+  }
+
+  async function submit() {
+    const trimmed = name.trim();
+    if (!trimmed || busy) return;
+    if (workspaces.some((w) => w.name.trim().toLowerCase() === trimmed.toLowerCase())) {
+      setError(`There's already a team board called "${trimmed}".`);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setNote(null);
+    try {
+      await onCreate(trimmed, icon);
+      setNote(
+        `${trimmed} is in the sidebar under Teams. It's open to everyone until you choose its members in Manage users.`,
+      );
+      setAdding(false);
+      setName("");
+      setIcon("folder");
+    } catch (err) {
+      console.error(err);
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="modal-section">
+      <h3>Team boards</h3>
+      <p className="muted small">
+        Each team has a board in the sidebar for its projects. Add one here;
+        choose who is on it in Manage users.
+      </p>
+      <div className="hub-summary">
+        {workspaces.map((w) => (
+          <span key={w.id} className="hub-summary-item team-board-chip">
+            <Icon name={workspaceIcon(w)} size={14} />
+            <strong>{w.name}</strong>
+            {w.memberIds?.length
+              ? `${w.memberIds.length} ${w.memberIds.length === 1 ? "member" : "members"}`
+              : "Open to everyone"}
+          </span>
+        ))}
+      </div>
+      {adding && (
+        <div className="team-board-add">
+          <label className="field">
+            <span>Team name</span>
+            <input
+              autoFocus
+              type="text"
+              placeholder="e.g. Product marketing"
+              maxLength={TEAM_NAME_MAX}
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                setError(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void submit();
+                if (e.key === "Escape") cancel();
+              }}
+              disabled={busy}
+            />
+          </label>
+          <div className="preference-group">
+            <span className="preference-label" id="team-board-icon-label">Sidebar icon</span>
+            <div className="team-icon-picker" role="radiogroup" aria-labelledby="team-board-icon-label">
+              {TEAM_ICON_CHOICES.map((choice) => (
+                <button
+                  key={choice}
+                  type="button"
+                  role="radio"
+                  aria-checked={icon === choice}
+                  aria-label={choice.replace(/-/g, " ")}
+                  title={choice.replace(/-/g, " ")}
+                  className={`team-icon-btn ${icon === choice ? "on" : ""}`}
+                  onClick={() => setIcon(choice)}
+                  disabled={busy}
+                >
+                  <Icon name={choice} size={16} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+      {error && <p className="login-error">{error}</p>}
+      {note && !adding && (
+        <p className="muted small" role="status">
+          {note}
+        </p>
+      )}
+      <div className="section-actions">
+        {adding ? (
+          <>
+            <button className="btn btn-secondary" onClick={cancel} disabled={busy}>
+              Cancel
+            </button>
+            <button className="primary" onClick={submit} disabled={!name.trim() || busy}>
+              {busy ? "Adding…" : "Add team board"}
+            </button>
+          </>
+        ) : (
+          <button className="primary" onClick={() => setAdding(true)}>
+            + New team board
+          </button>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -1351,6 +1526,9 @@ function ManageUsersModal({
   // collapse to a summary of what's assigned so the list stays scannable.
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
+  // The text of a CSV picked with Import, while its preview is showing.
+  const [importText, setImportText] = useState<string | null>(null);
+  const importInput = useRef<HTMLInputElement>(null);
 
   const q = query.trim().toLowerCase();
   const visibleDesigners = q
@@ -1370,6 +1548,32 @@ function ManageUsersModal({
   const workspaceMembership = new Map(
     workspaces.map((w) => [w.id, new Set(w.memberIds ?? [])]),
   );
+
+  // Everything Export writes out and Import compares a file against.
+  const directory: UserDirectory = {
+    designers,
+    adminIds,
+    superUserIds,
+    reviewerIds,
+    workspaces,
+    hubs,
+    currentDesignerId,
+  };
+
+  function exportUsers() {
+    downloadCsv(`waypoint-users-${new Date().toISOString().slice(0, 10)}.csv`, usersCsv(directory));
+  }
+
+  async function pickImportFile(file: File | undefined) {
+    if (!file) return;
+    setError(null);
+    setNote(null);
+    try {
+      setImportText(await file.text());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }
 
   // Returns what the operation gave back, or undefined when it failed —
   // the error is shown rather than thrown.
@@ -1473,6 +1677,11 @@ function ManageUsersModal({
             members appear as columns on that team's board. A team with no
             members chosen stays open to everyone.
           </p>
+          <p className="muted small">
+            <strong>Export</strong> downloads everyone as a CSV. <strong>Import</strong> reads
+            the same columns back to add people and update roles, locations and teams, and
+            shows what it would change before anything is saved.
+          </p>
           <div className="manage-users-toolbar">
             {!adding ? (
               <>
@@ -1490,6 +1699,34 @@ function ManageUsersModal({
                     e.nativeEvent.stopImmediatePropagation();
                     setQuery("");
                   }
+                }}
+              />
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={exportUsers}
+                title="Download everyone as a CSV: name, email, role, reviewer, location and teams"
+              >
+                Export
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => importInput.current?.click()}
+                disabled={importText !== null}
+                title="Add or update people from a CSV with the same columns as the export"
+              >
+                Import
+              </button>
+              <input
+                ref={importInput}
+                type="file"
+                accept=".csv,text/csv"
+                hidden
+                onChange={(e) => {
+                  void pickImportFile(e.target.files?.[0]);
+                  // So picking the same file again still fires.
+                  e.target.value = "";
                 }}
               />
               <button
@@ -1565,6 +1802,18 @@ function ManageUsersModal({
             <p className="muted small manage-users-note" role="status">
               {note}
             </p>
+          )}
+          {importText !== null && (
+            <UserImportPanel
+              text={importText}
+              directory={directory}
+              onCreateDesigner={onCreateDesigner}
+              onUpdateDesignerRoles={onUpdateDesignerRoles}
+              onUpdateDesignerReviewer={onUpdateDesignerReviewer}
+              onUpdateDesignerHub={onUpdateDesignerHub}
+              onUpdateWorkspaceMembers={onUpdateWorkspaceMembers}
+              onClose={() => setImportText(null)}
+            />
           )}
           {designers.length > 0 && (
             <p className="muted small manage-users-count">

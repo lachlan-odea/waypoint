@@ -632,6 +632,33 @@ export async function setWorkspaceMembers(
 }
 
 // ── My Desk checklist ──────────────────────────────────────────────────
+// Admin write: add a team board from Settings → Team boards. The id is a
+// slug of the name, the same shape as the seeded ones ("design", "video"),
+// and is fixed from then on: projects, notifications and workflows point at
+// it. In a transaction so two admins adding the same team at once can't
+// overwrite each other's board (or an existing one's members).
+export async function createWorkspace(
+  name: string,
+  icon?: Workspace["icon"],
+): Promise<Workspace> {
+  const trimmed = name.trim();
+  if (!trimmed) throw new Error("Give the team a name.");
+  const id =
+    trimmed
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || `team-${Date.now()}`;
+  const ref = doc(workspacesCol(), id);
+  const workspace: Workspace = { id, name: trimmed, ...(icon ? { icon } : {}) };
+  await runTransaction(db, async (tx) => {
+    if ((await tx.get(ref)).exists()) {
+      throw new Error(`There's already a team board called "${trimmed}".`);
+    }
+    tx.set(ref, workspace);
+  });
+  return workspace;
+}
+
 // Deliberately a separate subscription from subscribeWorkspace: desk items
 // are private to one person, so we query by ownerId rather than pulling the
 // whole collection down and filtering client-side. Kept out of
