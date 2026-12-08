@@ -1617,6 +1617,21 @@
   border-color: var(--danger);
   color: var(--danger);
 }
+/* What a workflow keeps beside a task (a contact, the email to send),
+   folded under it and in line with its wording. */
+.kit-guide {
+  padding-left: 28px;
+}
+.kit-guide-text {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 /* A read-only reference table inside a section (the promotion plan). */
 .kit-reftable-wrap {
   overflow-x: auto;

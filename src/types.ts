@@ -841,6 +841,13 @@ export type MajorEventKit = KitCore & {
   tracker: string;
 };
 
+// The workspace of every other event (a trade show, conference or industry
+// meeting): the nine sections of the Trade Events Workflow, from the
+// go/no-go decision to close-out. Lives on the event document as `trade`,
+// in the same shape as a major event's kit; see tradeEvent.ts. An event
+// that has never had one saved is worked from an empty kit.
+export type TradeEventKit = MajorEventKit;
+
 // A webinar speaker, saved once in /speakers so they can be added to any
 // webinar's speaker list. A webinar's speaker row keeps its own copy of
 // the details (so a brief reads as it did when it was written) and the
@@ -975,9 +982,15 @@ export type MarketingEvent = {
   notes?: string;
   // Set on a WiseTech Global Major Event: an event the company hosts
   // itself (around 400 guests, a livestream and a recording), planned
-  // through the Major Event Workflow instead of the trade-show checklist.
+  // through the Major Event Workflow instead of the Trade Events Workflow.
   // Its page is the kit's twelve sections; see majorEventKit.ts.
   major?: MajorEventKit;
+  // Every other event's workspace: the Trade Events Workflow's nine
+  // sections (tradeEvent.ts). Absent until something in it is first saved.
+  // The ten checklist items below are ten of its tasks, kept in step both
+  // ways, so the Events list, the follow-up flag and the CSV still read
+  // the checklist.
+  trade?: TradeEventKit;
   checklist: EventChecklist;
   // The on-site plan for attendees (stand shifts, sessions, meetings,
   // meals), edited from the event and put on SharePoint as a page. Travel

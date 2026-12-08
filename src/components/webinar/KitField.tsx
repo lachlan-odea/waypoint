@@ -650,7 +650,36 @@ function Task({ f, sec, api }: Props) {
           )}
         />
       </div>
+      {f.guide?.map((g) => (
+        <TaskGuide key={g.label} label={g.label} text={g.text} copy={g.copy} />
+      ))}
     </div>
+  );
+}
+
+// What a workflow keeps beside a task: who to contact, or the email to
+// send. Folded away under the task until it's wanted.
+function TaskGuide({ label, text, copy }: { label: string; text: string; copy?: boolean }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <details className="kit-copybox kit-guide">
+      <summary>{label}</summary>
+      <p className="kit-guide-text">{text}</p>
+      {copy && (
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm"
+          onClick={() => {
+            void navigator.clipboard?.writeText(text).then(() => {
+              setCopied(true);
+              window.setTimeout(() => setCopied(false), 2000);
+            });
+          }}
+        >
+          {copied && <Icon name="checkmark" size={14} />} {copied ? "Copied" : "Copy"}
+        </button>
+      )}
+    </details>
   );
 }
 

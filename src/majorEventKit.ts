@@ -1,6 +1,6 @@
 import type { KitValue } from "./types";
-import { MAJOR_SECTIONS, majorDef, type MajorSectionOutline } from "./majorEvent";
-import { has, type Ctx, type FieldSpec, type KindSpec, type KitDef, type SectionSpec } from "./webinarKit";
+import { MAJOR_SECTIONS, majorDef } from "./majorEvent";
+import { has, taskSection, type FieldSpec, type KindSpec, type KitDef, type SectionSpec } from "./webinarKit";
 
 // What is inside the Major Event Workflow's twelve sections: each one's
 // tasks, in the workflow's own words, the fields that record what they
@@ -197,23 +197,6 @@ const T = (k: string, short: string, label: string): FieldSpec => ({ k, t: "task
 const H = (label: string, hint?: string): FieldSpec => ({ t: "heading", label, hint });
 
 type SectionBody = { fields: FieldSpec[]; reqs?: SectionSpec["reqs"] };
-
-// A section is ready when every one of its tasks is ticked, plus anything
-// it adds itself.
-function section(outline: MajorSectionOutline, body: SectionBody): SectionSpec {
-  const tasks = body.fields.filter((f) => f.t === "task");
-  return {
-    ...outline,
-    fields: body.fields,
-    reqs: (c: Ctx) => {
-      const v = c.V(outline.k);
-      return [
-        ...tasks.map((f): [string, boolean] => [f.short ?? f.label ?? "", !!v[f.k ?? ""]]),
-        ...(body.reqs ? body.reqs(c) : []),
-      ];
-    },
-  };
-}
 
 // By section key (MAJOR_SECTIONS in majorEvent.ts).
 const BODIES: Record<string, SectionBody> = {
@@ -441,6 +424,6 @@ const BODIES: Record<string, SectionBody> = {
 };
 
 export const MAJOR_DEF: KitDef = majorDef(
-  MAJOR_SECTIONS.map((s) => section(s, BODIES[s.k] ?? { fields: [] })),
+  MAJOR_SECTIONS.map((s) => taskSection(s, BODIES[s.k] ?? { fields: [] })),
   KINDS,
 );
