@@ -99,7 +99,7 @@ const TOURS: Record<string, Tour> = {
       { target: ".ev-kpi-btn", title: "The year at a glance", body: "Upcoming, live now, done, needs follow-up, spend in US dollars and conversations to opportunities. The Live and Needs follow-up tiles are filters: click one to narrow the list." },
       { target: ".ev-filters", title: "Filter and search", body: "By status, division (CargoWise or Landside), region and marketing lead. Search matches names, places, people and campaign codes." },
       { target: ".soc-tabs", title: "List, Cards or Calendar", body: "A table grouped by month, cards by month, or a month grid where each event is a card like the Social calendar's. Your choice is remembered." },
-      { target: ".ev-table, .soc-grid", title: "The events", body: "Open an event for its page: the ten-step checklist as a strip you can tick, the itinerary, results and links. Past events missing their feedback form, report or logged results are flagged as needing follow-up." },
+      { target: ".ev-table, .soc-grid", title: "The events", body: "Open an event for its page: the Trade Events Workflow as a strip of nine sections, each with its tasks, plus the itinerary, results and links. Past events missing their feedback form, report or logged results are flagged as needing follow-up." },
       NEW,
     ],
   },
@@ -166,10 +166,10 @@ const TOURS: Record<string, Tour> = {
   event: {
     title: "Event",
     steps: [
-      { target: ".item-band", title: "The event at a glance", body: "Division, region and financial year, a countdown to the event, the status and whether follow-up is owed, and the facts: dates, place, lead, checklist and spend. Generate or edit the itinerary from here." },
-      { target: ".item-strip", title: "The checklist as the strip", body: "Ten steps from budget to logged results. Click a step to tick it. After the event, a missing feedback form, report or results shows as owed." },
-      { target: ".item-tabs", title: "Tabs", body: "Overview, Details (the editor), Checklist, Itinerary (the attendee plan, put on SharePoint as a page) and Results." },
-      { target: ".item-grid-top", title: "Status and Ready when", body: "Change the status here; a confirmed event turns live and done by its dates on its own. Ready when is the checklist's progress." },
+      { target: ".item-band", title: "The event at a glance", body: "Division, region and financial year, a countdown to the event, the status and whether follow-up is owed, and the facts: dates, place, lead, workflow progress and spend. Generate or edit the itinerary from here." },
+      { target: ".item-strip", title: "The workflow as the strip", body: "The nine sections of the Trade Events Workflow, from the go/no-go decision a year out to close-out, each with the date it is due. Click one to open its tasks. A WiseTech Global Major Event has its own twelve." },
+      { target: ".item-tabs", title: "Tabs", body: "Overview, Details (the editor), Itinerary (the attendee plan, put on SharePoint as a page), Results, Projects, Files & links and Activity." },
+      { target: ".kit-sec-head, .item-grid-main", title: "Working a section", body: "Inside a section: tick each task as it is done and give it an owner, a due date and a note. Where the workflow keeps an email to send or a contact, it is folded under the task with a Copy button. Set the section's status when it is finished." },
       NEW,
     ],
   },

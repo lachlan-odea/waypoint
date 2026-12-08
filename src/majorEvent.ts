@@ -140,7 +140,7 @@ const OV_FIELDS: FieldSpec[] = [
 ];
 
 // The fields above that are the event's own, not the kit's.
-const EVENT_ROOT_KEYS = new Set(["name", "status", "location", "startDate", "endDate"]);
+export const EVENT_ROOT_KEYS = new Set(["name", "status", "location", "startDate", "endDate"]);
 
 const sv = (x: unknown) => (typeof x === "string" ? x : "");
 
@@ -252,27 +252,32 @@ export function majorRoot(e: MarketingEvent, kit: KitCore): Ctx["root"] {
       : (kit as unknown as Record<string, KitValue | undefined>)[key];
 }
 
-// Save a project-level value: onto the event or the kit, whichever owns
-// it. Changing the first day moves the last day along with it when the
-// run would otherwise end before it starts, and files the event under the
-// new year; clearing it puts the dates back to TBC.
-export function setMajorRoot(e: MarketingEvent, kit: KitCore, key: string, value: KitValue | undefined): MarketingEvent {
-  if (!EVENT_ROOT_KEYS.has(key)) return withMajorKit(e, setKitRoot(kit, key, value));
+// One of the event's own project-level values (EVENT_ROOT_KEYS) changed.
+// Changing the first day moves the last day along with it when the run
+// would otherwise end before it starts, and files the event under the new
+// year; clearing it puts the dates back to TBC.
+export function setEventRootValue(e: MarketingEvent, key: string, value: KitValue | undefined): MarketingEvent {
   const text = typeof value === "string" ? value : "";
-  let next = e;
-  if (key === "name") next = { ...e, name: text.trim() || e.name };
-  else if (key === "status") next = { ...e, status: (text || e.status) as MarketingEvent["status"] };
-  else if (key === "location") next = { ...e, location: text.trim() || undefined };
-  else if (key === "startDate") {
-    next = text
+  if (key === "name") return { ...e, name: text.trim() || e.name };
+  if (key === "status") return { ...e, status: (text || e.status) as MarketingEvent["status"] };
+  if (key === "location") return { ...e, location: text.trim() || undefined };
+  if (key === "startDate") {
+    return text
       ? { ...e, startDate: text, endDate: !e.endDate || e.endDate < text ? text : e.endDate, year: Number(text.slice(0, 4)), tbcMonth: undefined }
       : { ...e, startDate: "", endDate: "" };
-  } else if (key === "endDate") {
-    if (!text) next = { ...e, endDate: e.startDate };
-    else if (!e.startDate) next = { ...e, startDate: text, endDate: text, year: Number(text.slice(0, 4)), tbcMonth: undefined };
-    else next = { ...e, endDate: text < e.startDate ? e.startDate : text };
   }
-  return withMajorKit(next, kit);
+  if (key === "endDate") {
+    if (!text) return { ...e, endDate: e.startDate };
+    if (!e.startDate) return { ...e, startDate: text, endDate: text, year: Number(text.slice(0, 4)), tbcMonth: undefined };
+    return { ...e, endDate: text < e.startDate ? e.startDate : text };
+  }
+  return e;
+}
+
+// Save a project-level value: onto the event or the kit, whichever owns it.
+export function setMajorRoot(e: MarketingEvent, kit: KitCore, key: string, value: KitValue | undefined): MarketingEvent {
+  if (!EVENT_ROOT_KEYS.has(key)) return withMajorKit(e, setKitRoot(kit, key, value));
+  return withMajorKit(setEventRootValue(e, key, value), kit);
 }
 
 // A new major event: an event document with the kit on it and the regular

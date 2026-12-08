@@ -126,7 +126,8 @@ function WorkflowBar({ st }: { st: KitState }) {
   );
 }
 
-// The ten-step checklist as a bar, with what's still owed after the event.
+// The checklist (ten key tasks of the Trade Events Workflow) as a bar,
+// with what's still owed after the event.
 function ChecklistBar({ done, missing }: { done: number; missing: string[] }) {
   const total = EVENT_CHECKLIST.length;
   return (

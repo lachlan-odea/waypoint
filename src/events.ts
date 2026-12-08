@@ -56,7 +56,8 @@ export function toUsd(amount: number, currency: string): number {
 
 // The ten things to have done before, at and after an event, in the order
 // the team works through them. The last three are what "needs follow-up"
-// checks once the event is over.
+// checks once the event is over. Each is one of the tasks of the Trade
+// Events Workflow (CHECKLIST_TASKS in tradeEvent.ts) and is ticked there.
 export const EVENT_CHECKLIST: {
   key: keyof EventChecklist;
   label: string;
@@ -113,8 +114,8 @@ export function eventPhase(e: MarketingEvent, today: string): EventStatus {
 // Past events the team still owes something on: a feedback form, a report
 // or logged results. Returns what's missing, in the checklist's words.
 export function followUpMissing(e: MarketingEvent, today: string): string[] {
-  // A major event closes out through its workflow's last section, not the
-  // trade-show checklist, so it never owes anything here.
+  // A major event closes out through its own workflow's last section, not
+  // the checklist, so it never owes anything here.
   if (e.major) return [];
   if (eventPhase(e, today) !== "done") return [];
   return EVENT_CHECKLIST.filter(

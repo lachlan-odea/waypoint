@@ -296,6 +296,9 @@ export type FieldSpec = {
   extra?: boolean;
   // task: the short form of the task, for the section's "Ready when" list.
   short?: string;
+  // task: reference kept with the task and shown folded under it: who to
+  // contact, or the email to send (offered with a Copy button).
+  guide?: { label: string; text: string; copy?: boolean }[];
   // table: a reference table, read only.
   head?: string[];
   body?: string[][];
@@ -335,6 +338,26 @@ export type SectionSpec = {
   fields: FieldSpec[];
   reqs: (c: Ctx) => [string, boolean][];
 };
+
+// A section made of a workflow's tasks: ready when every task is ticked,
+// plus anything the section adds itself.
+export function taskSection(
+  outline: Omit<SectionSpec, "fields" | "reqs">,
+  body: { fields: FieldSpec[]; reqs?: SectionSpec["reqs"] },
+): SectionSpec {
+  const tasks = body.fields.filter((f) => f.t === "task");
+  return {
+    ...outline,
+    fields: body.fields,
+    reqs: (c: Ctx) => {
+      const v = c.V(outline.k);
+      return [
+        ...tasks.map((f): [string, boolean] => [f.short ?? f.label ?? "", !!v[f.k ?? ""]]),
+        ...(body.reqs ? body.reqs(c) : []),
+      ];
+    },
+  };
+}
 
 export const has = (x: unknown): boolean =>
   typeof x === "string" ? x.trim().length > 0 : x != null && x !== false && !(Array.isArray(x) && !x.length);

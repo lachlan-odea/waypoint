@@ -28,6 +28,7 @@ export function KitOverview({
   onSection,
   onTab,
   manage,
+  more,
   episodes,
   onOpenEpisode,
 }: {
@@ -35,6 +36,9 @@ export function KitOverview({
   onSection: (key: string) => void;
   onTab: (tab: string) => void;
   manage?: React.ReactNode;
+  // Cards of the host's own to sit under the files, above Manage (an
+  // event's who's going and links).
+  more?: React.ReactNode;
   // Every episode in the series when "Show all" is on; the chart stacks them.
   episodes?: EpisodeRef[];
   onOpenEpisode?: (campaignId: string, section: string) => void;
@@ -83,6 +87,7 @@ export function KitOverview({
       sideBottom={
         <>
           <KitFilesCard section="" api={api} all />
+          {more}
           {manage && <SideCard title="Manage">{manage}</SideCard>}
         </>
       }
