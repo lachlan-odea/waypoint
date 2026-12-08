@@ -33,6 +33,13 @@ import {
   pageForChannel,
   type LinkedInData,
 } from "../linkedin";
+import {
+  sproutCreateDraft,
+  sproutErrorMessage,
+  sproutMappingForChannel,
+  sproutProfileLabel,
+  type SproutData,
+} from "../sprout";
 import { LinkedInGlyph } from "./LinkedInGlyph";
 import { AssetPreview } from "./AssetPreview";
 import { ProjectPicker } from "./ProjectPicker";
@@ -62,6 +69,9 @@ type Props = {
   // to a page is offered to admins once someone who administers the
   // LinkedIn page has connected it.
   linkedIn: LinkedInData;
+  // The Sprout Social connection. Sending the post there as a draft is
+  // offered to admins when its channel is linked to Sprout profiles.
+  sprout: SproutData;
   isAdmin: boolean;
   onCancel: () => void;
   onSave: (post: SocialPost) => void;
@@ -104,6 +114,7 @@ export function SocialPostModal({
   workspaces,
   bigRocks,
   linkedIn,
+  sprout,
   isAdmin,
   onCancel,
   onSave,
@@ -151,6 +162,19 @@ export function SocialPostModal({
   const [releaseNote, setReleaseNote] = useState<string | null>(null);
   const [publishError, setPublishError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  // Sprout: the drafts this post was sent as (kept here so a save carries
+  // them), the time of day they should go out, and how the call went.
+  const [sproutSent, setSproutSent] = useState(() => ({
+    sproutPostIds: initial.sproutPostIds,
+    sproutUrl: initial.sproutUrl,
+    sproutSentAt: initial.sproutSentAt,
+    sproutScheduledAt: initial.sproutScheduledAt,
+  }));
+  const [sproutTime, setSproutTime] = useState("09:00");
+  // When the editor opened, to tell whether the post's date is still ahead.
+  const [openedAt] = useState(() => Date.now());
+  const [sproutBusy, setSproutBusy] = useState(false);
+  const [sproutNote, setSproutNote] = useState<{ text: string; bad: boolean } | null>(null);
   // A new post needs one id for both the publish call and the save after it.
   const [postId] = useState(() => initial.id ?? newPostId());
 
@@ -224,6 +248,11 @@ export function SocialPostModal({
       // drop them. Gone once the post has been released for republishing.
       linkedinUrn: released ? undefined : initial.linkedinUrn,
       linkedinOrgId: released ? undefined : initial.linkedinOrgId,
+      // Set by the Sprout functions; carried through the same way.
+      sproutPostIds: sproutSent.sproutPostIds,
+      sproutUrl: sproutSent.sproutUrl || undefined,
+      sproutSentAt: sproutSent.sproutSentAt,
+      sproutScheduledAt: sproutSent.sproutScheduledAt || undefined,
       createdAt: initial.createdAt ?? new Date().toISOString(),
       source: initial.source ?? "manual",
       ...overrides,
@@ -270,6 +299,58 @@ export function SocialPostModal({
         date: date || todayIso(),
       }),
     );
+  }
+
+  // ── Sending to Sprout Social as a draft ───────────────────────────────
+  const sproutMapping = sprout.status?.connected
+    ? sproutMappingForChannel(channel, sprout.mappings)
+    : undefined;
+  const sproutProfiles = (sproutMapping?.profileIds ?? [])
+    .map((id) => sprout.status?.profiles?.find((p) => p.id === id))
+    .filter((p) => p !== undefined);
+  const sproutSentAlready = (sproutSent.sproutPostIds?.length ?? 0) > 0;
+  // The moment the drafts are set to go out: the post's date at the chosen
+  // time, in this computer's time zone. Sprout only takes a time that's
+  // still ahead, so a post with no date or a past one goes as a plain draft.
+  const sproutWhen = date && sproutTime ? new Date(`${date}T${sproutTime}`) : null;
+  const sproutScheduled =
+    sproutWhen && sproutWhen.getTime() > openedAt + 10 * 60_000 ? sproutWhen : null;
+
+  async function sendToSprout() {
+    setSproutBusy(true);
+    setSproutNote(null);
+    try {
+      const r = await sproutCreateDraft({
+        postId,
+        channel: channel.trim(),
+        text: linkedInPostText({ copy, ctaLink }),
+        scheduledAt: sproutScheduled?.toISOString(),
+        again: sproutSentAlready,
+      });
+      setSproutSent({
+        sproutPostIds: r.sproutPostIds,
+        sproutUrl: r.sproutUrl,
+        sproutSentAt: r.sproutSentAt,
+        sproutScheduledAt: r.sproutScheduledAt,
+      });
+      setSproutNote({
+        text: [
+          `Draft created in Sprout for ${r.profiles.join(", ")}.`,
+          r.skipped.length > 0
+            ? `Sprout left out ${r.skipped.join(", ")}, usually because the post doesn't suit that network as it is.`
+            : "",
+          "Add the asset and approve it there.",
+          mode === "create" ? "Save this post to keep the link to it." : "",
+        ]
+          .filter(Boolean)
+          .join(" "),
+        bad: false,
+      });
+    } catch (err) {
+      setSproutNote({ text: sproutErrorMessage(err), bad: true });
+    } finally {
+      setSproutBusy(false);
+    }
   }
 
   // ── Publishing straight to the LinkedIn page ──────────────────────────
@@ -687,6 +768,88 @@ export function SocialPostModal({
 
           <div className="modal-section soc-publish">
             <h3>Publish</h3>
+
+            {sproutMapping && (
+              <div className="soc-direct soc-sprout">
+                <h4>Sprout Social</h4>
+                {sproutSentAlready && (
+                  <p className="soc-publish-note">
+                    Sent to Sprout as a draft
+                    {sproutSent.sproutSentAt
+                      ? ` on ${new Date(sproutSent.sproutSentAt).toLocaleString(undefined, {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}`
+                      : ""}
+                    {sproutSent.sproutScheduledAt
+                      ? `, set to go out ${new Date(sproutSent.sproutScheduledAt).toLocaleString(undefined, {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}`
+                      : ""}
+                    . Edits here don't change the draft.{" "}
+                    {isUrl(sproutSent.sproutUrl ?? "") && (
+                      <a href={sproutSent.sproutUrl} target="_blank" rel="noreferrer">
+                        Open in Sprout <Icon name="external-link" size={12} />
+                      </a>
+                    )}
+                  </p>
+                )}
+                {isAdmin ? (
+                  <>
+                    <div className="soc-publish-actions">
+                      {date && (
+                        <label className="field soc-sprout-time">
+                          <span>Time to go out</span>
+                          <input
+                            type="time"
+                            value={sproutTime}
+                            onChange={(e) => setSproutTime(e.target.value)}
+                            disabled={sproutBusy}
+                          />
+                        </label>
+                      )}
+                      <button
+                        type="button"
+                        className="btn-mini"
+                        onClick={sendToSprout}
+                        disabled={sproutBusy || !copy.trim()}
+                        title={copy.trim() ? "Create a draft of this post in Sprout" : "Add some copy first"}
+                      >
+                        {sproutBusy
+                          ? "Sending to Sprout…"
+                          : sproutSentAlready
+                            ? "Send to Sprout again"
+                            : "Send to Sprout as a draft"}
+                      </button>
+                    </div>
+                    <span className="field-hint">
+                      Creates a draft for {sproutProfiles.map(sproutProfileLabel).join(", ") || "the linked profiles"}
+                      {sproutScheduled
+                        ? `, set to go out ${sproutScheduled.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} your time`
+                        : date
+                          ? ", with no time set because that date and time have passed"
+                          : ", with no time set because the post has no date"}
+                      . Nothing is public until someone approves it in Sprout. The copy
+                      {isUrl(ctaLink) ? " and CTA link go" : " goes"} across; the asset is added in Sprout.
+                      {sproutSentAlready && " Sending again makes new drafts and leaves the old ones in Sprout."}
+                    </span>
+                  </>
+                ) : (
+                  !sproutSentAlready && (
+                    <p className="field-hint">An admin can send this to Sprout as a draft from here.</p>
+                  )
+                )}
+                {sproutNote && (
+                  <p
+                    className={sproutNote.bad ? "soc-publish-error" : "soc-publish-note"}
+                    role={sproutNote.bad ? "alert" : "status"}
+                  >
+                    {sproutNote.text}
+                  </p>
+                )}
+              </div>
+            )}
 
             {alreadyLive ? (
               <p className="soc-publish-note">

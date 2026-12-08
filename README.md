@@ -108,7 +108,7 @@ Dark mode, text size, profile photo, password, the Outlook add-in, and **Suggest
 | --- | --- | --- | --- |
 | Projects, campaigns, the calendars | yes | yes | yes |
 | Types & tags, Workflows, Big Rocks | — | yes | yes |
-| Users, access requests, confidential projects, LinkedIn / Google Analytics / Basecamp / Lachy 2.0, locations, public holidays, suggestions | — | — | yes |
+| Users, access requests, confidential projects, LinkedIn / Sprout Social / Google Analytics / Basecamp / Lachy 2.0, locations, public holidays, suggestions | — | — | yes |
 
 An admin is a super user too, without carrying the flag; a super user is never an admin. Admins set both from **Manage users**, where Admin, Super user and Reviewer are separate chips on each person.
 
@@ -116,7 +116,7 @@ The cards an admin sees, beyond the three above:
 
 - **Users** — adding people (account and all), roles, team membership, locations.
 - **Access requests** — who is waiting to join, and the decision.
-- **LinkedIn / Google Analytics / Basecamp** — the connected services.
+- **LinkedIn / Sprout Social / Google Analytics / Basecamp** — the connected services.
 - **Locations & time zones** — office locations, which drive the live clocks in the sidebar.
 - **Public holidays** — days off by country or location, which mark people away.
 
@@ -232,6 +232,17 @@ The Trigger Email extension and its `mail` collection are no longer used and can
 What's stored: the token in `/linkedinPrivate/connection`; who connected, until when and which pages in `/linkedin/status`; a page's followers and 30 days in `/linkedin/page-{id}`; one document per LinkedIn post in `/linkedinPostStats`; the channel → page links in `/settings/linkedin`. A published post carries `linkedinUrn`, which stops it going out twice. If the post is later deleted on LinkedIn, **Deleted it on LinkedIn? Publish again** in its editor calls `linkedinReleasePost`, which asks LinkedIn for the post and, only if it's gone, clears `linkedinUrn` and the live link and sets the post back to Ready. The nightly run also pairs posts that were published by hand with their calendar post, by a pasted live link that names the post or by opening words and date within five days, and fills in `linkedinUrn` and an empty live link when it finds exactly one match.
 
 Things to know: LinkedIn's sign-in lasts 60 days, renewed automatically for up to a year if LinkedIn issues the app refresh tokens, otherwise Settings warns two weeks ahead and someone reconnects. Statistics go back 12 months and are organic only. The API version is pinned in `API_VERSION` and LinkedIn retires each one after about a year, so it needs moving forward occasionally. A video (MP4, up to 500 MB) goes through the functions in the 4 MB parts LinkedIn asks for, because its upload addresses can't be used from a browser; the publish call then joins them and waits up to four minutes for LinkedIn to process the video before posting. Post copy is escaped for LinkedIn's "little text" format (`functions/src/linkedinText.ts`); unescaped brackets would publish the post cut short.
+
+**Sprout Social.** `functions/src/sprout.ts` links a Sprout Social account (e2open's) to the Social calendar through Sprout's public API. It does two things: `sproutCreateDraft` sends a calendar post to Sprout as a draft on every profile its channel is linked to, and `sproutNightlySync` (4am Sydney) and `sproutSyncNow` read the posts those profiles have published, with their numbers, into the Performance tab. Both callables are for admins only. Set-up, once:
+
+1. In Sprout, a user with the **API Permissions** permission generates an API token under Settings → Global Features → API (the account has to have accepted Sprout's API terms there).
+2. Store it: `firebase functions:secrets:set SPROUT_API_TOKEN`. It never goes in the repo.
+3. `firebase deploy --only functions,firestore:rules`. `/sprout` and `/sproutPostStats` are read-only to members and `/sproutPrivate` is closed to every client.
+4. In Waypoint, Settings → Sprout Social → **Check the connection**, which reads the account's profiles and groups. Then link each channel (e2open, say) to a Sprout group and the profiles in it.
+
+What's stored: the account, its profiles and groups and the last read in `/sprout/status`; one document per published post in `/sproutPostStats`; the channel → profiles links in `/settings/sprout`. A post sent to Sprout carries `sproutPostIds` (Sprout makes one draft per profile), `sproutUrl`, `sproutSentAt` and `sproutScheduledAt`.
+
+Things to know, all limits of Sprout's API rather than choices made here: a post can only be created as a **draft**, optionally with the time it should go out, so someone still approves it in Sprout; a draft can't be changed or deleted from Waypoint afterwards, and sending again makes new drafts; Sprout's calendar can't be listed, so a post planned in Sprout appears in Waypoint only once it's published; there are no webhooks, so everything is read on the nightly run. Only the copy (with the CTA link) is sent; the asset is added in Sprout. The nightly run pairs each published post with its calendar post by the draft it was sent as, by a pasted live link, or by opening words and date within five days, fills in an empty live link, and marks a post that was sent from here as published once Sprout reports it live. Numbers are organic only and go back 12 months. Sprout allows 60 requests a minute and 250,000 a month; a full read is one request per 50 posts.
 
 **Comms Dashboard.** Beside the Comms team in the sidebar (hover the team, or press →) (`src/components/CommsDashboard.tsx`): the Social calendar's month, LinkedIn's last 30 days for each company page, and the websites from Google Analytics.
 
