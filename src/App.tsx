@@ -376,6 +376,9 @@ export default function App() {
   // /settings/themes. A pick only shows while the switch is on, and is kept
   // through it being off, so it comes back if themes are allowed again.
   const [seasonalTheme, setSeasonalTheme] = useState<SeasonalThemeId | null>(loadSeasonalTheme);
+  // The theme just turned on from the search, which gets its opening scene
+  // (SeasonalDecor). One that was already on when the app loaded doesn't.
+  const [introTheme, setIntroTheme] = useState<SeasonalThemeId | null>(null);
   const [themesEnabled, setThemesEnabled] = useState(false);
   useEffect(() => {
     if (!sessionDesignerId) return;
@@ -2067,7 +2070,10 @@ export default function App() {
           onOpenEvent={openEvent}
           themesEnabled={themesEnabled}
           activeTheme={activeTheme}
-          onThemeChange={setSeasonalTheme}
+          onThemeChange={(theme) => {
+            setSeasonalTheme(theme);
+            setIntroTheme(theme);
+          }}
           onOpenNotifications={() => {
             setNotificationsOpen(true);
             setNavOpen(false);
@@ -3127,7 +3133,9 @@ export default function App() {
         <HelpTour key={tourKey} title={tour.title} steps={tour.steps} onClose={() => setTourOpen(false)} />
       )}
 
-      {activeTheme && <SeasonalDecor theme={activeTheme} />}
+      {activeTheme && (
+        <SeasonalDecor key={activeTheme} theme={activeTheme} intro={introTheme === activeTheme} />
+      )}
 
       {toast && (
         <div className="toast" role="status">

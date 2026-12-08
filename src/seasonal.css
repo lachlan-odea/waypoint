@@ -109,6 +109,37 @@
   --wp-status-in-progress-fg: #FFB1C8;
 }
 
+/* ===== Home Alone ======================================================
+   The house at night: a night-blue field, brick red for Cobalt, and the
+   warm yellow of a lit window for the washes. Light snow, and the paint
+   can below. */
+:root.theme-homealone {
+  --wtg-cobalt: #A3211B;
+  --wtg-blue: #12233D;
+  --primary-hover: #7F1814;
+  --cobalt-050: #FFF1D6;
+  --accent-wash: #FFF1D6;
+  --wp-field: #12233D;
+  --focus-ring: 0 0 0 3px rgba(163, 33, 27, 0.3);
+  --wp-status-in-progress-bg: #FFF1D6;
+  --wp-status-in-progress-fg: #A3211B;
+  --wp-status-planning-fg: #12233D;
+  --wp-status-complete-bg: #12233D;
+  --snow: #9DB7D6;
+}
+:root.theme-homealone.dark-mode {
+  --wp-field: #0C1830;
+  --primary-hover: #C8372F;
+  --cobalt-050: rgba(255, 214, 140, 0.16);
+  --accent-wash: rgba(255, 214, 140, 0.16);
+  --link: #FFD68C;
+  --accent: #FFD68C;
+  --focus-ring: 0 0 0 3px rgba(255, 214, 140, 0.35);
+  --wp-status-in-progress-bg: rgba(255, 214, 140, 0.16);
+  --wp-status-in-progress-fg: #FFD68C;
+  --snow: #FFFFFF;
+}
+
 /* The search result that says the theme went on or off. */
 .app-search-theme {
   display: flex;
@@ -258,10 +289,232 @@
   }
 }
 
+/* Home Alone's paint can. A rope pinned to the top centre of the window
+   with a can on the end, long enough to reach most of the way down it,
+   swung like a pendulum. It waits out of sight, held up past level above
+   the top edge, and every 45 seconds lets go and swings right across the
+   window to the other side, where it waits to come back. The first swing
+   is 30 seconds in, clear of the opening scene. The scene clips it, so
+   the can never gives the page a scrollbar. */
+.seasonal-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  overflow: hidden;
+  pointer-events: none;
+}
+.seasonal-swing {
+  --rope: 78vh;
+  position: absolute;
+  /* Pinned just above the edge, so no end of rope shows while it waits. */
+  top: -6px;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  transform: rotate(100deg);
+  animation: seasonal-paint-can 90s 30s infinite;
+  will-change: transform;
+}
+@keyframes seasonal-paint-can {
+  0% {
+    transform: rotate(100deg);
+    animation-timing-function: ease-in-out;
+  }
+  4% {
+    transform: rotate(-100deg);
+  }
+  50% {
+    transform: rotate(-100deg);
+    animation-timing-function: ease-in-out;
+  }
+  54% {
+    transform: rotate(100deg);
+  }
+  100% {
+    transform: rotate(100deg);
+  }
+}
+.seasonal-rope {
+  position: absolute;
+  top: 0;
+  left: -1px;
+  width: 2px;
+  height: var(--rope);
+  background: #B08D57;
+}
+.seasonal-can {
+  position: absolute;
+  top: var(--rope);
+  left: -17px;
+  width: 34px;
+  height: 36px;
+  border-radius: 2px 2px 5px 5px;
+  background: linear-gradient(90deg, #8D96A3, #E3E7EC 35%, #B4BBC5 70%, #8D96A3);
+}
+/* A can on a rope this long wants to be bigger. */
+.seasonal-swing.big .seasonal-can {
+  transform: scale(1.7);
+  transform-origin: 50% 0;
+}
+/* The label round the can… */
+.seasonal-can::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: 0;
+  right: 0;
+  height: 16px;
+  background: linear-gradient(90deg, #8E1B15, #D0453B 35%, #B3261E 70%, #8E1B15);
+}
+/* …and the rim of its lid. */
+.seasonal-can::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: -2px;
+  right: -2px;
+  height: 6px;
+  border-radius: 3px;
+  background: #C9CED6;
+  border-bottom: 1px solid #7C8593;
+}
+
+/* Home Alone's opening scene (HomeAloneIntro in SeasonalDecor), played
+   once over the whole window when the theme is turned on. Seven seconds
+   on one clock: night fades in, the house comes up and its windows light,
+   the cans swing through, the scream and the line land, and it all fades
+   out. Above everything but still out of the pointer's way, so the app
+   underneath can be used right through it. */
+.seasonal-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(#070F22, #12233D 55%, #1E3A63);
+  animation: seasonal-intro 7s linear both;
+}
+@keyframes seasonal-intro {
+  0% {
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+.seasonal-house {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: min(48vh, 440px);
+  animation: seasonal-house-up 0.9s var(--ease) 0.3s both;
+}
+@keyframes seasonal-house-up {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+/* Dark until its turn, then lit for the rest of the scene. */
+.seasonal-window {
+  fill: #1B2A44;
+  animation: seasonal-window-on 0.25s linear both;
+}
+@keyframes seasonal-window-on {
+  from {
+    fill: #1B2A44;
+  }
+  to {
+    fill: #FFD68C;
+  }
+}
+/* The scene's two cans: one pass each, from opposite sides. */
+.seasonal-swing.intro-a,
+.seasonal-swing.intro-b {
+  --rope: 74vh;
+  animation: seasonal-can-pass 2.6s ease-in-out 1.6s both;
+}
+.seasonal-swing.intro-a {
+  left: 36%;
+}
+.seasonal-swing.intro-b {
+  left: 64%;
+  animation-direction: reverse;
+  animation-delay: 2.2s;
+}
+@keyframes seasonal-can-pass {
+  from {
+    transform: rotate(100deg);
+  }
+  to {
+    transform: rotate(-100deg);
+  }
+}
+.seasonal-intro-shout {
+  position: absolute;
+  top: 9vh;
+  left: 0;
+  right: 0;
+  padding: 0 16px;
+  text-align: center;
+  color: #FFFFFF;
+}
+.seasonal-intro-face {
+  display: block;
+  font-size: min(19vh, 150px);
+  line-height: 1.1;
+  animation: seasonal-pop 0.55s var(--ease) 3.2s both;
+}
+.seasonal-intro-line {
+  display: block;
+  margin-top: 6px;
+  font-size: clamp(20px, 3.4vw, 40px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  animation: seasonal-line-in 0.45s var(--ease) 3.7s both;
+}
+@keyframes seasonal-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes seasonal-line-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* The colours are the theme; the drifting is the part that moves. The
    lights stay up, lit and still. */
 @media (prefers-reduced-motion: reduce) {
-  .seasonal-snow {
+  .seasonal-snow,
+  .seasonal-intro,
+  .seasonal-scene {
     display: none;
   }
   .seasonal-light i {
@@ -270,6 +523,8 @@
 }
 @media print {
   .seasonal-snow,
+  .seasonal-intro,
+  .seasonal-scene,
   .seasonal-lights {
     display: none;
   }
