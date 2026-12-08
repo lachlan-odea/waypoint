@@ -11,7 +11,13 @@
 import { collection, doc, onSnapshot, setDoc } from "firebase/firestore";
 import { db } from "./firebase";
 
-export type SeasonalThemeId = "christmas" | "lights" | "newyear" | "halloween" | "valentine";
+export type SeasonalThemeId =
+  | "christmas"
+  | "lights"
+  | "homealone"
+  | "newyear"
+  | "halloween"
+  | "valentine";
 
 export type SeasonalTheme = {
   id: SeasonalThemeId;
@@ -38,6 +44,17 @@ export const SEASONAL_THEMES: SeasonalTheme[] = [
     phrase: "Deck the Halls",
     className: "theme-lights",
     emoji: "✨",
+  },
+  // A nod to the film, drawn from scratch. Turning it on plays a scene
+  // over the whole window (the house lighting up, paint cans, the scream);
+  // after that it's a snowy night, and every so often a paint can swings
+  // right across the window on a rope.
+  {
+    id: "homealone",
+    label: "Home Alone",
+    phrase: "Merry Christmas you filthy animals",
+    className: "theme-homealone",
+    emoji: "🏠",
   },
   {
     id: "newyear",
@@ -66,10 +83,11 @@ export function seasonalTheme(id: SeasonalThemeId | null): SeasonalTheme | null 
   return SEASONAL_THEMES.find((t) => t.id === id) ?? null;
 }
 
-const normalise = (text: string) => text.trim().toLowerCase().replace(/\s+/g, " ");
+// Letters and digits only, so "Merry Christmas, you filthy animals!" counts.
+const normalise = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 // The theme a search is asking for, if the whole search is its phrase.
-// Case and spacing don't matter.
+// Case, spacing and punctuation don't matter.
 export function seasonalThemeForSearch(query: string): SeasonalTheme | null {
   const q = normalise(query);
   return SEASONAL_THEMES.find((t) => normalise(t.phrase) === q) ?? null;
