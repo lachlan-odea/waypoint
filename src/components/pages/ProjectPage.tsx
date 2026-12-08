@@ -72,6 +72,8 @@ type Props = {
   onStatusChange: (status: ProjectStatus) => void;
   onArchiveToggle: (archived: boolean) => void;
   onDelete: () => void;
+  // A copy of the project, opened in place of this one.
+  onDuplicate: () => void;
   onNotify: (notifications: Notification[]) => void;
   onMoveToWorkspace: (workspaceId: string) => void;
   onOpenSocialPost: (postId: string) => void;
@@ -115,6 +117,7 @@ export function ProjectPage({
   onStatusChange,
   onArchiveToggle,
   onDelete,
+  onDuplicate,
   onNotify,
   onMoveToWorkspace,
   onOpenSocialPost,
@@ -1206,6 +1209,14 @@ export function ProjectPage({
               </SideCard>
               <SideCard title="Manage">
                 <div className="item-manage">
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    title='A copy of this project, with "(copy)" after its title'
+                    onClick={onDuplicate}
+                  >
+                    Duplicate project
+                  </button>
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"

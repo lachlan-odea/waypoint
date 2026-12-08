@@ -12093,3 +12093,203 @@ a.ex-row {
     flex-wrap: wrap;
   }
 }
+
+/* ── Project card: right-click menu and card colour ───────────────────── */
+/* A card recoloured from its menu: a stripe down the leading edge and a
+   faint wash of the same colour. The doubled class outranks the board
+   and dark-mode backgrounds set on .project-card above. */
+.project-card.project-card.has-color {
+  background: color-mix(in srgb, var(--card-color) 7%, var(--surface));
+  box-shadow: inset 4px 0 0 var(--card-color);
+}
+:root.dark-mode .project-card.project-card.has-color {
+  background: color-mix(in srgb, var(--card-color) 20%, var(--surface));
+}
+.project-card.project-card.has-color:focus-visible {
+  box-shadow: inset 4px 0 0 var(--card-color), var(--focus-ring);
+}
+
+.ctx-menu {
+  position: fixed;
+  z-index: 300;
+}
+.ctx-menu-list {
+  min-width: 190px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+.ctx-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.ctx-menu-item:hover:not(:disabled),
+.ctx-menu-item:focus-visible,
+.ctx-menu-parent.open > .ctx-menu-item {
+  background: var(--accent-wash);
+  outline: none;
+}
+.ctx-menu-item:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+.ctx-menu-item.danger {
+  color: #b3261e;
+}
+:root.dark-mode .ctx-menu-item.danger {
+  color: #ff9a92;
+}
+.ctx-menu-item.danger.confirming,
+.ctx-menu-item.danger.confirming:hover:not(:disabled),
+:root.dark-mode .ctx-menu-item.danger.confirming {
+  background: #b3261e;
+  color: #fff;
+}
+.ctx-menu-caret {
+  color: var(--muted);
+  flex: none;
+}
+.ctx-menu-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--border);
+}
+.ctx-menu-parent {
+  position: relative;
+}
+.ctx-menu-sub {
+  position: absolute;
+  top: -5px;
+  left: calc(100% + 2px);
+  white-space: nowrap;
+}
+.ctx-menu.flip .ctx-menu-sub {
+  left: auto;
+  right: calc(100% + 2px);
+}
+.ctx-menu-swatches {
+  display: grid;
+  grid-template-columns: repeat(5, 24px);
+  gap: 6px;
+  padding: 6px 8px 8px;
+}
+.ctx-menu-swatch {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  color: #fff;
+  cursor: pointer;
+}
+.ctx-menu-swatch:hover,
+.ctx-menu-swatch:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* ── My work: grid sort and drag order, sortable list headings ────────── */
+.mywork-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.mywork-sort select {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+/* Wraps each card so it can take a drop; the card still fills the cell. */
+.mywork-grid-item {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.mywork-grid-item > .project-card {
+  flex: 1;
+}
+/* Where a dragged card would land: a bar in the gap on that side. */
+.mywork-grid-item.drop-before::before,
+.mywork-grid-item.drop-after::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--wtg-cobalt);
+  pointer-events: none;
+}
+.mywork-grid-item.drop-before::before {
+  left: -8px;
+}
+.mywork-grid-item.drop-after::after {
+  right: -8px;
+}
+:root.dark-mode .mywork-grid-item.drop-before::before,
+:root.dark-mode .mywork-grid-item.drop-after::after {
+  background: var(--wtg-periwinkle);
+}
+.mywork-th {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.mywork-th:hover,
+.mywork-th.sorted {
+  color: var(--text);
+}
+.mywork-th:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: 2px;
+}
+/* Keeps its width when empty so headings don't shift as the sort moves. */
+.mywork-th-arrow {
+  display: inline-block;
+  width: 8px;
+  font-size: 8px;
+  letter-spacing: 0;
+}
+
+/* Team calendar: the Show tasks toggle sits apart from the people, at the
+   end of their row. */
+.team-cal-tasks-toggle {
+  margin-left: auto;
+}

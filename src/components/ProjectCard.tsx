@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { Campaign, Designer, Project } from "../types";
 import { Avatar } from "./Avatar";
 import { Icon } from "./Icon";
 import { writeDraggedProjectId } from "../dnd";
 import { brandColor } from "../constants";
 import { reviewState, reviewStateLabel } from "../review";
+import { cardColor, useProjectCardActions } from "../projectCopy";
+import { ProjectCardMenu } from "./ProjectCardMenu";
 
 type Props = {
   project: Project;
@@ -65,6 +67,11 @@ export function ProjectCard({
   const doneCount = project.milestones.filter((m) => m.done).length;
   const nextMilestone = project.milestones.find((m) => !m.done);
   const [dragging, setDragging] = useState(false);
+  // Right-click menu: where it was opened, while it's open.
+  const actions = useProjectCardActions();
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  const color = cardColor(project);
   // Only live work can be overdue. Completed and archived projects keep a
   // neutral due date so the column doesn't scream at finished items, and
   // Planning is the same case from the other end — a date on unstarted work
@@ -76,9 +83,20 @@ export function ProjectCard({
     project.status !== "planning" &&
     !project.archived;
   return (
+    <>
     <button
-      className={`project-card ${compact ? "compact" : ""} ${dragging ? "dragging" : ""}`}
+      className={`project-card ${compact ? "compact" : ""} ${dragging ? "dragging" : ""} ${color ? "has-color" : ""}`}
+      style={color ? ({ "--card-color": color } as React.CSSProperties) : undefined}
       onClick={onClick}
+      aria-haspopup={actions ? "menu" : undefined}
+      onContextMenu={
+        actions
+          ? (e) => {
+              e.preventDefault();
+              setMenu({ x: e.clientX, y: e.clientY });
+            }
+          : undefined
+      }
       draggable
       onDragStart={(e) => {
         writeDraggedProjectId(e, project.id);
@@ -196,5 +214,9 @@ export function ProjectCard({
         </span>
       )}
     </button>
+    {menu && actions && (
+      <ProjectCardMenu project={project} actions={actions} x={menu.x} y={menu.y} onClose={closeMenu} />
+    )}
+    </>
   );
 }

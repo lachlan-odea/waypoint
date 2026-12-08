@@ -222,6 +222,10 @@ export type Project = {
   workflow?: ProjectWorkflowLink;
   // Why the project was cancelled, when whoever cancelled it said.
   cancelReason?: string;
+  // A hex colour for the project's card, picked from its right-click menu
+  // (CARD_COLORS in src/projectCopy.ts). Shared: everyone sees it. Always
+  // read through cardColor() there.
+  cardColor?: string;
 } & UpdatedBy;
 
 // A project to cancel when a campaign is saved, and why: chosen when the
