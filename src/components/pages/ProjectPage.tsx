@@ -94,6 +94,10 @@ function newMilestoneId(): string {
   return `ms-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
+// Whether the Tasks tab hides completed tasks: one per-browser preference
+// for every project.
+const HIDE_DONE_KEY = "waypoint.project.hideDoneTasks";
+
 // Only the Comms team's projects can be made confidential.
 const CONFIDENTIAL_TEAM_ID = "comms";
 
@@ -322,15 +326,31 @@ export function ProjectPage({
       return { ...p, milestones: ids.map((id) => byId.get(id)!) };
     });
   }
+  // Completed tasks can be hidden on the Tasks tab. They stay on the
+  // project, and still count in "x of y".
+  const [hideDone, setHideDoneState] = useState(() => {
+    try {
+      return localStorage.getItem(HIDE_DONE_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  function setHideDone(next: boolean) {
+    setHideDoneState(next);
+    try {
+      localStorage.setItem(HIDE_DONE_KEY, next ? "1" : "0");
+    } catch {
+      // per-browser preference only
+    }
+  }
+  const visibleTasks = hideDone ? openTasks : tasks;
+  // One step up or down among the tasks on screen, so with completed tasks
+  // hidden a move never appears to do nothing.
   function moveTask(id: string, dir: -1 | 1) {
-    onChange((p) => {
-      const list = p.milestones.slice();
-      const i = list.findIndex((m) => m.id === id);
-      const j = i + dir;
-      if (i < 0 || j < 0 || j >= list.length) return p;
-      [list[i], list[j]] = [list[j], list[i]];
-      return { ...p, milestones: list };
-    });
+    const i = visibleTasks.findIndex((m) => m.id === id);
+    const neighbour = visibleTasks[i + dir];
+    if (i < 0 || !neighbour) return;
+    dropTask(id, neighbour.id, dir < 0 ? "before" : "after");
   }
 
   const reqs: [string, boolean][] = [
@@ -519,12 +539,34 @@ export function ProjectPage({
       ) : tab === "tasks" ? (
         <ItemGrid
           main={
-            <SideCard title="Tasks" aside={<span className="item-counter">{tasksDone} of {tasks.length}</span>}>
+            <SideCard
+              title="Tasks"
+              aside={
+                <span className="item-card-actions">
+                  {tasksDone > 0 && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      aria-pressed={hideDone}
+                      title={hideDone ? "Show the completed tasks again" : "Hide the completed tasks. They stay on the project"}
+                      onClick={() => setHideDone(!hideDone)}
+                    >
+                      {hideDone ? `Show completed (${tasksDone})` : "Hide completed"}
+                    </button>
+                  )}
+                  <span className="item-counter">{tasksDone} of {tasks.length}</span>
+                </span>
+              }
+            >
               {tasks.length === 0 ? (
                 <EmptyNote>No tasks yet. Add the steps this project goes through.</EmptyNote>
+              ) : visibleTasks.length === 0 ? (
+                <EmptyNote>
+                  {tasksDone === 1 ? "The one task is completed and hidden." : `All ${tasksDone} tasks are completed and hidden.`}
+                </EmptyNote>
               ) : (
                 <ul className="item-tasks">
-                  {tasks.map((m) => {
+                  {visibleTasks.map((m) => {
                     const owner = taskOwner(m);
                     const dropHere =
                       draggingTaskId && draggingTaskId !== m.id && taskDrop?.id === m.id ? taskDrop.position : null;

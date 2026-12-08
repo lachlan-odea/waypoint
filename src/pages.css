@@ -772,6 +772,9 @@ button.item-strip-cell:hover {
 .item-task-label {
   flex: 1;
   min-width: 0;
+  /* A pasted address has nowhere to break; let it wrap rather than push
+     the assignee and date off the card. */
+  overflow-wrap: anywhere;
 }
 .item-task-edit-btn {
   appearance: none;
