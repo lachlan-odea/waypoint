@@ -654,14 +654,9 @@ export function ProjectPage({
                           }}
                         />
                       ) : (
-                        <button
-                          type="button"
-                          className="item-task-label item-task-edit-btn"
-                          title="Click to edit"
-                          onClick={() => startEditTask(m.id, m.label)}
-                        >
-                          {m.label}
-                        </button>
+                        <span className="item-task-label">
+                          <LinkifiedText text={m.label} designers={designers} />
+                        </span>
                       )}
                       <span className="item-task-meta">
                         <span className="item-task-who">
@@ -731,7 +726,7 @@ export function ProjectPage({
                 </button>
               </form>
               <p className="item-hint">
-                Drag a task by its handle to reorder. Click a task to rename it; Enter saves, Escape cancels. Whoever
+                Drag a task by its handle to reorder. Links in a task open in a new tab. Edit renames a task; Enter saves, Escape cancels. Whoever
                 you assign a task to is notified and sees it on My Desk.
               </p>
             </SideCard>
