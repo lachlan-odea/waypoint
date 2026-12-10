@@ -14,6 +14,7 @@ import { ItineraryModal } from "../ItineraryModal";
 import { ItemPage, KeyValues, SideCard, StatusChip, type StripCell, type WpStatus } from "../pages/ItemPage";
 import { eventCountdown } from "../pages/countdown";
 import { EventItineraryTab, EventProjectsTab, EventResultsTab } from "../pages/eventTabs";
+import { EventWebsiteTab } from "../pages/EventWebsiteTab";
 import { useKitCore, type KitHost } from "../webinar/kitApi";
 import { KitSection } from "../webinar/KitSection";
 import { KitActivityTab, KitFilesTab, KitOverview } from "../webinar/KitOverview";
@@ -24,7 +25,8 @@ import { pad } from "../webinar/kitUi";
 // its tasks, with the Overview, Files and Activity a webinar has. The
 // event's own details (presence, people, linked campaign and projects,
 // spend and results) stay on the Details tab, in the editor every event
-// uses, and the Itinerary and Results tabs are as they were.
+// uses, the Website tab holds its listing on the public website, and the
+// Itinerary and Results tabs are as they were.
 
 type Props = {
   event: MarketingEvent;
@@ -54,7 +56,7 @@ const STATUS_CHIP: Record<EventStatus, WpStatus> = {
   cancelled: "blocked",
 };
 
-const OWN_TABS = ["details", "itinerary", "results", "projects", "files", "activity"];
+const OWN_TABS = ["details", "website", "itinerary", "results", "projects", "files", "activity"];
 
 export function TradeEventPage({
   event,
@@ -102,6 +104,7 @@ export function TradeEventPage({
   const tabs = [
     { id: "overview", label: "Overview" },
     { id: "details", label: "Details" },
+    { id: "website", label: "Website" },
     { id: "itinerary", label: "Itinerary" },
     { id: "results", label: "Results" },
     { id: "projects", label: "Projects", count: linkedProjects.length },
@@ -222,6 +225,8 @@ export function TradeEventPage({
             onSave={(e) => onSave(keepTradeKit(e, event))}
             onDelete={onDelete}
           />
+        ) : here === "website" ? (
+          <EventWebsiteTab key={event.id} event={event} onSave={onSave} />
         ) : here === "itinerary" ? (
           <EventItineraryTab event={event} onEdit={() => setItineraryOpen(true)} />
         ) : here === "results" ? (

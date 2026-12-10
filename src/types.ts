@@ -906,6 +906,52 @@ export type EventChecklist = {
   resultsLogged: boolean;
 };
 
+// A panel on an event's website listing: a discussion our people sit on.
+export type EventWebPanel = {
+  id: string;
+  title: string;
+  // The day it is on (YYYY-MM-DD), or empty.
+  date: string;
+  // As it should read on the page: "14:00–14:45 CET".
+  time: string;
+  description: string;
+  // Who is on it, as one line.
+  panellists: string;
+};
+
+// A speaker on an event's website listing.
+export type EventWebSpeaker = {
+  id: string;
+  name: string;
+  // Title and organisation, as they appear on the page.
+  title: string;
+  // What they are speaking on, and when.
+  session: string;
+  bio: string;
+  // A public link to the headshot.
+  image: string;
+};
+
+// An event as the public website lists it. The events feed (the eventsFeed
+// function, functions/src/eventsFeedXml.ts) gives the website these fields
+// and the event's name, place and dates as XML, and nothing else from the
+// event; only events with `publish` on are in it. Keep the two in step.
+export type EventWebListing = {
+  publish: boolean;
+  // Opening hours or the time of our session, as it should read.
+  time: string;
+  // The agenda heading: the headline over the listing.
+  heading: string;
+  description: string;
+  // A public link to the listing's image.
+  image: string;
+  // Where to find us: "Hall 4, Stand B12".
+  booth: string;
+  panels: EventWebPanel[];
+  speakers: EventWebSpeaker[];
+  updatedAt?: string;
+};
+
 // A trade show, conference or industry meeting the team attends, sponsors
 // or exhibits at. Stored in /events, shared by everyone. Imported from the
 // CargoWise Event Portal export by scripts/event-portal-md-to-seed.py; the
@@ -1003,6 +1049,9 @@ export type MarketingEvent = {
   itineraryShareToken?: string;
   // Where that page lives on SharePoint, pasted back by whoever uploaded it.
   itinerarySharePointUrl?: string;
+  // What the public website shows for the event, and whether it shows it
+  // at all. Edited on the event's Website tab.
+  website?: EventWebListing;
   createdAt: string;
   source?: "import" | "manual";
 } & UpdatedBy;

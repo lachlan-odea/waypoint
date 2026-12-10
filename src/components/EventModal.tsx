@@ -250,6 +250,8 @@ export function EventModal({
       itinerary,
       itineraryShareToken,
       itinerarySharePointUrl,
+      // Edited on the Website tab; carried through untouched.
+      website: initial.website,
       createdAt: initial.createdAt ?? new Date().toISOString(),
       source: initial.source ?? "manual",
     };
