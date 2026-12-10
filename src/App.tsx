@@ -1080,6 +1080,31 @@ export default function App() {
     return me ? [me, ...otherDesigners] : otherDesigners;
   }, [workspaceDesigners, otherDesigners, sessionDesignerId]);
 
+  // What the Team columns and calendar show. A column follows the person,
+  // not the board: it holds every active project they're on, whichever
+  // team it lives under, so nobody looks free here while they're busy on
+  // another board. That is this board's active projects plus the ones on
+  // other boards that someone on this team is assigned to. The Unassigned
+  // column stays this board's own.
+  const teamProjects = useMemo(() => {
+    if (!workspace) return [];
+    const teamIds = new Set(teamColumnDesigners.map((d) => d.id));
+    const elsewhere = workspace.projects.filter(
+      (p) =>
+        p.workspaceId !== currentWorkspaceId &&
+        !p.archived &&
+        (p.status ?? "active") === "active" &&
+        p.assigneeIds.some((id) => teamIds.has(id)),
+    );
+    return [...activeProjects, ...elsewhere];
+  }, [workspace, teamColumnDesigners, currentWorkspaceId, activeProjects]);
+
+  // The board a card in a Team column lives on, when it isn't this one.
+  function otherBoardName(p: Project): string | undefined {
+    if (p.workspaceId === currentWorkspaceId) return undefined;
+    return availableWorkspaces.find((w) => w.id === p.workspaceId)?.name ?? p.workspaceId;
+  }
+
   // Notifications are global to the user — a mention or like on a
   // cross-team project still pings them regardless of which team's board
   // they're currently viewing. The notification's workspaceId is still
@@ -2726,12 +2751,12 @@ export default function App() {
                     ? `${otherDesigners.length} teammate${otherDesigners.length === 1 ? "" : "s"} · ${activeProjects.length} active project${activeProjects.length === 1 ? "" : "s"} · expand to reassign`
                     : teamView === "calendar"
                       ? "When the team's active projects and their open tasks fall due · click one to open it"
-                      : "Drag a card to reassign it · drop one on your own column to claim it"}
+                      : "Everyone's active projects, on any board · drag a card to reassign it · drop one on your own column to claim it"}
                 </span>
               </div>
               {!teamCollapsed && teamView === "calendar" && (
                 <TeamCalendar
-                  projects={activeProjects}
+                  projects={teamProjects}
                   team={teamColumnDesigners}
                   designers={workspace.designers}
                   onOpenProject={openProject}
@@ -2747,7 +2772,7 @@ export default function App() {
                     todayIso(),
                     holidayDaysFor(publicHolidays, d, workspace.hubs),
                   );
-                  const projects = activeProjects
+                  const projects = teamProjects
                     .filter((p) => p.assigneeIds.includes(d.id))
                     .sort(sortByPriorityThenDue);
                   return (
@@ -2796,6 +2821,7 @@ export default function App() {
                             project={p}
                             designers={workspace.designers}
                             campaigns={campaignsByProject.get(p.id)}
+                            teamBadge={otherBoardName(p)}
                             onClick={() => openProject(p.id)}
                             compact
                           />
