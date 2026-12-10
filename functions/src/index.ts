@@ -902,3 +902,8 @@ export { runCampaignWorkflows } from "./workflowEngine";
 // and the email that tells them — from Settings → Manage users; see
 // users.ts.
 export { createWaypointUser } from "./users";
+
+// ── Events feed ────────────────────────────────────────────────────────
+// The public XML page of the events switched on for the website, which
+// the website reads; see eventsFeed.ts.
+export { eventsFeed } from "./eventsFeed";

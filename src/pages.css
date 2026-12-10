@@ -1722,3 +1722,51 @@ button.item-strip-cell:hover {
   padding-top: 12px;
   border-top: 1px solid var(--border);
 }
+
+/* An event's Website tab: its listing on the public website. */
+.web-publish {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 14px;
+}
+.web-row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 0 4px;
+  border-top: 1px solid var(--border);
+}
+.web-row:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+.web-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.web-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.web-state {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.web-state.on {
+  color: var(--text);
+}
+.web-feed-url {
+  display: block;
+  margin: 8px 0 10px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}

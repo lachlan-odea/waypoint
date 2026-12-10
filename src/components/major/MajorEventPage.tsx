@@ -10,6 +10,7 @@ import { Icon } from "../Icon";
 import { ActivityPortalLink } from "../ActivityPortalLink";
 import { EventModal } from "../EventModal";
 import { ProjectCard } from "../ProjectCard";
+import { EventWebsiteTab } from "../pages/EventWebsiteTab";
 import { EmptyNote, ItemGrid, ItemPage, SideCard, StatusChip, type StripCell, type WpStatus } from "../pages/ItemPage";
 import { eventCountdown } from "../pages/countdown";
 import { useKitCore, type KitHost } from "../webinar/kitApi";
@@ -51,7 +52,7 @@ const STATUS_CHIP: Record<EventStatus, WpStatus> = {
   cancelled: "blocked",
 };
 
-const OWN_TABS = ["details", "projects", "files", "activity"];
+const OWN_TABS = ["details", "website", "projects", "files", "activity"];
 
 export function MajorEventPage({
   event,
@@ -96,6 +97,7 @@ export function MajorEventPage({
   const tabs = [
     { id: "overview", label: "Overview" },
     { id: "details", label: "Details" },
+    { id: "website", label: "Website" },
     { id: "projects", label: "Projects", count: linkedProjects.length },
     { id: "files", label: "Files & links", count: kit.files.length },
     { id: "activity", label: "Activity" },
@@ -199,6 +201,8 @@ export function MajorEventPage({
           onSave={(e) => onSave(withMajorKit(e, kit))}
           onDelete={onDelete}
         />
+      ) : here === "website" ? (
+        <EventWebsiteTab key={event.id} event={event} onSave={onSave} />
       ) : here === "projects" ? (
         <ItemGrid
           main={
